@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Pagination } from '@/components/ui/pagination'
 import { EmptyState, ErrorState, PageLoader, Skeleton } from '@/components/ui/states'
 import { errorMessage } from '@/lib/api'
-import { useLesson, useLessonExercises } from '@/lib/queries'
+import { useLesson, useLessonExercises, useLessonFlashcardDecks } from '@/lib/queries'
+import { FlashcardDeckCard } from '@/features/flashcards/FlashcardDeckCard'
 import { ExerciseCard } from './ExerciseCard'
 import { EXERCISES_PAGE_SIZE } from './ExercisesPage'
 
@@ -15,6 +16,7 @@ export function LessonPage() {
   const { course, section } = useCourseContext()
   const { data: lesson, isLoading, error, refetch } = useLesson(lessonId)
   const exercises = useLessonExercises(lessonId)
+  const flashcardDecks = useLessonFlashcardDecks(lessonId)
   const [page, setPage] = useState(1)
 
   useEffect(() => {
@@ -100,6 +102,17 @@ export function LessonPage() {
         </>
       ) : (
         <EmptyState title="Bài học này chưa có bài luyện." />
+      )}
+
+      {(flashcardDecks.data?.length ?? 0) > 0 && (
+        <>
+          <h2 className="mb-4 mt-10 text-xl font-semibold">Flashcards của bài học</h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {flashcardDecks.data!.map((deck) => (
+              <FlashcardDeckCard key={deck.id} deck={deck} />
+            ))}
+          </div>
+        </>
       )}
 
       <div className="mt-10 flex justify-between gap-4 border-t pt-6">

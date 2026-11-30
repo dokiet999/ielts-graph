@@ -78,3 +78,18 @@ export const LEVEL_LABEL: Record<DifficultyLevel, string> = {
 export function percent(part: number, total: number) {
   return total > 0 ? Math.round((part / total) * 100) : 0
 }
+
+export function combinedProgress(
+  completedExercises: number,
+  totalExercises: number,
+  completedDecks = 0,
+  totalDecks = 0,
+) {
+  const completed = completedExercises + completedDecks
+  const total = totalExercises + totalDecks
+  return {
+    completed,
+    total,
+    percent: percent(completed, total),
+  }
+}

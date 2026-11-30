@@ -206,10 +206,12 @@ export function TeacherCourseStudentsPage() {
                       {formatDate(student.enrolledAt)}
                     </td>
                     <td className="px-4 py-4">
-                      <div className="w-40 space-y-1">
+                      <div className="w-44 space-y-1">
                         <div className="flex items-center justify-between text-xs">
                           <span>
                             {student.completedExercises}/{student.totalExercises} bài
+                            {(student.totalFlashcardDecks ?? 0) > 0 &&
+                              ` · ${student.completedFlashcardDecks ?? 0}/${student.totalFlashcardDecks} thẻ`}
                           </span>
                           <span className="font-semibold">{student.progressPercent}%</span>
                         </div>

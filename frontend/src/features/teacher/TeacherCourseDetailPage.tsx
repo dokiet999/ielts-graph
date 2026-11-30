@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FileText,
   Info,
+  Layers,
   ListChecks,
   Pencil,
   Plus,
@@ -412,6 +413,11 @@ export function TeacherCourseDetailPage() {
                                 {typeof lesson.exerciseCount === 'number'
                                   ? `Bài tập (${lesson.exerciseCount})`
                                   : 'Bài tập'}
+                              </Link>
+                            </Button>
+                            <Button asChild size="sm" variant="outline">
+                              <Link to={`/teacher/lessons/${lesson.id}/flashcards`}>
+                                <Layers /> Flashcards
                               </Link>
                             </Button>
                             {canEditLesson && (

@@ -86,19 +86,22 @@ public class CourseServiceImpl implements CourseService {
     public CourseDetailResponse getCourseDetail(UUID courseId, String username) {
         Course course = findVisibleCourse(courseId);
         Users users = username != null ? findUser(username) : null;
-        ExerciseCounts counts = progressReader.countExercises(List.of(courseId), users != null ? users.getId() : null);
+        UUID userId = users != null ? users.getId() : null;
+        ExerciseCounts counts = progressReader.countExercises(List.of(courseId), userId);
+        ExerciseCounts deckCounts = progressReader.countFlashcardDecks(List.of(courseId), userId);
 
         List<Section> sections = sectionRepository.findByCourseIdOrderByOrderingAsc(courseId);
         // One query for all approved lessons of the course, then group them by section in memory
         List<LessonSummaryResponse> lessons = lessonRepository.findApprovedByCourseIdOrdered(courseId).stream()
-                .map(l -> lessonMapper.toSummary(l, counts.total(l.getId())))
+                .map(l -> lessonMapper.toSummary(l, counts.total(l.getId()), deckCounts.total(l.getId())))
                 .toList();
         Map<UUID, List<LessonSummaryResponse>> lessonsBySection = lessons.stream()
                 .collect(Collectors.groupingBy(LessonSummaryResponse::getSectionId));
 
         List<SectionWithLessonsResponse> sectionResponses = sections.stream()
                 .map(s -> courseMapper.toSectionWithLessons(s, lessonsBySection.getOrDefault(s.getId(), List.of()),
-                        counts.total(s.getId()), users != null ? counts.completed(s.getId()) : null))
+                        counts.total(s.getId()), users != null ? counts.completed(s.getId()) : null,
+                        deckCounts.total(s.getId()), users != null ? deckCounts.completed(s.getId()) : null))
                 .toList();
 
         CourseEnrollmentResponse enrollment = users == null ? null
@@ -115,6 +118,8 @@ public class CourseServiceImpl implements CourseService {
                 .sections(sectionResponses)
                 .exerciseCount(counts.total(courseId))
                 .completedExerciseCount(users != null ? counts.completed(courseId) : null)
+                .flashcardDeckCount(deckCounts.total(courseId))
+                .completedFlashcardDeckCount(users != null ? deckCounts.completed(courseId) : null)
                 .enrollment(enrollment)
                 .build();
     }
@@ -125,8 +130,9 @@ public class CourseServiceImpl implements CourseService {
             throw new ResourceNotFoundException("Course", courseId);
         }
         ExerciseCounts counts = progressReader.countExercises(List.of(courseId), null);
+        ExerciseCounts deckCounts = progressReader.countFlashcardDecks(List.of(courseId), null);
         return lessonRepository.findApprovedByCourseIdOrdered(courseId).stream()
-                .map(l -> lessonMapper.toSummary(l, counts.total(l.getId())))
+                .map(l -> lessonMapper.toSummary(l, counts.total(l.getId()), deckCounts.total(l.getId())))
                 .toList();
     }
 
@@ -193,12 +199,14 @@ public class CourseServiceImpl implements CourseService {
         Map<UUID, Long> sectionCounts = sectionRepository.countByCourseIds(courseIds).stream()
                 .collect(Collectors.toMap(CourseSectionCount::getCourseId, CourseSectionCount::getTotal));
         ExerciseCounts counts = progressReader.countExercises(courseIds, users.getId());
+        ExerciseCounts deckCounts = progressReader.countFlashcardDecks(courseIds, users.getId());
 
         return enrollments.stream()
                 .map(e -> {
                     UUID courseId = e.getCourse().getId();
                     return courseMapper.toMyCourse(e, Math.toIntExact(sectionCounts.getOrDefault(courseId, 0L)),
-                            counts.total(courseId), counts.completed(courseId));
+                            counts.total(courseId), counts.completed(courseId),
+                            deckCounts.total(courseId), deckCounts.completed(courseId));
                 })
                 .toList();
     }

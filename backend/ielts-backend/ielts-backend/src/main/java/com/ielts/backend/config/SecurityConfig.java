@@ -80,6 +80,10 @@ public class SecurityConfig {
                                 "/api/exercises/*/submit",
                                 "/api/exercises/*/submit/writing",
                                 "/api/exercises/*/submit/speaking").hasRole("STUDENT")
+                        // Flashcard review & personal decks: learners only
+                        .requestMatchers(HttpMethod.POST, "/api/flashcards/cards/*/review").hasRole("STUDENT")
+                        .requestMatchers("/api/flashcards/personal/**", "/api/flashcards/hub", "/api/flashcards/due")
+                        .hasRole("STUDENT")
                         // Must come before the public /api/courses/** rule below
                         .requestMatchers(HttpMethod.GET, "/api/courses/my").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()

@@ -5,6 +5,8 @@ import com.ielts.backend.dto.request.UnlockFinalTestRequest;
 import com.ielts.backend.dto.response.ExerciseSummaryResponse;
 import com.ielts.backend.dto.response.FinalTestSessionDto;
 import com.ielts.backend.dto.response.FinalTestStatusResponse;
+import com.ielts.backend.dto.response.FlashcardDeckSummaryResponse;
+import com.ielts.backend.service.FlashcardService;
 import com.ielts.backend.service.LessonService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,6 +32,15 @@ import java.util.UUID;
 public class SectionController {
 
     private final LessonService lessonService;
+    private final FlashcardService flashcardService;
+
+    @GetMapping("/{id}/flashcard-decks")
+    @Operation(summary = "Flashcard decks of every approved lesson in a section with user progress. Requires enrollment")
+    public BaseResponse<List<FlashcardDeckSummaryResponse>> getSectionFlashcardDecks(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserDetails principal) {
+        return BaseResponse.ofSuccess(flashcardService.getSectionDecks(id, principal.getUsername()));
+    }
 
     @GetMapping("/{id}/exercises")
     @Operation(summary = "Exercises of every lesson in a section with the current user's attempts. Requires enrollment (FR-2.01)")

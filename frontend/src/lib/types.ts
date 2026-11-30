@@ -433,6 +433,8 @@ export interface CourseSummary {
   sectionCount: number
   exerciseCount: number
   completedExerciseCount: number
+  flashcardDeckCount?: number
+  completedFlashcardDeckCount?: number
 }
 
 export interface CatalogCourse {
@@ -460,6 +462,7 @@ export interface LessonSummary {
   videoDuration?: number | null
   ordering: number
   exerciseCount: number
+  flashcardDeckCount?: number
 }
 
 export interface Section {
@@ -471,6 +474,8 @@ export interface Section {
   lessons: LessonSummary[]
   exerciseCount: number
   completedExerciseCount: number
+  flashcardDeckCount?: number
+  completedFlashcardDeckCount?: number
 }
 
 export interface CourseDetail extends CourseSummary {
@@ -804,6 +809,8 @@ export interface CourseStudentProgressItem {
   completedAt: string | null
   completedExercises: number
   totalExercises: number
+  completedFlashcardDecks?: number
+  totalFlashcardDecks?: number
   progressPercent: number
   averageScore: number | null
   totalSubmissions: number
@@ -820,6 +827,7 @@ export interface CourseProgressOverview {
   startDate: string | null
   endDate: string | null
   totalExercises: number
+  totalFlashcardDecks?: number
   averageProgressPercent: number
   completedCount: number
   behindOrInactiveCount: number
@@ -856,6 +864,17 @@ export interface ExerciseProgressItem {
   hasTeacherFeedback: boolean
 }
 
+export interface FlashcardDeckProgressItem {
+  deckId: string
+  title: string
+  cardCount: number
+  learnedCards: number
+  masteredCards: number
+  completed: boolean
+  completedAt: string | null
+  lastStudiedAt: string | null
+}
+
 export interface LessonProgressItem {
   lessonId: string
   title: string
@@ -863,7 +882,10 @@ export interface LessonProgressItem {
   ordering: number
   completedExercises: number
   totalExercises: number
+  completedFlashcardDecks?: number
+  totalFlashcardDecks?: number
   exercises: ExerciseProgressItem[]
+  flashcardDecks?: FlashcardDeckProgressItem[]
 }
 
 export interface SectionProgressItem {
@@ -872,6 +894,8 @@ export interface SectionProgressItem {
   ordering: number
   completedExercises: number
   totalExercises: number
+  completedFlashcardDecks?: number
+  totalFlashcardDecks?: number
   finalTest: SectionFinalTestProgress | null
   lessons: LessonProgressItem[]
 }
@@ -910,6 +934,8 @@ export interface StudentCourseProgressDetail {
   completedAt: string | null
   completedExercises: number
   totalExercises: number
+  completedFlashcardDecks?: number
+  totalFlashcardDecks?: number
   progressPercent: number
   averageScore: number | null
   lastSubmittedAt: string | null
@@ -1015,4 +1041,173 @@ export interface SkillProfile {
 /** GET /api/personalization */
 export interface Personalization {
   skills: SkillProfile[]
+}
+
+export type FlashcardDeckType = 'COURSE' | 'PERSONAL'
+export type FlashcardMasteryStatus = 'NEW' | 'LEARNING' | 'REVIEWING' | 'MASTERED'
+export type FlashcardRating = 'AGAIN' | 'HARD' | 'GOOD' | 'EASY'
+export type FlashcardStudyMode = 'DUE' | 'ALL' | 'UNLEARNED' | 'WRONG'
+export type AiExtractSourceMode = 'LESSON_CONTENT' | 'CUSTOM_TOPIC' | 'HYBRID'
+
+export interface FlashcardItem {
+  id: string
+  deckId: string
+  term: string
+  phonetic?: string | null
+  partOfSpeech?: string | null
+  definitionVi: string
+  definitionEn?: string | null
+  exampleSentence?: string | null
+  collocations: string[]
+  synonyms: string[]
+  bandLevel?: string | null
+  audioUrl?: string | null
+  ordering: number
+  masteryStatus: FlashcardMasteryStatus
+  easeFactor: number
+  intervalDays: number
+  repetitions: number
+  lapses: number
+  lastReviewedAt?: string | null
+  nextReviewAt?: string | null
+}
+
+export interface FlashcardDeckSummary {
+  id: string
+  lessonId?: string | null
+  lessonTitle?: string | null
+  sectionId?: string | null
+  courseId?: string | null
+  courseTitle?: string | null
+  deckType: FlashcardDeckType
+  title: string
+  description?: string | null
+  topicTag?: string | null
+  targetBand?: string | null
+  aiGenerated: boolean
+  ordering: number
+  isActive: boolean
+  cardCount: number
+  learnedCards: number
+  masteredCards: number
+  dueCards: number
+  newCards?: number
+  wrongCards?: number
+  completedLearnerCount?: number
+  completed: boolean
+  completedAt?: string | null
+  lastStudiedAt?: string | null
+}
+
+export interface FlashcardStudySession {
+  deck: FlashcardDeckSummary | null
+  mode: string
+  cards: FlashcardItem[]
+}
+
+export interface FlashcardReviewResult {
+  card: FlashcardItem
+  deck: FlashcardDeckSummary
+  deckJustCompleted: boolean
+  courseId?: string | null
+  courseProgressPercent?: number | null
+}
+
+export interface FlashcardHub {
+  totalDueCards: number
+  totalLearnedCards: number
+  totalMasteredCards: number
+  reviewedToday: number
+  courseDecks: FlashcardDeckSummary[]
+  personalDecks: FlashcardDeckSummary[]
+}
+
+export interface FlashcardInput {
+  term: string
+  phonetic?: string
+  partOfSpeech?: string
+  definitionVi: string
+  definitionEn?: string
+  exampleSentence?: string
+  collocations?: string[]
+  synonyms?: string[]
+  bandLevel?: string
+  audioUrl?: string
+  ordering?: number
+}
+
+export interface FlashcardDeckInput {
+  title: string
+  description?: string
+  topicTag?: string
+  targetBand?: string
+  aiGenerated?: boolean
+  ordering?: number
+  isActive?: boolean
+  cards?: FlashcardInput[]
+}
+
+export interface QuickSaveFlashcardInput {
+  deckId?: string
+  term: string
+  phonetic?: string
+  partOfSpeech?: string
+  definitionVi?: string
+  definitionEn?: string
+  exampleSentence?: string
+  audioUrl?: string
+}
+
+export interface TeacherFlashcardDeck {
+  id: string
+  lessonId?: string | null
+  title: string
+  description?: string | null
+  topicTag?: string | null
+  targetBand?: string | null
+  aiGenerated: boolean
+  ordering: number
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  cards: FlashcardItem[]
+}
+
+export interface TeacherLessonFlashcards {
+  lessonId: string
+  lessonTitle: string
+  lessonStatus: ContentStatus
+  sectionId: string
+  sectionTitle: string
+  courseId: string
+  courseTitle: string
+  courseStatus: ContentStatus
+  courseSkillFocus?: SkillType | null
+  decks: TeacherFlashcardDeck[]
+}
+
+export interface AiExtractFlashcardsInput {
+  sourceMode?: AiExtractSourceMode
+  topic?: string
+  sourceText?: string
+  targetBand?: string
+  cardCount?: number
+}
+
+export interface ExtractedFlashcardDraft {
+  term: string
+  phonetic?: string | null
+  partOfSpeech?: string | null
+  definitionVi: string
+  definitionEn?: string | null
+  exampleSentence?: string | null
+  collocations: string[]
+  synonyms: string[]
+  bandLevel?: string | null
+}
+
+export interface AiExtractFlashcardsResponse {
+  deckTitle: string
+  topicTag?: string | null
+  cards: ExtractedFlashcardDraft[]
 }

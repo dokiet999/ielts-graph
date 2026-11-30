@@ -1,11 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './api'
 import type {
+  AiExtractFlashcardsInput,
   CategoryInput,
   ContentStatus,
   CreateTeacherInput,
+  FlashcardDeckInput,
+  FlashcardInput,
+  FlashcardRating,
+  FlashcardStudyMode,
   KgRecommendationsRequest,
   ProfileSkill,
+  QuickSaveFlashcardInput,
   ReplaceExerciseQuestionsInput,
   SkillType,
   SpeakingSubmissionRequest,
@@ -85,6 +91,15 @@ export const keys = {
     ['teacher', 'submissions', submissionId] as const,
   teacherLessonExercises: (lessonId: string) => ['teacher', 'lessons', lessonId, 'exercises'] as const,
   teacherExerciseDetail: (id: string) => ['teacher', 'exercises', id] as const,
+  teacherLessonFlashcards: (lessonId: string) =>
+    ['teacher', 'lessons', lessonId, 'flashcards'] as const,
+  sectionFlashcardDecks: (sectionId: string) =>
+    ['sections', sectionId, 'flashcard-decks'] as const,
+  lessonFlashcardDecks: (lessonId: string) => ['lessons', lessonId, 'flashcard-decks'] as const,
+  flashcardHub: ['flashcards', 'hub'] as const,
+  flashcardDueStudy: ['flashcards', 'due'] as const,
+  flashcardStudy: (deckId: string, mode: FlashcardStudyMode) =>
+    ['flashcards', 'study', deckId, mode] as const,
 }
 
 export const useDashboard = () => useQuery({ queryKey: keys.dashboard, queryFn: api.dashboard })
@@ -890,5 +905,170 @@ export function useTeacherGradeSubmission() {
       qc.invalidateQueries({ queryKey: ['admin'] })
       qc.invalidateQueries({ queryKey: keys.mySubmissions })
     },
+  })
+}
+
+export const useSectionFlashcardDecks = (sectionId: string | undefined) =>
+  useQuery({
+    queryKey: keys.sectionFlashcardDecks(sectionId ?? ''),
+    queryFn: () => api.sectionFlashcardDecks(sectionId!),
+    enabled: !!sectionId,
+  })
+
+export const useLessonFlashcardDecks = (lessonId: string | undefined) =>
+  useQuery({
+    queryKey: keys.lessonFlashcardDecks(lessonId ?? ''),
+    queryFn: () => api.lessonFlashcardDecks(lessonId!),
+    enabled: !!lessonId,
+  })
+
+export const useFlashcardHub = () =>
+  useQuery({ queryKey: keys.flashcardHub, queryFn: api.flashcardHub })
+
+export const useFlashcardStudy = (
+  deckId: string | undefined,
+  mode: FlashcardStudyMode = 'DUE',
+) =>
+  useQuery({
+    queryKey: keys.flashcardStudy(deckId ?? '', mode),
+    queryFn: () => api.flashcardDeckStudy(deckId!, mode),
+    enabled: !!deckId,
+  })
+
+export const useDueFlashcardsStudy = (enabled = true) =>
+  useQuery({
+    queryKey: keys.flashcardDueStudy,
+    queryFn: api.flashcardDueStudy,
+    enabled,
+  })
+
+export function useReviewFlashcard() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ cardId, rating }: { cardId: string; rating: FlashcardRating }) =>
+      api.reviewFlashcard(cardId, rating),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: keys.flashcardHub })
+      qc.invalidateQueries({ queryKey: ['sections'] })
+      qc.invalidateQueries({ queryKey: ['lessons'] })
+      qc.invalidateQueries({ queryKey: keys.myCourses })
+      if (res.courseId) {
+        qc.invalidateQueries({ queryKey: keys.course(res.courseId) })
+      } else {
+        qc.invalidateQueries({ queryKey: ['courses'] })
+      }
+      qc.invalidateQueries({ queryKey: keys.dashboard })
+    },
+  })
+}
+
+export function useCreatePersonalDeck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: FlashcardDeckInput) => api.createPersonalDeck(body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.flashcardHub }),
+  })
+}
+
+export function useUpdatePersonalDeck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ deckId, body }: { deckId: string; body: FlashcardDeckInput }) =>
+      api.updatePersonalDeck(deckId, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.flashcardHub }),
+  })
+}
+
+export function useDeletePersonalDeck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (deckId: string) => api.deletePersonalDeck(deckId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.flashcardHub }),
+  })
+}
+
+export function useAddPersonalCard() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ deckId, body }: { deckId: string; body: FlashcardInput }) =>
+      api.addPersonalCard(deckId, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['flashcards'] }),
+  })
+}
+
+export function useQuickSaveFlashcard() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: QuickSaveFlashcardInput) => api.quickSaveFlashcard(body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['flashcards'] }),
+  })
+}
+
+export const useTeacherLessonFlashcards = (lessonId: string | undefined) =>
+  useQuery({
+    queryKey: keys.teacherLessonFlashcards(lessonId ?? ''),
+    queryFn: () => api.teacherLessonFlashcards(lessonId!),
+    enabled: !!lessonId,
+  })
+
+export function useTeacherCreateFlashcardDeck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ lessonId, body }: { lessonId: string; body: FlashcardDeckInput }) =>
+      api.teacherCreateFlashcardDeck(lessonId, body),
+    onSuccess: (_data, { lessonId }) => {
+      qc.invalidateQueries({ queryKey: keys.teacherLessonFlashcards(lessonId) })
+      qc.invalidateQueries({ queryKey: ['teacher'] })
+    },
+  })
+}
+
+export function useTeacherUpdateFlashcardDeck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ deckId, body }: { deckId: string; body: FlashcardDeckInput }) =>
+      api.teacherUpdateFlashcardDeck(deckId, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['teacher'] }),
+  })
+}
+
+export function useTeacherDeleteFlashcardDeck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (deckId: string) => api.teacherDeleteFlashcardDeck(deckId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['teacher'] }),
+  })
+}
+
+export function useTeacherAddFlashcards() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ deckId, cards }: { deckId: string; cards: FlashcardInput[] }) =>
+      api.teacherAddFlashcards(deckId, cards),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['teacher'] }),
+  })
+}
+
+export function useTeacherUpdateFlashcard() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ cardId, body }: { cardId: string; body: FlashcardInput }) =>
+      api.teacherUpdateFlashcard(cardId, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['teacher'] }),
+  })
+}
+
+export function useTeacherDeleteFlashcard() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (cardId: string) => api.teacherDeleteFlashcard(cardId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['teacher'] }),
+  })
+}
+
+export function useAiExtractFlashcards() {
+  return useMutation({
+    mutationFn: ({ lessonId, body }: { lessonId: string; body: AiExtractFlashcardsInput }) =>
+      api.teacherAiExtractFlashcards(lessonId, body),
   })
 }

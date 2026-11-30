@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   GraduationCap,
+  Layers,
   ListChecks,
   ListTree,
   UserRound,
@@ -20,11 +21,17 @@ import { ErrorState, PageLoader } from '@/components/ui/states'
 import { errorMessage } from '@/lib/api'
 import { useCourse, useEnrollCourse } from '@/lib/queries'
 import type { Section } from '@/lib/types'
-import { cn, formatDate, formatDateTime, formatMinutes, LEVEL_LABEL, percent } from '@/lib/utils'
+import { cn, combinedProgress, formatDate, formatDateTime, formatMinutes, LEVEL_LABEL } from '@/lib/utils'
 
 function sectionStatus(s: Section) {
-  if (s.exerciseCount > 0 && s.completedExerciseCount >= s.exerciseCount) return 'done'
-  if (s.completedExerciseCount > 0) return 'active'
+  const { completed, total } = combinedProgress(
+    s.completedExerciseCount,
+    s.exerciseCount,
+    s.completedFlashcardDeckCount ?? 0,
+    s.flashcardDeckCount ?? 0,
+  )
+  if (total > 0 && completed >= total) return 'done'
+  if (completed > 0) return 'active'
   return 'todo'
 }
 
@@ -71,10 +78,23 @@ function StageCard({
           <ListChecks className="size-4 text-muted-foreground" />
           {section.completedExerciseCount}/{section.exerciseCount} bài luyện đã làm
         </li>
+        {(section.flashcardDeckCount ?? 0) > 0 && (
+          <li className="flex items-center gap-2">
+            <Layers className="size-4 text-muted-foreground" />
+            {section.completedFlashcardDeckCount ?? 0}/{section.flashcardDeckCount} bộ flashcard
+          </li>
+        )}
       </ul>
       <ProgressBar
         className="mt-auto"
-        value={percent(section.completedExerciseCount, section.exerciseCount)}
+        value={
+          combinedProgress(
+            section.completedExerciseCount,
+            section.exerciseCount,
+            section.completedFlashcardDeckCount ?? 0,
+            section.flashcardDeckCount ?? 0,
+          ).percent
+        }
       />
     </Link>
   )
@@ -173,6 +193,7 @@ export function CourseDetailPage() {
                 </span>
                 <br />
                 {course.sectionCount} giai đoạn · {course.exerciseCount} bài luyện
+                {(course.flashcardDeckCount ?? 0) > 0 && ` · ${course.flashcardDeckCount} bộ flashcard`}
               </p>
             </div>
             <div>
@@ -247,6 +268,8 @@ export function CourseDetailPage() {
                 <p className="mt-2 text-sm text-muted-foreground">
                   {current.lessons.length} bài học · {current.completedExerciseCount}/
                   {current.exerciseCount} bài luyện
+                  {(current.flashcardDeckCount ?? 0) > 0 &&
+                    ` · ${current.completedFlashcardDeckCount ?? 0}/${current.flashcardDeckCount} bộ flashcard`}
                 </p>
                 <Button asChild className="mt-5 w-full">
                   <Link to={`/learn/${course.id}/${current.id}/overview`}>

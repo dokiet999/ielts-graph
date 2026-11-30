@@ -17,6 +17,7 @@ public class CourseProgressOverviewResponse {
     private LocalDateTime startDate;
     private LocalDateTime endDate;
     private int totalExercises;
+    private int totalFlashcardDecks;
     private double averageProgressPercent;
     private int completedCount;
     private int behindOrInactiveCount;

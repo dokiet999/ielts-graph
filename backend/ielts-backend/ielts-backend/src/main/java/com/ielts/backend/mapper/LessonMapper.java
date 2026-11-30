@@ -15,6 +15,10 @@ public class LessonMapper {
      * @param exerciseCount exercises of the lesson that count towards progress
      */
     public LessonSummaryResponse toSummary(Lesson lesson, int exerciseCount) {
+        return toSummary(lesson, exerciseCount, 0);
+    }
+
+    public LessonSummaryResponse toSummary(Lesson lesson, int exerciseCount, int flashcardDeckCount) {
         return LessonSummaryResponse.builder()
                 .id(lesson.getId())
                 .sectionId(lesson.getSection().getId())
@@ -24,6 +28,7 @@ public class LessonMapper {
                 .ordering(lesson.getOrdering())
                 .isPreview(lesson.getIsPreview())
                 .exerciseCount(exerciseCount)
+                .flashcardDeckCount(flashcardDeckCount)
                 .build();
     }
 

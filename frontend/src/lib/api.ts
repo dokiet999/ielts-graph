@@ -11,6 +11,11 @@ import {
   toExerciseSummaries,
   toFinalTestSession,
   toFinalTestStatus,
+  toFlashcardDeckSummary,
+  toFlashcardHub,
+  toFlashcardItem,
+  toFlashcardReviewResult,
+  toFlashcardStudySession,
   toLesson,
   toSpeakingResult,
   toSubmission,
@@ -31,6 +36,11 @@ import type {
   BeExerciseSummary,
   BeFinalTestSession,
   BeFinalTestStatus,
+  BeFlashcardDeckSummary,
+  BeFlashcardHub,
+  BeFlashcardItem,
+  BeFlashcardReviewResult,
+  BeFlashcardStudySession,
   BeLessonDetail,
   BeMyCourse,
   BeReviewQueueItem,
@@ -44,7 +54,10 @@ import type {
   BeTeacherAccount,
   BeTeacherCourseSummary,
   BeTeacherExerciseDetail,
+  BeTeacherFlashcardDeck,
   BeTeacherLessonExercises,
+  BeTeacherLessonFlashcards,
+  BeAiExtractFlashcardsResponse,
   BeUser,
   BeWritingResult,
 } from './backend-types'
@@ -53,6 +66,8 @@ import type {
   AdminCourseSummary,
   AdminLessonItem,
   AdminSectionItem,
+  AiExtractFlashcardsInput,
+  AiExtractFlashcardsResponse,
   AnswerValue,
   AuthResponse,
   CatalogCourse,
@@ -63,11 +78,19 @@ import type {
   CourseProgressOverview,
   CreateTeacherInput,
   ExerciseType,
+  FlashcardDeckInput,
+  FlashcardDeckSummary,
+  FlashcardInput,
+  FlashcardItem,
+  FlashcardRating,
+  FlashcardReviewResult,
+  FlashcardStudyMode,
   KgRecommendations,
   KgRecommendationsRequest,
   PagedResult,
   Personalization,
   ProfileSkill,
+  QuickSaveFlashcardInput,
   ReplaceExerciseQuestionsInput,
   ReviewQueueItem,
   ScheduleStatus,
@@ -83,7 +106,9 @@ import type {
   TeacherCourseSummary,
   TeacherExerciseDetail,
   TeacherExerciseInput,
+  TeacherFlashcardDeck,
   TeacherLessonExercises,
+  TeacherLessonFlashcards,
   TeacherLessonInput,
   TeacherSectionInput,
   TeacherSubmissionFeedbackInput,
@@ -721,4 +746,97 @@ export const api = {
   personalization: () => data(http.get<Personalization>('/personalization')),
   setTargetBand: (skill: ProfileSkill, targetBand: number) =>
     data(http.put<Personalization>('/personalization/target-band', { skill, targetBand })),
+
+  // ---------------------------------------------------------------- flashcards (student)
+  sectionFlashcardDecks: (sectionId: string) =>
+    data(http.get<BeFlashcardDeckSummary[]>(`/sections/${sectionId}/flashcard-decks`)).then(
+      (list) => list.map(toFlashcardDeckSummary),
+    ),
+  lessonFlashcardDecks: (lessonId: string) =>
+    data(http.get<BeFlashcardDeckSummary[]>(`/lessons/${lessonId}/flashcard-decks`)).then(
+      (list) => list.map(toFlashcardDeckSummary),
+    ),
+  flashcardHub: () =>
+    data(http.get<BeFlashcardHub>('/flashcards/hub')).then(toFlashcardHub),
+  flashcardDueStudy: () =>
+    data(http.get<BeFlashcardStudySession>('/flashcards/due')).then(toFlashcardStudySession),
+  flashcardDeckStudy: (deckId: string, mode: FlashcardStudyMode = 'DUE') =>
+    data(
+      http.get<BeFlashcardStudySession>(`/flashcards/decks/${deckId}/study`, {
+        params: { mode },
+      }),
+    ).then(toFlashcardStudySession),
+  reviewFlashcard: (cardId: string, rating: FlashcardRating): Promise<FlashcardReviewResult> =>
+    data(http.post<BeFlashcardReviewResult>(`/flashcards/cards/${cardId}/review`, { rating })).then(
+      toFlashcardReviewResult,
+    ),
+  createPersonalDeck: (body: FlashcardDeckInput): Promise<FlashcardDeckSummary> =>
+    data(http.post<BeFlashcardDeckSummary>('/flashcards/personal/decks', body)).then(
+      toFlashcardDeckSummary,
+    ),
+  updatePersonalDeck: (deckId: string, body: FlashcardDeckInput): Promise<FlashcardDeckSummary> =>
+    data(http.put<BeFlashcardDeckSummary>(`/flashcards/personal/decks/${deckId}`, body)).then(
+      toFlashcardDeckSummary,
+    ),
+  deletePersonalDeck: (deckId: string) =>
+    data(http.delete<null>(`/flashcards/personal/decks/${deckId}`)) as Promise<null>,
+  addPersonalCard: (deckId: string, body: FlashcardInput): Promise<FlashcardItem> =>
+    data(http.post<BeFlashcardItem>(`/flashcards/personal/decks/${deckId}/cards`, body)).then(
+      toFlashcardItem,
+    ),
+  updatePersonalCard: (cardId: string, body: FlashcardInput): Promise<FlashcardItem> =>
+    data(http.put<BeFlashcardItem>(`/flashcards/personal/cards/${cardId}`, body)).then(
+      toFlashcardItem,
+    ),
+  deletePersonalCard: (cardId: string) =>
+    data(http.delete<null>(`/flashcards/personal/cards/${cardId}`)) as Promise<null>,
+  quickSaveFlashcard: (body: QuickSaveFlashcardInput): Promise<FlashcardItem> =>
+    data(http.post<BeFlashcardItem>('/flashcards/personal/quick-save', body)).then(toFlashcardItem),
+
+  // ---------------------------------------------------------------- flashcards (teacher)
+  teacherLessonFlashcards: (lessonId: string): Promise<TeacherLessonFlashcards> =>
+    data(http.get<BeTeacherLessonFlashcards>(`/teacher/lessons/${lessonId}/flashcards`)).then(
+      (res) => ({
+        ...res,
+        decks: (res.decks ?? []).map((d) => ({
+          ...d,
+          cards: (d.cards ?? []).map(toFlashcardItem),
+        })),
+      }),
+    ),
+  teacherCreateFlashcardDeck: (
+    lessonId: string,
+    body: FlashcardDeckInput,
+  ): Promise<TeacherFlashcardDeck> =>
+    data(http.post<BeTeacherFlashcardDeck>(`/teacher/lessons/${lessonId}/flashcard-decks`, body)).then(
+      (d) => ({ ...d, cards: (d.cards ?? []).map(toFlashcardItem) }),
+    ),
+  teacherUpdateFlashcardDeck: (
+    deckId: string,
+    body: FlashcardDeckInput,
+  ): Promise<TeacherFlashcardDeck> =>
+    data(http.put<BeTeacherFlashcardDeck>(`/teacher/flashcard-decks/${deckId}`, body)).then(
+      (d) => ({ ...d, cards: (d.cards ?? []).map(toFlashcardItem) }),
+    ),
+  teacherDeleteFlashcardDeck: (deckId: string) =>
+    data(http.delete<null>(`/teacher/flashcard-decks/${deckId}`)) as Promise<null>,
+  teacherAddFlashcards: (deckId: string, cards: FlashcardInput[]): Promise<FlashcardItem[]> =>
+    data(http.post<BeFlashcardItem[]>(`/teacher/flashcard-decks/${deckId}/cards`, { cards })).then(
+      (list) => list.map(toFlashcardItem),
+    ),
+  teacherUpdateFlashcard: (cardId: string, body: FlashcardInput): Promise<FlashcardItem> =>
+    data(http.put<BeFlashcardItem>(`/teacher/flashcards/${cardId}`, body)).then(toFlashcardItem),
+  teacherDeleteFlashcard: (cardId: string) =>
+    data(http.delete<null>(`/teacher/flashcards/${cardId}`)) as Promise<null>,
+  teacherAiExtractFlashcards: (
+    lessonId: string,
+    body: AiExtractFlashcardsInput,
+  ): Promise<AiExtractFlashcardsResponse> =>
+    data(
+      http.post<BeAiExtractFlashcardsResponse>(
+        `/teacher/lessons/${lessonId}/flashcard-decks/ai-extract`,
+        body,
+        { timeout: 90_000 },
+      ),
+    ),
 }

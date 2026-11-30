@@ -49,7 +49,8 @@ public class CourseMapper {
      * @param completedExerciseCount null for anonymous access
      */
     public SectionWithLessonsResponse toSectionWithLessons(Section section, List<LessonSummaryResponse> lessons,
-                                                           int exerciseCount, Integer completedExerciseCount) {
+                                                           int exerciseCount, Integer completedExerciseCount,
+                                                           int flashcardDeckCount, Integer completedFlashcardDeckCount) {
         return SectionWithLessonsResponse.builder()
                 .id(section.getId())
                 .title(section.getTitle())
@@ -58,12 +59,15 @@ public class CourseMapper {
                 .lessons(lessons)
                 .exerciseCount(exerciseCount)
                 .completedExerciseCount(completedExerciseCount)
+                .flashcardDeckCount(flashcardDeckCount)
+                .completedFlashcardDeckCount(completedFlashcardDeckCount)
                 .build();
     }
 
     /** The enrollment's course must be loaded with its teacher and category. */
     public MyCourseResponse toMyCourse(Enrollment enrollment, int sectionCount,
-                                       int exerciseCount, int completedExerciseCount) {
+                                       int exerciseCount, int completedExerciseCount,
+                                       int flashcardDeckCount, int completedFlashcardDeckCount) {
         Course course = enrollment.getCourse();
         return MyCourseResponse.builder()
                 .id(course.getId())
@@ -84,6 +88,8 @@ public class CourseMapper {
                 .sectionCount(sectionCount)
                 .exerciseCount(exerciseCount)
                 .completedExerciseCount(completedExerciseCount)
+                .flashcardDeckCount(flashcardDeckCount)
+                .completedFlashcardDeckCount(completedFlashcardDeckCount)
                 .build();
     }
 }

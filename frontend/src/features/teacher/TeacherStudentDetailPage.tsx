@@ -100,6 +100,8 @@ export function TeacherStudentDetailPage() {
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>
                   {d.completedExercises}/{d.totalExercises} bài tập
+                  {(d.totalFlashcardDecks ?? 0) > 0 &&
+                    ` · ${d.completedFlashcardDecks ?? 0}/${d.totalFlashcardDecks} flashcard`}
                 </span>
                 <span>
                   Điểm TB: <strong>{d.averageScore !== null ? `${d.averageScore}%` : '—'}</strong>
@@ -127,6 +129,8 @@ export function TeacherStudentDetailPage() {
                     </h3>
                     <p className="text-xs text-muted-foreground">
                       Hoàn thành {section.completedExercises}/{section.totalExercises} bài luyện
+                      {(section.totalFlashcardDecks ?? 0) > 0 &&
+                        ` · ${section.completedFlashcardDecks ?? 0}/${section.totalFlashcardDecks} bộ flashcard`}
                     </p>
                   </div>
 
@@ -201,8 +205,37 @@ export function TeacherStudentDetailPage() {
                           </p>
                           <span className="text-xs text-muted-foreground">
                             {lesson.completedExercises}/{lesson.totalExercises} bài tập hoàn thành
+                            {(lesson.totalFlashcardDecks ?? 0) > 0 &&
+                              ` · ${lesson.completedFlashcardDecks ?? 0}/${lesson.totalFlashcardDecks} flashcard`}
                           </span>
                         </div>
+
+                        {(lesson.flashcardDecks?.length ?? 0) > 0 && (
+                          <div className="mt-3 space-y-2">
+                            {lesson.flashcardDecks!.map((deck) => (
+                              <div
+                                key={deck.deckId}
+                                className="flex flex-col gap-2 rounded-xl border bg-surface px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                              >
+                                <div className="flex flex-wrap items-center gap-2 text-sm">
+                                  {deck.completed ? (
+                                    <CheckCircle2 className="size-4 shrink-0 text-success" />
+                                  ) : (
+                                    <Clock className="size-4 shrink-0 text-muted-foreground" />
+                                  )}
+                                  <span className="font-medium">{deck.title}</span>
+                                  <Badge tone="primary">Flashcard</Badge>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                                  <span>
+                                    Đã nhớ: {deck.learnedCards}/{deck.cardCount} thẻ
+                                  </span>
+                                  <span>Thành thạo: {deck.masteredCards}</span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
 
                         {lesson.exercises.length > 0 && (
                           <div className="mt-3 space-y-2">

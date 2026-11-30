@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ChevronRight, FileText, ListChecks, PlayCircle } from 'lucide-react'
+import { ChevronRight, FileText, Layers, ListChecks, PlayCircle } from 'lucide-react'
 import { CoursePageHeader } from '@/layouts/CourseLayout'
 import { useCourseContext } from '@/layouts/courseContext'
 import { EmptyState } from '@/components/ui/states'
@@ -45,6 +45,11 @@ export function SyllabusPage() {
                       <span className="flex items-center gap-1.5">
                         <ListChecks className="size-4" /> {lesson.exerciseCount} bài luyện
                       </span>
+                      {(lesson.flashcardDeckCount ?? 0) > 0 && (
+                        <span className="flex items-center gap-1.5">
+                          <Layers className="size-4" /> {lesson.flashcardDeckCount} bộ flashcard
+                        </span>
+                      )}
                     </div>
                   </div>
                   <ChevronRight className="size-5 text-muted-foreground" />

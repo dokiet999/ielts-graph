@@ -17,6 +17,8 @@ public class CourseStudentProgressItemResponse {
     private LocalDateTime completedAt;
     private int completedExercises;
     private int totalExercises;
+    private int completedFlashcardDecks;
+    private int totalFlashcardDecks;
     private double progressPercent;
     private Double averageScore;
     private int totalSubmissions;

@@ -4,6 +4,7 @@ import {
   ChevronDown,
   GraduationCap,
   Info,
+  Layers,
   LayoutDashboard,
   ListChecks,
   ListTree,
@@ -37,6 +38,7 @@ const GROUPS = [
     title: 'Bài tập trong khóa',
     items: [
       { to: 'exercises', label: 'Bài luyện', icon: ListChecks },
+      { to: 'vocabulary', label: 'Vocabulary', hint: 'Từ vựng & Flashcard SM-2', icon: Layers },
       { to: 'mock-tests', label: 'Mock test', icon: Timer },
       { to: 'final-test', label: 'Final test', hint: 'Kiểm tra cuối khóa', icon: GraduationCap },
     ],

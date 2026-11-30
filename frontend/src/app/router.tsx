@@ -36,6 +36,11 @@ import { TeacherExerciseEditorPage } from '@/features/teacher/TeacherExerciseEdi
 import { TeacherLessonExercisesPage } from '@/features/teacher/TeacherLessonExercisesPage'
 import { TeacherStudentDetailPage } from '@/features/teacher/TeacherStudentDetailPage'
 import { TeacherSubmissionReviewPage } from '@/features/teacher/TeacherSubmissionReviewPage'
+import { TeacherLessonFlashcardsPage } from '@/features/teacher/TeacherLessonFlashcardsPage'
+import { FlashcardsHubPage } from '@/features/flashcards/FlashcardsHubPage'
+import { SectionFlashcardsPage } from '@/features/flashcards/SectionFlashcardsPage'
+import { FlashcardStudyPage } from '@/features/flashcards/FlashcardStudyPage'
+import { VocabularyDeckDetailPage } from '@/features/flashcards/VocabularyDeckDetailPage'
 import { PersonalizationPage } from '@/features/personalization/PersonalizationPage'
 import { NotFoundPage } from '@/features/NotFoundPage'
 import { RouteError } from '@/features/RouteError'
@@ -65,6 +70,8 @@ export const router = createBrowserRouter([
                   { path: '/courses', element: <CourseListPage /> },
                   { path: '/courses/:courseId', element: <CourseDetailPage /> },
                   { path: '/history', element: <HistoryPage /> },
+                  { path: '/vocabulary', element: <FlashcardsHubPage /> },
+                  { path: '/flashcards', element: <Navigate to="/vocabulary" replace /> },
                   { path: '/personalization', element: <PersonalizationPage /> },
                   {
                     path: '/profile',
@@ -82,6 +89,8 @@ export const router = createBrowserRouter([
                   { path: 'syllabus', element: <SyllabusPage /> },
                   { path: 'lessons/:lessonId', element: <LessonPage /> },
                   { path: 'exercises', element: <ExercisesPage /> },
+                  { path: 'vocabulary', element: <SectionFlashcardsPage /> },
+                  { path: 'flashcards', element: <Navigate to="../vocabulary" replace /> },
                   { path: 'mock-tests', element: <MockTestsPage /> },
                   { path: 'final-test', element: <FinalTestPage /> },
                   { path: 'info', element: <CourseInfoPage /> },
@@ -89,6 +98,9 @@ export const router = createBrowserRouter([
               },
               // Full-screen pages without navigation chrome.
               { path: '/run/:exerciseId', element: <RunnerPage /> },
+              { path: '/vocabulary/:deckId', element: <VocabularyDeckDetailPage /> },
+              { path: '/flashcards/study/:deckId', element: <FlashcardStudyPage /> },
+              { path: '/flashcards/review-due', element: <FlashcardStudyPage dueMode /> },
               { path: '/submissions/:submissionId/review', element: <ReviewPage /> },
             ],
           },
@@ -130,6 +142,7 @@ export const router = createBrowserRouter([
                     element: <TeacherStudentDetailPage />,
                   },
                   { path: 'lessons/:lessonId/exercises', element: <TeacherLessonExercisesPage /> },
+                  { path: 'lessons/:lessonId/flashcards', element: <TeacherLessonFlashcardsPage /> },
                   { path: 'exercises/:exerciseId', element: <TeacherExerciseEditorPage /> },
                   { path: 'submissions/:submissionId', element: <TeacherSubmissionReviewPage /> },
                 ],

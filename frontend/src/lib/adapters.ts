@@ -6,6 +6,11 @@ import type {
   BeExerciseSummary,
   BeFinalTestSession,
   BeFinalTestStatus,
+  BeFlashcardDeckSummary,
+  BeFlashcardHub,
+  BeFlashcardItem,
+  BeFlashcardReviewResult,
+  BeFlashcardStudySession,
   BeLessonDetail,
   BeLessonSummary,
   BeMyCourse,
@@ -30,6 +35,11 @@ import type {
   ExerciseType,
   FinalTestSession,
   FinalTestStatus,
+  FlashcardDeckSummary,
+  FlashcardHub,
+  FlashcardItem,
+  FlashcardReviewResult,
+  FlashcardStudySession,
   GradingMethod,
   Lesson,
   LessonSummary,
@@ -75,6 +85,7 @@ function toLessonSummary(l: BeLessonSummary): LessonSummary {
     videoDuration: l.videoDuration,
     ordering: l.ordering,
     exerciseCount: l.exerciseCount ?? 0,
+    flashcardDeckCount: l.flashcardDeckCount ?? 0,
   }
 }
 
@@ -97,6 +108,8 @@ export function toCourseSummary(c: BeMyCourse): CourseSummary {
     sectionCount: c.sectionCount,
     exerciseCount: c.exerciseCount,
     completedExerciseCount: c.completedExerciseCount,
+    flashcardDeckCount: c.flashcardDeckCount ?? 0,
+    completedFlashcardDeckCount: c.completedFlashcardDeckCount ?? 0,
   }
 }
 
@@ -141,6 +154,8 @@ export function toCourseDetail(r: BeCourseDetail): CourseDetail {
     sectionCount: r.sections.length,
     exerciseCount: r.exerciseCount ?? 0,
     completedExerciseCount: r.completedExerciseCount ?? 0,
+    flashcardDeckCount: r.flashcardDeckCount ?? 0,
+    completedFlashcardDeckCount: r.completedFlashcardDeckCount ?? 0,
     sections: r.sections.map((s) => ({
       id: s.id,
       courseId: c.id,
@@ -150,6 +165,8 @@ export function toCourseDetail(r: BeCourseDetail): CourseDetail {
       lessons: s.lessons.map(toLessonSummary),
       exerciseCount: s.exerciseCount ?? 0,
       completedExerciseCount: s.completedExerciseCount ?? 0,
+      flashcardDeckCount: s.flashcardDeckCount ?? 0,
+      completedFlashcardDeckCount: s.completedFlashcardDeckCount ?? 0,
     })),
   }
 }
@@ -553,5 +570,44 @@ export function toDashboardStats(
     // Practice is not converted to a band (SRS 2.2.2.1); bands belong to mock tests.
     readingBand: bestMockBand('READING'),
     listeningBand: bestMockBand('LISTENING'),
+  }
+}
+
+export function toFlashcardItem(c: BeFlashcardItem): FlashcardItem {
+  return {
+    ...c,
+    easeFactor: Number(c.easeFactor ?? 2.5),
+    collocations: c.collocations ?? [],
+    synonyms: c.synonyms ?? [],
+  }
+}
+
+export function toFlashcardDeckSummary(d: BeFlashcardDeckSummary): FlashcardDeckSummary {
+  return { ...d }
+}
+
+export function toFlashcardStudySession(s: BeFlashcardStudySession): FlashcardStudySession {
+  return {
+    deck: s.deck ? toFlashcardDeckSummary(s.deck) : null,
+    mode: s.mode,
+    cards: (s.cards ?? []).map(toFlashcardItem),
+  }
+}
+
+export function toFlashcardReviewResult(r: BeFlashcardReviewResult): FlashcardReviewResult {
+  return {
+    card: toFlashcardItem(r.card),
+    deck: toFlashcardDeckSummary(r.deck),
+    deckJustCompleted: r.deckJustCompleted,
+    courseId: r.courseId ?? null,
+    courseProgressPercent: numOrNull(r.courseProgressPercent),
+  }
+}
+
+export function toFlashcardHub(h: BeFlashcardHub): FlashcardHub {
+  return {
+    ...h,
+    courseDecks: (h.courseDecks ?? []).map(toFlashcardDeckSummary),
+    personalDecks: (h.personalDecks ?? []).map(toFlashcardDeckSummary),
   }
 }

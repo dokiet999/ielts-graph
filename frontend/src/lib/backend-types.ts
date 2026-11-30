@@ -374,6 +374,8 @@ export interface BeMyCourse {
   sectionCount: number
   exerciseCount: number
   completedExerciseCount: number
+  flashcardDeckCount?: number
+  completedFlashcardDeckCount?: number
 }
 
 export interface BeLessonSummary {
@@ -385,6 +387,7 @@ export interface BeLessonSummary {
   ordering: number
   isPreview?: boolean
   exerciseCount?: number
+  flashcardDeckCount?: number
 }
 
 export interface BeSection {
@@ -395,6 +398,8 @@ export interface BeSection {
   lessons: BeLessonSummary[]
   exerciseCount?: number
   completedExerciseCount?: number | null
+  flashcardDeckCount?: number
+  completedFlashcardDeckCount?: number | null
 }
 
 /** GET /courses/{id} */
@@ -403,6 +408,8 @@ export interface BeCourseDetail {
   totalLessons: number
   exerciseCount?: number
   completedExerciseCount?: number | null
+  flashcardDeckCount?: number
+  completedFlashcardDeckCount?: number | null
   enrollment?: { enrolledAt: string; completedAt: string | null } | null
   sections: BeSection[]
 }
@@ -662,6 +669,8 @@ export interface BeCourseStudentProgressItem {
   completedAt: string | null
   completedExercises: number
   totalExercises: number
+  completedFlashcardDecks?: number
+  totalFlashcardDecks?: number
   progressPercent: number
   averageScore: number | null
   totalSubmissions: number
@@ -678,6 +687,7 @@ export interface BeCourseProgressOverview {
   startDate: string | null
   endDate: string | null
   totalExercises: number
+  totalFlashcardDecks?: number
   averageProgressPercent: number
   completedCount: number
   behindOrInactiveCount: number
@@ -714,6 +724,17 @@ export interface BeExerciseProgressItem {
   hasTeacherFeedback: boolean
 }
 
+export interface BeFlashcardDeckProgressItem {
+  deckId: Id
+  title: string
+  cardCount: number
+  learnedCards: number
+  masteredCards: number
+  completed: boolean
+  completedAt: string | null
+  lastStudiedAt: string | null
+}
+
 export interface BeLessonProgressItem {
   lessonId: Id
   title: string
@@ -721,7 +742,10 @@ export interface BeLessonProgressItem {
   ordering: number
   completedExercises: number
   totalExercises: number
+  completedFlashcardDecks?: number
+  totalFlashcardDecks?: number
   exercises: BeExerciseProgressItem[]
+  flashcardDecks?: BeFlashcardDeckProgressItem[]
 }
 
 export interface BeSectionProgressItem {
@@ -730,6 +754,8 @@ export interface BeSectionProgressItem {
   ordering: number
   completedExercises: number
   totalExercises: number
+  completedFlashcardDecks?: number
+  totalFlashcardDecks?: number
   finalTest: BeSectionFinalTestProgress | null
   lessons: BeLessonProgressItem[]
 }
@@ -768,10 +794,129 @@ export interface BeStudentCourseProgressDetail {
   completedAt: string | null
   completedExercises: number
   totalExercises: number
+  completedFlashcardDecks?: number
+  totalFlashcardDecks?: number
   progressPercent: number
   averageScore: number | null
   lastSubmittedAt: string | null
   scheduleStatus: string
   sections: BeSectionProgressItem[]
   submissions: BeStudentSubmissionHistoryItem[]
+}
+
+export interface BeFlashcardItem {
+  id: Id
+  deckId: Id
+  term: string
+  phonetic?: string | null
+  partOfSpeech?: string | null
+  definitionVi: string
+  definitionEn?: string | null
+  exampleSentence?: string | null
+  collocations: string[]
+  synonyms: string[]
+  bandLevel?: string | null
+  audioUrl?: string | null
+  ordering: number
+  masteryStatus: 'NEW' | 'LEARNING' | 'REVIEWING' | 'MASTERED'
+  easeFactor: Num
+  intervalDays: number
+  repetitions: number
+  lapses: number
+  lastReviewedAt?: string | null
+  nextReviewAt?: string | null
+}
+
+export interface BeFlashcardDeckSummary {
+  id: Id
+  lessonId?: Id | null
+  lessonTitle?: string | null
+  sectionId?: Id | null
+  courseId?: Id | null
+  courseTitle?: string | null
+  deckType: 'COURSE' | 'PERSONAL'
+  title: string
+  description?: string | null
+  topicTag?: string | null
+  targetBand?: string | null
+  aiGenerated: boolean
+  ordering: number
+  isActive: boolean
+  cardCount: number
+  learnedCards: number
+  masteredCards: number
+  dueCards: number
+  newCards?: number
+  wrongCards?: number
+  completedLearnerCount?: number
+  completed: boolean
+  completedAt?: string | null
+  lastStudiedAt?: string | null
+}
+
+export interface BeFlashcardStudySession {
+  deck: BeFlashcardDeckSummary | null
+  mode: string
+  cards: BeFlashcardItem[]
+}
+
+export interface BeFlashcardReviewResult {
+  card: BeFlashcardItem
+  deck: BeFlashcardDeckSummary
+  deckJustCompleted: boolean
+  courseId?: Id | null
+  courseProgressPercent?: Num | null
+}
+
+export interface BeFlashcardHub {
+  totalDueCards: number
+  totalLearnedCards: number
+  totalMasteredCards: number
+  reviewedToday: number
+  courseDecks: BeFlashcardDeckSummary[]
+  personalDecks: BeFlashcardDeckSummary[]
+}
+
+export interface BeTeacherFlashcardDeck {
+  id: Id
+  lessonId?: Id | null
+  title: string
+  description?: string | null
+  topicTag?: string | null
+  targetBand?: string | null
+  aiGenerated: boolean
+  ordering: number
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  cards: BeFlashcardItem[]
+}
+
+export interface BeTeacherLessonFlashcards {
+  lessonId: Id
+  lessonTitle: string
+  lessonStatus: 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'
+  sectionId: Id
+  sectionTitle: string
+  courseId: Id
+  courseTitle: string
+  courseStatus: 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'
+  courseSkillFocus?: 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING' | null
+  decks: BeTeacherFlashcardDeck[]
+}
+
+export interface BeAiExtractFlashcardsResponse {
+  deckTitle: string
+  topicTag?: string | null
+  cards: {
+    term: string
+    phonetic?: string | null
+    partOfSpeech?: string | null
+    definitionVi: string
+    definitionEn?: string | null
+    exampleSentence?: string | null
+    collocations: string[]
+    synonyms: string[]
+    bandLevel?: string | null
+  }[]
 }

@@ -30,4 +30,6 @@ public class MyCourseResponse {
     private int sectionCount;
     private int exerciseCount;
     private int completedExerciseCount;
+    private int flashcardDeckCount;
+    private int completedFlashcardDeckCount;
 }

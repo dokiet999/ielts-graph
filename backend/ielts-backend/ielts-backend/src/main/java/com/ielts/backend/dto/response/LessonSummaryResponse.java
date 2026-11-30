@@ -16,4 +16,5 @@ public class LessonSummaryResponse {
     private Integer ordering;
     private Boolean isPreview;
     private int exerciseCount;
+    private int flashcardDeckCount;
 }

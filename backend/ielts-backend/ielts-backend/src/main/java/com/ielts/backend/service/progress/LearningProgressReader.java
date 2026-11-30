@@ -3,8 +3,11 @@ package com.ielts.backend.service.progress;
 import com.ielts.backend.enums.SubmissionStatus;
 import com.ielts.backend.repository.ExerciseRepository;
 import com.ielts.backend.repository.ExerciseRepository.CountableExercise;
+import com.ielts.backend.repository.FlashcardDeckRepository;
+import com.ielts.backend.repository.FlashcardDeckRepository.CountableDeck;
 import com.ielts.backend.repository.QuestionRepository;
 import com.ielts.backend.repository.QuestionRepository.ExerciseQuestionStats;
+import com.ielts.backend.repository.UserDeckProgressRepository;
 import com.ielts.backend.repository.UserSubmissionRepository;
 import com.ielts.backend.repository.UserSubmissionRepository.SubmissionScore;
 import lombok.RequiredArgsConstructor;
@@ -25,11 +28,16 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Exercise counts and per-user statistics shown in course, section and lesson views.
- * Each method runs a fixed number of grouped queries, whatever the number of exercises.
+ * Exercise and flashcard deck counts and per-user statistics shown in course, section and lesson views.
+ * Each method runs a fixed number of grouped queries, whatever the number of exercises or decks.
  * <p>
- * Counting rule: an exercise counts when it belongs to a lesson, has at least one question and
- * is not a mock test. It is completed when the user has at least one GRADED submission for it.
+ * Counting rules:
+ * <ul>
+ *   <li>An exercise counts when it belongs to an approved lesson, has at least one question and is not a mock/final test.
+ *       It is completed when the user has at least one GRADED submission for it.</li>
+ *   <li>A flashcard deck counts when it is an active COURSE deck in an approved lesson with at least one card.
+ *       It is completed when the user has a {@code user_deck_progress} row with {@code completed_at} set (&gt;= 80% learned).</li>
+ * </ul>
  */
 @Component
 @RequiredArgsConstructor
@@ -39,6 +47,8 @@ public class LearningProgressReader {
     private final ExerciseRepository exerciseRepository;
     private final QuestionRepository questionRepository;
     private final UserSubmissionRepository userSubmissionRepository;
+    private final FlashcardDeckRepository flashcardDeckRepository;
+    private final UserDeckProgressRepository userDeckProgressRepository;
 
     /**
      * @param userId the learner, or null for anonymous access (nothing is completed)
@@ -58,6 +68,32 @@ public class LearningProgressReader {
             List<UUID> levels = List.of(e.getCourseId(), e.getSectionId(), e.getLessonId());
             levels.forEach(id -> total.merge(id, 1, Integer::sum));
             if (completedIds.contains(e.getExerciseId())) {
+                levels.forEach(id -> completed.merge(id, 1, Integer::sum));
+            }
+        }
+        return new ExerciseCounts(total, completed);
+    }
+
+    /**
+     * Counts active COURSE flashcard decks (with at least 1 card, in approved lessons) and those completed by {@code userId}.
+     *
+     * @param userId the learner, or null for anonymous access (nothing is completed)
+     */
+    public ExerciseCounts countFlashcardDecks(Collection<UUID> courseIds, UUID userId) {
+        if (courseIds.isEmpty()) {
+            return new ExerciseCounts(Map.of(), Map.of());
+        }
+        List<CountableDeck> decks = flashcardDeckRepository.findCountableCourseDecks(courseIds);
+        Set<UUID> completedIds = userId == null || decks.isEmpty() ? Set.of()
+                : new HashSet<>(userDeckProgressRepository.findCompletedDeckIds(
+                        userId, decks.stream().map(CountableDeck::getDeckId).toList()));
+
+        Map<UUID, Integer> total = new HashMap<>();
+        Map<UUID, Integer> completed = new HashMap<>();
+        for (CountableDeck d : decks) {
+            List<UUID> levels = List.of(d.getCourseId(), d.getSectionId(), d.getLessonId());
+            levels.forEach(id -> total.merge(id, 1, Integer::sum));
+            if (completedIds.contains(d.getDeckId())) {
                 levels.forEach(id -> completed.merge(id, 1, Integer::sum));
             }
         }

@@ -6,6 +6,7 @@ import com.ielts.backend.dto.response.CourseProgressOverviewResponse;
 import com.ielts.backend.dto.response.CourseStudentProgressItemResponse;
 import com.ielts.backend.dto.response.StudentCourseProgressDetailResponse;
 import com.ielts.backend.dto.response.StudentCourseProgressDetailResponse.ExerciseProgressItem;
+import com.ielts.backend.dto.response.StudentCourseProgressDetailResponse.FlashcardDeckProgressItem;
 import com.ielts.backend.dto.response.StudentCourseProgressDetailResponse.LessonProgressItem;
 import com.ielts.backend.dto.response.StudentCourseProgressDetailResponse.SectionFinalTestProgress;
 import com.ielts.backend.dto.response.StudentCourseProgressDetailResponse.SectionProgressItem;
@@ -15,13 +16,16 @@ import com.ielts.backend.entity.Course;
 import com.ielts.backend.entity.Enrollment;
 import com.ielts.backend.entity.Exercise;
 import com.ielts.backend.entity.FinalTestGrant;
+import com.ielts.backend.entity.FlashcardDeck;
 import com.ielts.backend.entity.Lesson;
 import com.ielts.backend.entity.QuestionAnswer;
 import com.ielts.backend.entity.Section;
+import com.ielts.backend.entity.UserDeckProgress;
 import com.ielts.backend.entity.UserSubmission;
 import com.ielts.backend.entity.Users;
 import com.ielts.backend.enums.ContentStatus;
 import com.ielts.backend.enums.ExerciseType;
+import com.ielts.backend.enums.FlashcardDeckType;
 import com.ielts.backend.enums.GradingMethod;
 import com.ielts.backend.enums.SkillType;
 import com.ielts.backend.enums.SubmissionStatus;
@@ -35,11 +39,17 @@ import com.ielts.backend.repository.EnrollmentRepository;
 import com.ielts.backend.repository.ExerciseRepository;
 import com.ielts.backend.repository.ExerciseRepository.CountableExercise;
 import com.ielts.backend.repository.FinalTestGrantRepository;
+import com.ielts.backend.repository.FlashcardDeckRepository;
+import com.ielts.backend.repository.FlashcardDeckRepository.CountableDeck;
+import com.ielts.backend.repository.FlashcardRepository;
+import com.ielts.backend.repository.FlashcardRepository.DeckCardCount;
 import com.ielts.backend.repository.LessonRepository;
 import com.ielts.backend.repository.QuestionAnswerRepository;
 import com.ielts.backend.repository.QuestionRepository;
 import com.ielts.backend.repository.QuestionRepository.ExerciseQuestionStats;
 import com.ielts.backend.repository.SectionRepository;
+import com.ielts.backend.repository.UserDeckProgressRepository;
+import com.ielts.backend.repository.UserDeckProgressRepository.CourseDeckProgressRow;
 import com.ielts.backend.repository.UserRepository;
 import com.ielts.backend.repository.UserSubmissionRepository;
 import com.ielts.backend.repository.UserSubmissionRepository.CourseUserSubmissionRow;
@@ -85,6 +95,9 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
     private final UserSubmissionRepository userSubmissionRepository;
     private final QuestionAnswerRepository questionAnswerRepository;
     private final FinalTestGrantRepository finalTestGrantRepository;
+    private final FlashcardDeckRepository flashcardDeckRepository;
+    private final FlashcardRepository flashcardRepository;
+    private final UserDeckProgressRepository userDeckProgressRepository;
     private final UserRepository userRepository;
     private final SubmissionService submissionService;
     private final EnrollmentProgressSyncService enrollmentProgressSyncService;
@@ -267,9 +280,18 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
         Set<UUID> countableIds = countable.stream().map(CountableExercise::getExerciseId).collect(Collectors.toSet());
         int totalExercises = countable.size();
 
+        List<CountableDeck> countableDecks = flashcardDeckRepository.findCountableCourseDecks(List.of(courseId));
+        Set<UUID> countableDeckIds = countableDecks.stream().map(CountableDeck::getDeckId).collect(Collectors.toSet());
+        int totalFlashcardDecks = countableDeckIds.size();
+
         List<CourseUserSubmissionRow> rows = userSubmissionRepository.findCourseSubmissionRows(courseId, ContentStatus.APPROVED);
         Map<UUID, List<CourseUserSubmissionRow>> rowsByUser = rows.stream()
                 .collect(Collectors.groupingBy(CourseUserSubmissionRow::getUserId));
+
+        List<CourseDeckProgressRow> deckRows = userDeckProgressRepository.findCourseDeckProgressRows(
+                courseId, FlashcardDeckType.COURSE, ContentStatus.APPROVED);
+        Map<UUID, List<CourseDeckProgressRow>> deckRowsByUser = deckRows.stream()
+                .collect(Collectors.groupingBy(CourseDeckProgressRow::getUserId));
 
         List<CourseStudentProgressItemResponse> allItems = enrollments.stream()
                 .map(enrollment -> toStudentProgressItem(
@@ -277,7 +299,10 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
                         enrollment,
                         countableIds,
                         totalExercises,
+                        countableDeckIds,
+                        totalFlashcardDecks,
                         rowsByUser.getOrDefault(enrollment.getUser().getId(), List.of()),
+                        deckRowsByUser.getOrDefault(enrollment.getUser().getId(), List.of()),
                         now))
                 .toList();
 
@@ -311,6 +336,7 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
                 .startDate(course.getStartDate())
                 .endDate(course.getEndDate())
                 .totalExercises(totalExercises)
+                .totalFlashcardDecks(totalFlashcardDecks)
                 .averageProgressPercent(averageProgressPercent)
                 .completedCount(completedCount)
                 .behindOrInactiveCount(behindOrInactiveCount)
@@ -324,7 +350,10 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
             Enrollment enrollment,
             Set<UUID> countableIds,
             int totalExercises,
+            Set<UUID> countableDeckIds,
+            int totalFlashcardDecks,
             List<CourseUserSubmissionRow> userRows,
+            List<CourseDeckProgressRow> userDeckRows,
             LocalDateTime now) {
         Users student = enrollment.getUser();
         Set<UUID> completedIds = new HashSet<>();
@@ -352,13 +381,27 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
             }
         }
 
+        Set<UUID> completedDeckIds = new HashSet<>();
+        LocalDateTime lastActivityAt = lastSubmittedAt;
+        for (CourseDeckProgressRow dRow : userDeckRows) {
+            if (dRow.getCompletedAt() != null && countableDeckIds.contains(dRow.getDeckId())) {
+                completedDeckIds.add(dRow.getDeckId());
+            }
+            if (dRow.getLastStudiedAt() != null && (lastActivityAt == null || dRow.getLastStudiedAt().isAfter(lastActivityAt))) {
+                lastActivityAt = dRow.getLastStudiedAt();
+            }
+        }
+
         int completedCount = completedIds.size();
-        double progressPercent = totalExercises > 0
-                ? roundOneDecimal(completedCount * 100.0 / totalExercises)
+        int completedDecks = completedDeckIds.size();
+        int totalItems = totalExercises + totalFlashcardDecks;
+        int completedItems = completedCount + completedDecks;
+        double progressPercent = totalItems > 0
+                ? roundOneDecimal(completedItems * 100.0 / totalItems)
                 : 0.0;
         Double averageScore = scoreRatioCount > 0 ? roundOneDecimal(scoreRatioSum / scoreRatioCount) : null;
         String scheduleStatus = computeScheduleStatus(
-                course, enrollment.getEnrollmentDate(), completedCount, totalExercises, progressPercent, lastSubmittedAt, now);
+                course, enrollment.getEnrollmentDate(), completedItems, totalItems, progressPercent, lastActivityAt, now);
 
         return CourseStudentProgressItemResponse.builder()
                 .studentId(student.getId())
@@ -369,6 +412,8 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
                 .completedAt(enrollment.getCompletionDate())
                 .completedExercises(completedCount)
                 .totalExercises(totalExercises)
+                .completedFlashcardDecks(completedDecks)
+                .totalFlashcardDecks(totalFlashcardDecks)
                 .progressPercent(progressPercent)
                 .averageScore(averageScore)
                 .totalSubmissions(userRows.size())
@@ -408,14 +453,30 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
         Map<UUID, List<Exercise>> exercisesByLesson = allExercises.stream()
                 .collect(Collectors.groupingBy(e -> e.getLesson().getId()));
 
+        List<FlashcardDeck> courseDecks = flashcardDeckRepository.findAllByCourseIdAndLessonStatus(
+                courseId, FlashcardDeckType.COURSE, ContentStatus.APPROVED);
+        List<UUID> deckIds = courseDecks.stream().map(FlashcardDeck::getId).toList();
+        Map<UUID, Integer> deckCardCounts = deckIds.isEmpty() ? Map.of()
+                : flashcardRepository.countByDeckIds(deckIds).stream()
+                        .collect(Collectors.toMap(DeckCardCount::getDeckId, c -> Math.toIntExact(c.getTotal())));
+        Map<UUID, UserDeckProgress> deckProgressMap = deckIds.isEmpty() ? Map.of()
+                : userDeckProgressRepository.findByUserIdAndDeckIdIn(studentId, deckIds).stream()
+                        .collect(Collectors.toMap(p -> p.getDeck().getId(), Function.identity()));
+        Map<UUID, List<FlashcardDeck>> decksByLesson = courseDecks.stream()
+                .collect(Collectors.groupingBy(d -> d.getLesson().getId()));
+
         int courseTotalCountable = 0;
         int courseCompletedCountable = 0;
+        int courseTotalDecks = 0;
+        int courseCompletedDecks = 0;
 
         List<SectionProgressItem> sectionItems = new ArrayList<>();
         for (Section section : sections) {
             List<Lesson> secLessons = lessonsBySection.getOrDefault(section.getId(), List.of());
             int sectionTotal = 0;
             int sectionCompleted = 0;
+            int sectionTotalDecks = 0;
+            int sectionCompletedDecks = 0;
             List<LessonProgressItem> lessonItems = new ArrayList<>();
 
             for (Lesson lesson : secLessons) {
@@ -469,8 +530,35 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
                             .build());
                 }
 
+                int lessonTotalDecks = 0;
+                int lessonCompletedDecks = 0;
+                List<FlashcardDeckProgressItem> deckItems = new ArrayList<>();
+                for (FlashcardDeck deck : decksByLesson.getOrDefault(lesson.getId(), List.of())) {
+                    int cardCount = deckCardCounts.getOrDefault(deck.getId(), 0);
+                    UserDeckProgress dp = deckProgressMap.get(deck.getId());
+                    boolean completedDeck = dp != null && dp.getCompletedAt() != null;
+                    if (cardCount > 0) {
+                        lessonTotalDecks++;
+                        if (completedDeck) {
+                            lessonCompletedDecks++;
+                        }
+                    }
+                    deckItems.add(FlashcardDeckProgressItem.builder()
+                            .deckId(deck.getId())
+                            .title(deck.getTitle())
+                            .cardCount(cardCount)
+                            .learnedCards(dp != null ? dp.getLearnedCards() : 0)
+                            .masteredCards(dp != null ? dp.getMasteredCards() : 0)
+                            .completed(completedDeck)
+                            .completedAt(dp != null ? dp.getCompletedAt() : null)
+                            .lastStudiedAt(dp != null ? dp.getLastStudiedAt() : null)
+                            .build());
+                }
+
                 sectionTotal += lessonTotal;
                 sectionCompleted += lessonCompleted;
+                sectionTotalDecks += lessonTotalDecks;
+                sectionCompletedDecks += lessonCompletedDecks;
                 lessonItems.add(LessonProgressItem.builder()
                         .lessonId(lesson.getId())
                         .title(lesson.getTitle())
@@ -478,12 +566,17 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
                         .ordering(lesson.getOrdering())
                         .completedExercises(lessonCompleted)
                         .totalExercises(lessonTotal)
+                        .completedFlashcardDecks(lessonCompletedDecks)
+                        .totalFlashcardDecks(lessonTotalDecks)
                         .exercises(exerciseItems)
+                        .flashcardDecks(deckItems)
                         .build());
             }
 
             courseTotalCountable += sectionTotal;
             courseCompletedCountable += sectionCompleted;
+            courseTotalDecks += sectionTotalDecks;
+            courseCompletedDecks += sectionCompletedDecks;
 
             SectionFinalTestProgress finalTest = buildSectionFinalTestProgress(
                     course, section, studentId, grantsBySection.get(section.getId()), submissions, now);
@@ -494,12 +587,20 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
                     .ordering(section.getOrdering())
                     .completedExercises(sectionCompleted)
                     .totalExercises(sectionTotal)
+                    .completedFlashcardDecks(sectionCompletedDecks)
+                    .totalFlashcardDecks(sectionTotalDecks)
                     .finalTest(finalTest)
                     .lessons(lessonItems)
                     .build());
         }
 
         LocalDateTime lastSubmittedAt = submissions.isEmpty() ? null : submissions.get(0).getSubmittedAt();
+        LocalDateTime lastActivityAt = lastSubmittedAt;
+        for (UserDeckProgress dp : deckProgressMap.values()) {
+            if (dp.getLastStudiedAt() != null && (lastActivityAt == null || dp.getLastStudiedAt().isAfter(lastActivityAt))) {
+                lastActivityAt = dp.getLastStudiedAt();
+            }
+        }
         double scoreRatioSum = 0.0;
         int scoreRatioCount = 0;
         for (UserSubmission s : submissions) {
@@ -510,12 +611,14 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
             }
         }
         Double averageScore = scoreRatioCount > 0 ? roundOneDecimal(scoreRatioSum / scoreRatioCount) : null;
-        double progressPercent = courseTotalCountable > 0
-                ? roundOneDecimal(courseCompletedCountable * 100.0 / courseTotalCountable)
+        int totalItems = courseTotalCountable + courseTotalDecks;
+        int completedItems = courseCompletedCountable + courseCompletedDecks;
+        double progressPercent = totalItems > 0
+                ? roundOneDecimal(completedItems * 100.0 / totalItems)
                 : 0.0;
         String scheduleStatus = computeScheduleStatus(
-                course, enrollment.getEnrollmentDate(), courseCompletedCountable, courseTotalCountable,
-                progressPercent, lastSubmittedAt, now);
+                course, enrollment.getEnrollmentDate(), completedItems, totalItems,
+                progressPercent, lastActivityAt, now);
 
         List<StudentSubmissionHistoryItem> submissionItems = submissions.stream()
                 .map(s -> StudentSubmissionHistoryItem.builder()
@@ -553,6 +656,8 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
                 .completedAt(enrollment.getCompletionDate())
                 .completedExercises(courseCompletedCountable)
                 .totalExercises(courseTotalCountable)
+                .completedFlashcardDecks(courseCompletedDecks)
+                .totalFlashcardDecks(courseTotalDecks)
                 .progressPercent(progressPercent)
                 .averageScore(averageScore)
                 .lastSubmittedAt(lastSubmittedAt)

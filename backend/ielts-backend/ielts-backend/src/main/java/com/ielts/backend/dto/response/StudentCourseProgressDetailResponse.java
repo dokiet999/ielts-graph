@@ -28,6 +28,8 @@ public class StudentCourseProgressDetailResponse {
     private LocalDateTime completedAt;
     private int completedExercises;
     private int totalExercises;
+    private int completedFlashcardDecks;
+    private int totalFlashcardDecks;
     private double progressPercent;
     private Double averageScore;
     private LocalDateTime lastSubmittedAt;
@@ -43,6 +45,8 @@ public class StudentCourseProgressDetailResponse {
         private int ordering;
         private int completedExercises;
         private int totalExercises;
+        private int completedFlashcardDecks;
+        private int totalFlashcardDecks;
         private SectionFinalTestProgress finalTest;
         private List<LessonProgressItem> lessons;
     }
@@ -71,7 +75,23 @@ public class StudentCourseProgressDetailResponse {
         private int ordering;
         private int completedExercises;
         private int totalExercises;
+        private int completedFlashcardDecks;
+        private int totalFlashcardDecks;
         private List<ExerciseProgressItem> exercises;
+        private List<FlashcardDeckProgressItem> flashcardDecks;
+    }
+
+    @Data
+    @Builder
+    public static class FlashcardDeckProgressItem {
+        private UUID deckId;
+        private String title;
+        private int cardCount;
+        private int learnedCards;
+        private int masteredCards;
+        private boolean completed;
+        private LocalDateTime completedAt;
+        private LocalDateTime lastStudiedAt;
     }
 
     @Data
