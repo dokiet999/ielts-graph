@@ -16,11 +16,12 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, File, Request, UploadFile
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from faster_whisper import WhisperModel, decode_audio
 
+import read_aloud
 from pronunciation import STATUS_DISABLED, PronConfig, PronunciationScorer
 
 MODEL_SIZE = os.getenv("ASR_MODEL_SIZE", "small")
@@ -30,6 +31,7 @@ LANGUAGE = os.getenv("ASR_LANGUAGE", "en")
 MAX_BYTES = int(os.getenv("ASR_MAX_BYTES", str(35 * 1024 * 1024)))
 MAX_DURATION_SEC = float(os.getenv("ASR_MAX_DURATION_SEC", "300"))
 INITIAL_PROMPT = os.getenv("ASR_INITIAL_PROMPT") or None
+MAX_READ_ALOUD_SEC = float(os.getenv("ASR_MAX_READ_ALOUD_SEC", "60"))
 PAUSE_MIN_SEC = 0.5
 SAMPLE_RATE = 16000
 CHUNK = 1024 * 1024
@@ -170,6 +172,64 @@ async def transcribe(audio: UploadFile = File(...)):
             },
             headers={"X-Processing-Sec": f"{elapsed:.2f}", "X-Pronunciation-Sec": f"{pron_elapsed:.2f}"},
         )
+    finally:
+        path.unlink(missing_ok=True)
+
+
+@app.post("/read-aloud")
+async def read_aloud_endpoint(audio: UploadFile = File(...), reference_text: str = Form(...)):
+    """Read-aloud practice (KG v1 pronunciation drills): the learner reads reference_text aloud.
+    Returns what Whisper heard, the share of reference words found (completeness), the reference words not found,
+    and the Gemini pronunciation scores with the words it judged mispronounced (null when scoring is off)."""
+    model = state["model"]
+    if model is None:
+        raise ApiError(503, "MODEL_NOT_READY", "ASR model is still loading.")
+    reference = read_aloud.clean_reference(reference_text)
+    if not read_aloud.words(reference) or len(reference) > read_aloud.MAX_REFERENCE_CHARS:
+        raise ApiError(400, "BAD_REFERENCE",
+                       f"reference_text must contain words and at most {read_aloud.MAX_REFERENCE_CHARS} characters.")
+    path = Path(tempfile.gettempdir()) / f"asr_{uuid.uuid4().hex}.bin"
+    try:
+        await save_upload(audio, path)
+        try:
+            samples = decode_audio(str(path), sampling_rate=SAMPLE_RATE)
+        except Exception:
+            raise ApiError(400, "BAD_AUDIO", "File is not a readable audio file.")
+        duration = len(samples) / SAMPLE_RATE
+        if duration <= 0:
+            raise ApiError(400, "BAD_AUDIO", "Audio contains no samples.")
+        if duration > MAX_READ_ALOUD_SEC:
+            raise ApiError(413, "AUDIO_TOO_LONG", f"Audio is longer than {MAX_READ_ALOUD_SEC:.0f} s.")
+        pron_future = (pron_executor.submit(pron_scorer.score, samples, reference)
+                       if pron_scorer.active else None)
+        try:
+            with infer_lock:
+                # No initial prompt: the transcript should show what was said, not what was expected
+                segments, _info = model.transcribe(samples, language=LANGUAGE, vad_filter=True,
+                                                   condition_on_previous_text=False)
+                segments = list(segments)
+        except Exception:
+            log.exception("whisper failed")
+            if pron_future is not None:
+                pron_future.cancel()
+            raise ApiError(500, "ASR_FAILED", "Speech recognition failed.")
+        transcript = " ".join(s.text.strip() for s in segments).strip()
+        comparison = read_aloud.compare(reference, transcript)
+        scores, _pron_sec = collect_pronunciation(pron_future)
+        mispronounced = []
+        if scores is not None:
+            mispronounced = scores.pop("mispronounced_words", [])
+            scores["completeness"] = comparison["completeness"]
+        return JSONResponse({
+            "schema_version": "1.0",
+            "asr_model": f"whisper-{MODEL_SIZE}",
+            "reference_text": reference,
+            "transcript": transcript,
+            "completeness": comparison["completeness"],
+            "missed_words": comparison["missed_words"],
+            "pronunciation": scores,
+            "mispronounced_words": mispronounced,
+        })
     finally:
         path.unlink(missing_ok=True)
 

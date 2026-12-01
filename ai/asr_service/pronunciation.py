@@ -80,6 +80,25 @@ GEMINI_RESPONSE_SCHEMA = {
 }
 
 
+# Read-aloud practice (KG v1 pronunciation drills): the learner reads a known sentence, so the model can also say
+# which words of it were mispronounced or skipped.
+READ_ALOUD_EXTRA = """
+
+This recording is a READ-ALOUD exercise: the learner was asked to read the reference text given in the request.
+Also return "mispronounced": up to 5 words of the reference text that were clearly mispronounced or skipped,
+written exactly as in the reference text. Return an empty list when every word is acceptable."""
+
+READ_ALOUD_RESPONSE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        **GEMINI_RESPONSE_SCHEMA["properties"],
+        "mispronounced": {"type": "ARRAY", "items": {"type": "STRING"}},
+    },
+    "required": ["accuracy", "fluency", "prosody", "mispronounced"],
+}
+MAX_MISPRONOUNCED = 5
+
+
 class PronunciationError(Exception):
     """The provider could not score the audio. The message never contains a key."""
 
@@ -164,19 +183,40 @@ def parse_gemini_scores(text: str) -> Optional[dict]:
     return {"accuracy": accuracy, "fluency": fluency, "completeness": None, "prosody": prosody, "source": "gemini"}
 
 
+def parse_mispronounced(text: str, reference_text: str) -> list:
+    """Words the model marked as mispronounced, kept only if they are words of the reference text."""
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", (text or "").strip())
+    try:
+        items = json.loads(cleaned).get("mispronounced") or []
+    except (ValueError, AttributeError):
+        return []
+    allowed = set(re.findall(r"[a-z0-9']+", reference_text.lower()))
+    out = []
+    for item in items if isinstance(items, list) else []:
+        word = str(item).strip().lower().strip(".,!?;:\"")
+        if word in allowed and word not in out:
+            out.append(word)
+    return out[:MAX_MISPRONOUNCED]
+
+
 def gemini_assess(config: PronConfig, samples: np.ndarray, transport: Optional[httpx.BaseTransport] = None,
-                  raw_sink: Optional[list] = None) -> Optional[dict]:
-    """Asks a Gemini model to rate the pronunciation of the audio. transport is replaced in tests."""
+                  raw_sink: Optional[list] = None, reference_text: Optional[str] = None) -> Optional[dict]:
+    """Asks a Gemini model to rate the pronunciation of the audio. transport is replaced in tests.
+    With reference_text (read-aloud practice), the answer also has "mispronounced_words"."""
+    scripted = bool(reference_text)
+    prompt = GEMINI_SYSTEM_PROMPT + (READ_ALOUD_EXTRA if scripted else "")
+    request_text = (f"Reference text: \"{reference_text}\"\nRate the pronunciation of this reading."
+                    if scripted else "Rate the pronunciation of this answer.")
     payload = {
-        "systemInstruction": {"parts": [{"text": GEMINI_SYSTEM_PROMPT}]},
+        "systemInstruction": {"parts": [{"text": prompt}]},
         "contents": [{"role": "user", "parts": [
-            {"text": "Rate the pronunciation of this answer."},
+            {"text": request_text},
             {"inlineData": {"mimeType": "audio/wav", "data": base64.b64encode(to_wav(samples)).decode("ascii")}},
         ]}],
         "generationConfig": {
             "temperature": 0,
             "responseMimeType": "application/json",
-            "responseSchema": GEMINI_RESPONSE_SCHEMA,
+            "responseSchema": READ_ALOUD_RESPONSE_SCHEMA if scripted else GEMINI_RESPONSE_SCHEMA,
         },
     }
     try:
@@ -209,7 +249,10 @@ def gemini_assess(config: PronConfig, samples: np.ndarray, transport: Optional[h
         raw_sink.append(text)
     if not text:
         raise PronunciationError(f"Gemini returned no text (finishReason={candidate.get('finishReason')})")
-    return parse_gemini_scores(text)
+    scores = parse_gemini_scores(text)
+    if scores is not None and scripted:
+        scores["mispronounced_words"] = parse_mispronounced(text, reference_text)
+    return scores
 
 
 # ---------------------------------------------------------------- scorer
@@ -230,13 +273,14 @@ class PronunciationScorer:
     def active(self) -> bool:
         return self.status == STATUS_ENABLED and self._assess is not None
 
-    def score(self, samples: np.ndarray) -> tuple:
-        """Returns (scores or None, seconds spent). Never raises."""
+    def score(self, samples: np.ndarray, reference_text: Optional[str] = None) -> tuple:
+        """Returns (scores or None, seconds spent). Never raises. reference_text: read-aloud practice."""
         if not self.active:
             return None, 0.0
         t0 = time.time()
         try:
-            scores = self._assess(self.config, samples)
+            scores = (self._assess(self.config, samples, reference_text=reference_text) if reference_text
+                      else self._assess(self.config, samples))
             if scores is None:
                 log.info("pronunciation: no speech scored")
             return scores, time.time() - t0

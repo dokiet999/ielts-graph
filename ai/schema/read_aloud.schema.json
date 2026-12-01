@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ielts-graph.local/schemas/read_aloud.schema.json",
+  "title": "Read-aloud practice result (ASR service POST /read-aloud)",
+  "description": "The learner reads a known sentence of a KG v1 pronunciation drill. completeness: share (0-100) of the reference words that Whisper heard, in order. pronunciation: Gemini estimate with the reference text, null when scoring is off or failed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "asr_model", "reference_text", "transcript", "completeness", "missed_words",
+               "pronunciation", "mispronounced_words"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "asr_model": {"type": "string"},
+    "reference_text": {"type": "string", "minLength": 1},
+    "transcript": {"type": "string"},
+    "completeness": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+    "missed_words": {"type": "array", "items": {"type": "string"}},
+    "pronunciation": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["accuracy", "fluency", "completeness", "prosody", "source"],
+          "properties": {
+            "accuracy": {"type": "number", "minimum": 0, "maximum": 100},
+            "fluency": {"type": "number", "minimum": 0, "maximum": 100},
+            "completeness": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+            "prosody": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+            "source": {"type": "string"}
+          }
+        }
+      ]
+    },
+    "mispronounced_words": {"type": "array", "items": {"type": "string"}, "maxItems": 5}
+  }
+}
