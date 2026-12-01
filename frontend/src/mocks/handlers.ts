@@ -314,13 +314,19 @@ const tokenFor = (userId: string) => `mock-token.${userId}`
 /** Accepts the mock bearer token (login page) and HTTP Basic (demo mode, like the real backend). */
 function currentUser(request: Request): StoredUser | null {
   const auth = request.headers.get('Authorization') ?? ''
-  if (auth.startsWith('Basic ')) {
-    const username = atob(auth.slice(6)).split(':')[0].toLowerCase()
-    return db.users.find((u) => u.username === username) ?? null
-  }
-  const userId = auth.replace('Bearer mock-token.', '')
-  return db.users.find((u) => u.id === userId) ?? null
+  if (!auth.startsWith('Bearer mock-token.')) return null
+  const userId = auth.slice('Bearer mock-token.'.length)
+  const user = db.users.find((u) => u.id === userId) ?? null
+  // Like the backend, a locked or pending account loses access at once
+  return user && user.status === 'ACTIVE' ? user : null
 }
+
+const authResponse = (user: StoredUser) => ({
+  accessToken: tokenFor(user.id),
+  tokenType: 'Bearer',
+  expiresIn: 8 * 3600,
+  user: publicUser(user),
+})
 
 const userSubmissions = (userId: string) => db.submissions.filter((s) => s.userId === userId)
 const doneIds = (userId: string) => new Set(userSubmissions(userId).map((s) => s.exerciseId))
@@ -818,7 +824,7 @@ function buildMockCourseStudents(
       (i) =>
         !needle ||
         i.fullName.toLowerCase().includes(needle) ||
-        i.email.toLowerCase().includes(needle) ||
+        (i.email ?? '').toLowerCase().includes(needle) ||
         i.username.toLowerCase().includes(needle),
     )
     .filter((i) => !filterStatus || i.scheduleStatus === filterStatus)
@@ -986,17 +992,14 @@ function buildMockStudentProgressDetail(
 }
 
 export const handlers = [
-  // ---------------------------------------------------------------- auth (mock only)
+  // ---------------------------------------------------------------- auth (same contract as AuthController)
   http.post(`${API}/auth/login`, async ({ request }) => {
     await delay(LATENCY)
-    const { email, password } = (await request.json()) as { email: string; password: string }
-    const user = db.users.find(
-      (u) =>
-        u.email.toLowerCase() === email.trim().toLowerCase() ||
-        u.username === email.trim().toLowerCase(),
-    )
-    if (!user || user.password !== password) {
-      return fail(401, 'UNAUTHORIZED', 'Email hoặc mật khẩu không đúng.')
+    const body = (await request.json()) as { username: string; password: string }
+    const username = body.username.trim().toLowerCase()
+    const user = db.users.find((u) => u.username === username)
+    if (!user || user.password !== body.password) {
+      return fail(401, 'UNAUTHORIZED', 'Invalid username or password')
     }
     if (user.status === 'PENDING') {
       return fail(401, 'ACCOUNT_PENDING', 'Account is waiting for admin approval')
@@ -1004,28 +1007,49 @@ export const handlers = [
     if (user.status === 'LOCKED') {
       return fail(401, 'ACCOUNT_LOCKED', 'Account is locked')
     }
-    return ok({ accessToken: tokenFor(user.id), user: publicUser(user) })
+    return ok(authResponse(user))
   }),
 
   http.post(`${API}/auth/register`, async ({ request }) => {
     await delay(LATENCY)
-    const body = (await request.json()) as { fullName: string; email: string; password: string }
-    if (db.users.some((u) => u.email.toLowerCase() === body.email.trim().toLowerCase())) {
-      return fail(409, 'CONFLICT', 'Email này đã được đăng ký.')
+    const body = (await request.json()) as {
+      username: string
+      password: string
+      fullName: string
+      email: string
+      role: 'STUDENT' | 'TEACHER'
     }
+    const username = body.username.trim().toLowerCase()
+    const email = (body.email ?? '').trim().toLowerCase()
+    if (!email) {
+      return fail(400, 'VALIDATION_ERROR', 'Email is required')
+    }
+    if (body.role !== 'STUDENT' && body.role !== 'TEACHER') {
+      return fail(400, 'INVALID_ROLE', 'Only STUDENT or TEACHER can register')
+    }
+    if (!/^[a-z0-9_.]{3,50}$/.test(username)) {
+      return fail(400, 'INVALID_USERNAME', 'Invalid username')
+    }
+    if (db.users.some((u) => u.username === username)) {
+      return fail(409, 'USERNAME_TAKEN', 'Username already exists')
+    }
+    if (db.users.some((u) => u.email?.toLowerCase() === email)) {
+      return fail(409, 'EMAIL_TAKEN', 'Email already exists')
+    }
+    const teacher = body.role === 'TEACHER'
     const now = new Date().toISOString()
     const user: StoredUser = {
       id: `u-${crypto.randomUUID()}`,
-      username: body.email.trim().toLowerCase(),
-      email: body.email.trim(),
+      username,
+      email,
       fullName: body.fullName.trim(),
       password: body.password,
       avatarUrl: null,
       bio: null,
       phone: null,
-      role: 'STUDENT',
-      status: 'ACTIVE',
-      isActive: true,
+      role: body.role,
+      status: teacher ? 'PENDING' : 'ACTIVE',
+      isActive: !teacher,
       emailVerified: false,
       lockReason: null,
       createdAt: now,
@@ -1033,7 +1057,25 @@ export const handlers = [
     }
     db.users.push(user)
     persist()
-    return ok({ accessToken: tokenFor(user.id), user: publicUser(user) })
+    // FR-1.02: a teacher gets no token until an admin approves the account
+    return ok(teacher ? { user: publicUser(user) } : authResponse(user), 201)
+  }),
+
+  http.put(`${API}/users/me/password`, async ({ request }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    const body = (await request.json()) as { currentPassword: string; newPassword: string }
+    if (body.currentPassword !== user.password) {
+      return fail(400, 'WRONG_CURRENT_PASSWORD', 'Current password is incorrect')
+    }
+    if (body.newPassword === user.password) {
+      return fail(400, 'SAME_PASSWORD', 'New password must differ from the current one')
+    }
+    user.password = body.newPassword
+    user.updatedAt = new Date().toISOString()
+    persist()
+    return ok(authResponse(user))
   }),
 
   http.get(`${API}/users/me`, ({ request }) => {
@@ -1844,7 +1886,7 @@ export const handlers = [
         (u) =>
           !q ||
           u.username.toLowerCase().includes(q) ||
-          u.email.toLowerCase().includes(q) ||
+          (u.email ?? '').toLowerCase().includes(q) ||
           u.fullName.toLowerCase().includes(q),
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -1875,7 +1917,7 @@ export const handlers = [
     if (db.users.some((u) => u.username === username)) {
       return fail(409, 'USERNAME_TAKEN', 'Tên đăng nhập đã tồn tại.')
     }
-    if (db.users.some((u) => u.email.toLowerCase() === email)) {
+    if (db.users.some((u) => u.email?.toLowerCase() === email)) {
       return fail(409, 'EMAIL_TAKEN', 'Email đã tồn tại.')
     }
     const rawPass = body.password?.trim()
@@ -1934,7 +1976,7 @@ export const handlers = [
     if (!email || !fullName) {
       return fail(400, 'VALIDATION_ERROR', 'Vui lòng nhập đầy đủ email và họ tên.')
     }
-    if (db.users.some((u) => u.email.toLowerCase() === email && u.id !== teacher.id)) {
+    if (db.users.some((u) => u.email?.toLowerCase() === email && u.id !== teacher.id)) {
       return fail(409, 'EMAIL_TAKEN', 'Email đã được sử dụng bởi tài khoản khác.')
     }
     teacher.email = email
@@ -2045,7 +2087,7 @@ export const handlers = [
         (u) =>
           !q ||
           u.username.toLowerCase().includes(q) ||
-          u.email.toLowerCase().includes(q) ||
+          (u.email ?? '').toLowerCase().includes(q) ||
           u.fullName.toLowerCase().includes(q),
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))

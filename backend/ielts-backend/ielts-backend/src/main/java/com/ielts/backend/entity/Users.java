@@ -86,6 +86,11 @@ public class Users {
     @Column(name = "lock_reason", columnDefinition = "TEXT")
     private String lockReason;
 
+    /** Copied into each JWT; raising it revokes every token issued before (password change or reset). */
+    @Column(name = "token_version", nullable = false)
+    @Builder.Default
+    private Integer tokenVersion = 0;
+
     @NotNull
     @Column(name = "email_verified", nullable = false)
     @Builder.Default

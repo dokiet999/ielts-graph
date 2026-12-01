@@ -7,8 +7,8 @@ const KG_DOWN_KEY = 'mock:kg-unavailable'
 
 async function login(page: Page) {
   await page.goto('/login')
-  await page.getByLabel('Email').fill('demo@ielts.dev')
-  await page.getByLabel('Mật khẩu').fill('123456')
+  await page.getByLabel('Tên đăng nhập').fill('student_enrolled')
+  await page.getByLabel('Mật khẩu').fill('Demo@123')
   await page.getByRole('button', { name: 'Đăng nhập' }).click()
   await expect(page.getByRole('heading', { name: /Xin chào/ })).toBeVisible()
 }

@@ -55,7 +55,7 @@ function EditTeacherBody({
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      email: teacher.email,
+      email: teacher.email ?? '',
       fullName: teacher.fullName,
       phone: teacher.phone ?? '',
       bio: teacher.bio ?? '',

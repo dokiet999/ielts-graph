@@ -15,8 +15,11 @@ import com.ielts.backend.repository.CourseRepository.TeacherCourseCount;
 import com.ielts.backend.repository.UserRepository;
 import com.ielts.backend.repository.UserSpecifications;
 import com.ielts.backend.security.DbUserDetailsService;
+import com.ielts.backend.security.PasswordPolicy;
+import com.ielts.backend.security.UserConflicts;
 import com.ielts.backend.service.AdminTeacherService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -28,11 +31,9 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -41,7 +42,6 @@ import java.util.stream.Stream;
 @Transactional
 public class AdminTeacherServiceImpl implements AdminTeacherService {
 
-    private static final Pattern USERNAME_PATTERN = Pattern.compile("^[a-z0-9_.]{3,50}$");
     private static final int TEMP_PASSWORD_LENGTH = 12;
     private static final String UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
     private static final String LOWER = "abcdefghijkmnopqrstuvwxyz";
@@ -57,12 +57,9 @@ public class AdminTeacherServiceImpl implements AdminTeacherService {
     @Override
     public TeacherAccountResponse createTeacher(CreateTeacherRequest request) {
         String username = DbUserDetailsService.normalize(request.getUsername());
-        if (username == null || !USERNAME_PATTERN.matcher(username).matches()) {
-            throw new BadRequestException("INVALID_USERNAME",
-                    "Username must be 3-50 characters using lowercase letters, digits, '_' or '.'");
-        }
+        PasswordPolicy.checkUsername(username);
 
-        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        String email = DbUserDetailsService.normalizeEmail(request.getEmail());
         if (userRepository.existsByUsername(username)) {
             throw new ConflictException("USERNAME_TAKEN", "Username already exists");
         }
@@ -77,10 +74,8 @@ public class AdminTeacherServiceImpl implements AdminTeacherService {
             temporaryPassword = rawPassword;
         } else {
             rawPassword = request.getPassword();
-            if (rawPassword.length() < 8 || rawPassword.length() > 100) {
-                throw new BadRequestException("INVALID_PASSWORD",
-                        "Password must be between 8 and 100 characters");
-            }
+            // Same rules as registration; also keeps it within the 72 bytes BCrypt accepts
+            PasswordPolicy.checkPassword(rawPassword);
         }
 
         Users teacher = Users.builder()
@@ -96,7 +91,12 @@ public class AdminTeacherServiceImpl implements AdminTeacherService {
                 .emailVerified(false)
                 .build();
 
-        Users saved = userRepository.saveAndFlush(teacher);
+        Users saved;
+        try {
+            saved = userRepository.saveAndFlush(teacher);
+        } catch (DataIntegrityViolationException ex) {
+            throw UserConflicts.from(ex);
+        }
         return userMapper.toTeacherAccountResponse(saved, temporaryPassword);
     }
 
@@ -128,7 +128,7 @@ public class AdminTeacherServiceImpl implements AdminTeacherService {
     @Override
     public TeacherAccountResponse updateTeacher(UUID id, UpdateTeacherRequest request) {
         Users teacher = findTeacherOrThrow(id);
-        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        String email = DbUserDetailsService.normalizeEmail(request.getEmail());
         if (userRepository.existsByEmailIgnoreCaseAndIdNot(email, id)) {
             throw new ConflictException("EMAIL_TAKEN", "Email already exists");
         }
@@ -136,7 +136,12 @@ public class AdminTeacherServiceImpl implements AdminTeacherService {
         teacher.setFullName(request.getFullName().trim());
         teacher.setPhone(trimToNull(request.getPhone()));
         teacher.setBio(trimToNull(request.getBio()));
-        Users saved = userRepository.saveAndFlush(teacher);
+        Users saved;
+        try {
+            saved = userRepository.saveAndFlush(teacher);
+        } catch (DataIntegrityViolationException ex) {
+            throw UserConflicts.from(ex);
+        }
         return userMapper.toTeacherAccountResponse(saved, null, courseRepository.countByTeacherId(id));
     }
 
@@ -145,6 +150,8 @@ public class AdminTeacherServiceImpl implements AdminTeacherService {
         Users teacher = findTeacherOrThrow(id);
         String temporaryPassword = generateTemporaryPassword();
         teacher.setPasswordHash(passwordEncoder.encode(temporaryPassword));
+        // The teacher's current tokens stop working: only the new password gives access
+        teacher.setTokenVersion(teacher.getTokenVersion() + 1);
         Users saved = userRepository.saveAndFlush(teacher);
         return userMapper.toTeacherAccountResponse(saved, temporaryPassword, courseRepository.countByTeacherId(id));
     }

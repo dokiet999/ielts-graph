@@ -3,7 +3,6 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BookOpen, History, House, Menu, Sparkles, UserRound, X } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
-import { DEMO_MODE } from '@/lib/demo'
 import { cn } from '@/lib/utils'
 import { ThemeToggle, UserMenu } from './UserMenu'
 
@@ -13,7 +12,7 @@ const NAV = [
   { to: '/history', label: 'Lịch sử làm bài', icon: History },
   { to: '/personalization', label: 'Cá nhân hóa', icon: Sparkles },
   { to: '/profile', label: 'Hồ sơ', icon: UserRound },
-].filter((item) => !(DEMO_MODE && item.to === '/profile'))
+]
 
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   return (

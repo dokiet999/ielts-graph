@@ -81,7 +81,7 @@ export function AdminStudentDetailPage() {
                   <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {d.email} · @{d.username}
+                  {d.email ? `${d.email} · ` : ''}@{d.username}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Khóa học: <strong className="text-foreground">{d.courseTitle}</strong> · Ghi danh{' '}

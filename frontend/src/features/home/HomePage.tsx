@@ -20,7 +20,6 @@ import { errorMessage } from '@/lib/api'
 import { formatBand } from '@/lib/band'
 import { useDashboard, useMyCourses, useMySubmissions } from '@/lib/queries'
 import { formatDateTime, percent, SKILL_LABEL } from '@/lib/utils'
-import { DEMO_MODE } from '@/lib/demo'
 import { useAuthStore } from '@/stores/auth'
 import { answeredCount, isInProgress, useSessionStore } from '@/stores/session'
 
@@ -237,7 +236,7 @@ export function HomePage() {
         <ActiveCourses />
       </div>
       <aside className="space-y-5">
-        {!DEMO_MODE && <ProfileCard />}
+        <ProfileCard />
         <RecentSubmissions />
       </aside>
     </div>

@@ -153,7 +153,8 @@ export function AdminTeachersPage() {
                         <Badge tone={meta.tone}>{meta.label}</Badge>
                       </div>
                       <p className="truncate text-sm text-muted-foreground">
-                        @{teacher.username} · {teacher.email}
+                        @{teacher.username}
+                        {teacher.email ? ` · ${teacher.email}` : ''}
                         {teacher.phone ? ` · ${teacher.phone}` : ''}
                       </p>
                       {teacher.bio && (

@@ -11,7 +11,8 @@ import type {
 } from '@/lib/types'
 import { buildExercise, type RawExercise } from './raw'
 
-export const DEMO_PASSWORD = '123456'
+/** Same password as the backend demo accounts (migration V4). */
+export const DEMO_PASSWORD = 'Demo@123'
 
 export const seedUsers: User[] = [
   {

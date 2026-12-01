@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { DEMO_MODE, demoUser } from '@/lib/demo'
 import type { User } from '@/lib/types'
 
 interface AuthState {
@@ -14,18 +13,18 @@ interface AuthState {
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
-      // In demo mode the user is fixed and the token is only a "logged in" marker.
-      token: DEMO_MODE ? 'demo' : null,
-      user: DEMO_MODE ? demoUser : null,
+      token: null,
+      user: null,
       setAuth: (token, user) => set({ token, user }),
       setUser: (user) => set({ user }),
       logout: () => set({ token: null, user: null }),
     }),
     {
       name: 'ielts-auth',
-      // Ignore anything saved by a previous (mock login) session while in demo mode.
-      merge: (persisted, current) =>
-        DEMO_MODE ? current : { ...current, ...(persisted as object) },
+      // v1: Bearer JWT. Older sessions stored "Basic base64(user:password)" or the "demo" marker:
+      // they are dropped so no password stays in localStorage.
+      version: 1,
+      migrate: () => ({ token: null, user: null }),
     },
   ),
 )

@@ -340,6 +340,25 @@ class AdminTeacherControllerTest {
     }
 
     @Test
+    void createAndUpdateTeacher_requireEmail() throws Exception {
+        mockMvc.perform(post("/api/admin/teachers")
+                        .with(httpBasic("admin_demo", PASSWORD))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "username", "no_email_teacher",
+                                "email", "  ",
+                                "fullName", "No Email Teacher"
+                        ))))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/api/admin/teachers/{id}", TEACHER_DEMO_ID)
+                        .with(httpBasic("admin_demo", PASSWORD))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("fullName", "Teacher Demo"))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void updateTeacher_updatesProfileFieldsAndRejectsDuplicateEmail() throws Exception {
         mockMvc.perform(put("/api/admin/teachers/{id}", TEACHER_DEMO_ID)
                         .with(httpBasic("admin_demo", PASSWORD))
