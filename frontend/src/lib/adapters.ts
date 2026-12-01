@@ -1,10 +1,16 @@
 import { estimateBand } from './band'
 import type {
+  BeCourse,
   BeCourseDetail,
   BeExercise,
   BeExerciseSummary,
   BeFinalTestSession,
   BeFinalTestStatus,
+  BeFlashcardDeckSummary,
+  BeFlashcardHub,
+  BeFlashcardItem,
+  BeFlashcardReviewResult,
+  BeFlashcardStudySession,
   BeLessonDetail,
   BeLessonSummary,
   BeMyCourse,
@@ -19,6 +25,7 @@ import type {
 } from './backend-types'
 import type {
   Answers,
+  CatalogCourse,
   CourseDetail,
   CourseSummary,
   DashboardStats,
@@ -28,6 +35,12 @@ import type {
   ExerciseType,
   FinalTestSession,
   FinalTestStatus,
+  FlashcardDeckSummary,
+  FlashcardHub,
+  FlashcardItem,
+  FlashcardReviewResult,
+  FlashcardStudySession,
+  GradingMethod,
   Lesson,
   LessonSummary,
   QuestionType,
@@ -72,6 +85,7 @@ function toLessonSummary(l: BeLessonSummary): LessonSummary {
     videoDuration: l.videoDuration,
     ordering: l.ordering,
     exerciseCount: l.exerciseCount ?? 0,
+    flashcardDeckCount: l.flashcardDeckCount ?? 0,
   }
 }
 
@@ -85,12 +99,36 @@ export function toCourseSummary(c: BeMyCourse): CourseSummary {
     categoryName: c.categoryName,
     teacher: { id: c.teacherId, fullName: c.teacherName, avatarUrl: null },
     estimatedDuration: c.estimatedDuration,
+    maxStudents: c.maxStudents ?? null,
+    startDate: c.startDate ?? null,
+    endDate: c.endDate ?? null,
     enrollmentStatus: c.completedAt ? 'COMPLETED' : 'IN_PROGRESS',
     enrolledAt: c.enrolledAt,
     completedAt: c.completedAt,
     sectionCount: c.sectionCount,
     exerciseCount: c.exerciseCount,
     completedExerciseCount: c.completedExerciseCount,
+    flashcardDeckCount: c.flashcardDeckCount ?? 0,
+    completedFlashcardDeckCount: c.completedFlashcardDeckCount ?? 0,
+  }
+}
+
+export function toCatalogCourse(c: BeCourse): CatalogCourse {
+  return {
+    id: c.id,
+    title: c.title,
+    description: c.description,
+    thumbnail: c.thumbnail,
+    skillFocus: c.skillFocus as SkillType,
+    level: c.difficultyLevel as DifficultyLevel,
+    categoryName: c.categoryName,
+    teacher: { id: c.teacherId, fullName: c.teacherName, avatarUrl: null },
+    estimatedDuration: c.estimatedDuration,
+    maxStudents: c.maxStudents ?? null,
+    startDate: c.startDate ?? null,
+    endDate: c.endDate ?? null,
+    enrollmentCount: c.enrollmentCount ?? 0,
+    publishedAt: c.publishedAt ?? null,
   }
 }
 
@@ -106,12 +144,18 @@ export function toCourseDetail(r: BeCourseDetail): CourseDetail {
     categoryName: c.categoryName,
     teacher: { id: c.teacherId, fullName: c.teacherName, avatarUrl: null },
     estimatedDuration: c.estimatedDuration,
+    maxStudents: c.maxStudents ?? null,
+    startDate: c.startDate ?? null,
+    endDate: c.endDate ?? null,
+    enrollmentCount: c.enrollmentCount ?? 0,
     enrollmentStatus: r.enrollment?.completedAt ? 'COMPLETED' : 'IN_PROGRESS',
     enrolledAt: r.enrollment?.enrolledAt ?? null,
     completedAt: r.enrollment?.completedAt ?? null,
     sectionCount: r.sections.length,
     exerciseCount: r.exerciseCount ?? 0,
     completedExerciseCount: r.completedExerciseCount ?? 0,
+    flashcardDeckCount: r.flashcardDeckCount ?? 0,
+    completedFlashcardDeckCount: r.completedFlashcardDeckCount ?? 0,
     sections: r.sections.map((s) => ({
       id: s.id,
       courseId: c.id,
@@ -121,6 +165,8 @@ export function toCourseDetail(r: BeCourseDetail): CourseDetail {
       lessons: s.lessons.map(toLessonSummary),
       exerciseCount: s.exerciseCount ?? 0,
       completedExerciseCount: s.completedExerciseCount ?? 0,
+      flashcardDeckCount: s.flashcardDeckCount ?? 0,
+      completedFlashcardDeckCount: s.completedFlashcardDeckCount ?? 0,
     })),
   }
 }
@@ -249,6 +295,12 @@ export function toSubmission(s: BeSubmissionSummary): Submission {
     status: s.status as SubmissionStatus,
     score,
     maxScore: num(s.maxScore),
+    aiScore: numOrNull(s.aiScore),
+    teacherScore: numOrNull(s.teacherScore),
+    teacherFeedback: s.teacherFeedback ?? null,
+    gradingMethod: (s.gradingMethod as GradingMethod | null) ?? null,
+    gradedByName: s.gradedByName ?? null,
+    gradedAt: s.gradedAt ?? null,
     correctCount: s.correctCount,
     questionCount: s.questionCount,
     bandScore,
@@ -406,10 +458,16 @@ export function toSpeakingResult(r: BeSpeakingResult): SpeakingSubmitResult {
 
 export function toSubmissionDetail(s: BeSubmissionDetail): SubmissionDetail {
   const exercise = toExercise(s.exercise)
+  const studentMeta = {
+    studentId: s.studentId ?? null,
+    studentName: s.studentName ?? null,
+    studentEmail: s.studentEmail ?? null,
+  }
   if (s.skillType === 'WRITING') {
     const stored = s.aiStructuredFeedback as BeWritingFeedback | null | undefined
     return {
       ...toSubmission(s),
+      ...studentMeta,
       answers: {},
       results: [],
       exercise,
@@ -418,7 +476,7 @@ export function toSubmissionDetail(s: BeSubmissionDetail): SubmissionDetail {
       writingFeedback: stored
         ? toWritingFeedback(stored, {
           taskType: null,
-          overallBand: s.score,
+          overallBand: s.aiScore ?? s.score,
           outOfCalibrationRange: null,
           summary: s.aiFeedback ?? null,
           improvements: null,
@@ -436,6 +494,7 @@ export function toSubmissionDetail(s: BeSubmissionDetail): SubmissionDetail {
     const part = typeof s.answers?.part === 'string' ? s.answers.part : null
     return {
       ...toSubmission(s),
+      ...studentMeta,
       answers: {},
       results: [],
       exercise,
@@ -444,7 +503,7 @@ export function toSubmissionDetail(s: BeSubmissionDetail): SubmissionDetail {
         stored || transcript || features || pronunciation
           ? toSpeakingFeedback(stored, {
             part,
-            overallBand: s.score,
+            overallBand: s.aiScore ?? s.score,
             outOfCalibrationRange: null,
             summary: s.aiFeedback ?? null,
             improvements: null,
@@ -470,6 +529,7 @@ export function toSubmissionDetail(s: BeSubmissionDetail): SubmissionDetail {
   }
   return {
     ...toSubmission(s),
+    ...studentMeta,
     answers,
     results: s.results.map((r) => ({
       questionId: r.questionId,
@@ -510,5 +570,44 @@ export function toDashboardStats(
     // Practice is not converted to a band (SRS 2.2.2.1); bands belong to mock tests.
     readingBand: bestMockBand('READING'),
     listeningBand: bestMockBand('LISTENING'),
+  }
+}
+
+export function toFlashcardItem(c: BeFlashcardItem): FlashcardItem {
+  return {
+    ...c,
+    easeFactor: Number(c.easeFactor ?? 2.5),
+    collocations: c.collocations ?? [],
+    synonyms: c.synonyms ?? [],
+  }
+}
+
+export function toFlashcardDeckSummary(d: BeFlashcardDeckSummary): FlashcardDeckSummary {
+  return { ...d }
+}
+
+export function toFlashcardStudySession(s: BeFlashcardStudySession): FlashcardStudySession {
+  return {
+    deck: s.deck ? toFlashcardDeckSummary(s.deck) : null,
+    mode: s.mode,
+    cards: (s.cards ?? []).map(toFlashcardItem),
+  }
+}
+
+export function toFlashcardReviewResult(r: BeFlashcardReviewResult): FlashcardReviewResult {
+  return {
+    card: toFlashcardItem(r.card),
+    deck: toFlashcardDeckSummary(r.deck),
+    deckJustCompleted: r.deckJustCompleted,
+    courseId: r.courseId ?? null,
+    courseProgressPercent: numOrNull(r.courseProgressPercent),
+  }
+}
+
+export function toFlashcardHub(h: BeFlashcardHub): FlashcardHub {
+  return {
+    ...h,
+    courseDecks: (h.courseDecks ?? []).map(toFlashcardDeckSummary),
+    personalDecks: (h.personalDecks ?? []).map(toFlashcardDeckSummary),
   }
 }

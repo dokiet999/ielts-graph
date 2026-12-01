@@ -33,6 +33,7 @@ import com.ielts.backend.service.finaltest.FinalTestGuard;
 import com.ielts.backend.service.grading.SpeakingGrader;
 import com.ielts.backend.service.grading.SpeakingGradingResult;
 import com.ielts.backend.service.llm.LlmClient;
+import com.ielts.backend.service.progress.EnrollmentProgressSyncService;
 import com.ielts.backend.service.speaking.SpeakingAsrClient;
 import com.ielts.backend.service.speaking.SpeakingAsrResult;
 import lombok.RequiredArgsConstructor;
@@ -107,6 +108,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     private final SpeakingGrader speakingGrader;
     private final LlmClient llmClient;
     private final TransactionTemplate transactionTemplate;
+    private final EnrollmentProgressSyncService enrollmentProgressSyncService;
     private final LearnerProfileService learnerProfileService;
     private final FinalTestGuard finalTestGuard;
 
@@ -125,7 +127,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     @Value("${app.speaking.min-transcript-words:10}")
     private int minTranscriptWords = 10;
 
-    private record PendingGrading(UUID submissionId, UUID exerciseId, String exerciseTitle, int attemptNumber,
+    private record PendingGrading(UUID submissionId, UUID userId, UUID exerciseId, String exerciseTitle, int attemptNumber,
                                   String part, String questionPrompt, UUID questionId, String audioFilename,
                                   Integer timeSpent) {
     }
@@ -198,6 +200,11 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
             throw persistFailure;
         }
         updateLearnerProfile(response.getSubmissionId());
+        try {
+            enrollmentProgressSyncService.syncForUserAndExercise(pending.userId(), pending.exerciseId());
+        } catch (Exception ex) {
+            log.warn("Enrollment progress not synced for submission {}: {}", response.getSubmissionId(), ex.getMessage());
+        }
         return response;
     }
 
@@ -348,7 +355,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
             throw new ForbiddenException("Only students can submit exercises");
         }
 
-        courseAccessService.checkExerciseAccess(exercise, username);
+        courseAccessService.checkExerciseSubmittable(exercise, username);
         // Final test: only inside an open session (FR-4.02); the session is closed with this submission
         FinalTestSession finalTestSession = finalTestGuard.requireOpenSession(exercise, users);
 
@@ -385,7 +392,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
                 .build());
         finalTestGuard.closeSession(finalTestSession, submission.getId());
 
-        return new PendingGrading(submission.getId(), exercise.getId(), exercise.getTitle(), attemptNumber,
+        return new PendingGrading(submission.getId(), users.getId(), exercise.getId(), exercise.getTitle(), attemptNumber,
                 partOf(exercise), questionPrompt, question != null ? question.getId() : null, audioFilename, timeSpent);
     }
 

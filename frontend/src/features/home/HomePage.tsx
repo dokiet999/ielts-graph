@@ -4,6 +4,7 @@ import {
   BookOpen,
   ChevronRight,
   Headphones,
+  Layers,
   ListChecks,
   PlayCircle,
   ScrollText,
@@ -18,7 +19,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states'
 import { CourseCard } from '@/features/courses/CourseCard'
 import { errorMessage } from '@/lib/api'
 import { formatBand } from '@/lib/band'
-import { useDashboard, useMyCourses, useMySubmissions } from '@/lib/queries'
+import { useDashboard, useFlashcardHub, useMyCourses, useMySubmissions } from '@/lib/queries'
 import { formatDateTime, percent, SKILL_LABEL } from '@/lib/utils'
 import { DEMO_MODE } from '@/lib/demo'
 import { useAuthStore } from '@/stores/auth'
@@ -39,6 +40,7 @@ function Highlight({ children }: { children: React.ReactNode }) {
 
 function ProgressOverview() {
   const { data, isLoading } = useDashboard()
+  const hub = useFlashcardHub()
   if (isLoading || !data) return <Skeleton className="h-44" />
   return (
     <div className="card p-6">
@@ -68,6 +70,14 @@ function ProgressOverview() {
         <Stat icon={ScrollText}>
           Đã nộp <Highlight>{data.submissionCount}</Highlight> lượt
         </Stat>
+        {hub.data && (
+          <Link to="/vocabulary" className="transition-colors hover:border-primary/40">
+            <Stat icon={Layers}>
+              Vocabulary cần ôn <Highlight>{hub.data.totalDueCards}</Highlight> từ (đã thuộc{' '}
+              {hub.data.totalLearnedCards})
+            </Stat>
+          </Link>
+        )}
         {/* Practice is not converted to a band, so these only show if the API ever provides them. */}
         {data.readingBand !== null && (
           <Stat icon={BookOpen}>

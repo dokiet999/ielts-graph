@@ -9,6 +9,7 @@ import com.ielts.backend.dto.response.LessonSummaryResponse;
 import com.ielts.backend.dto.response.MyCourseResponse;
 import com.ielts.backend.dto.response.SectionWithLessonsResponse;
 import com.ielts.backend.entity.*;
+import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ResourceNotFoundException;
 import com.ielts.backend.exception.customException.UnauthorizedException;
 import com.ielts.backend.mapper.CourseMapper;
@@ -31,9 +32,11 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -83,19 +86,22 @@ public class CourseServiceImpl implements CourseService {
     public CourseDetailResponse getCourseDetail(UUID courseId, String username) {
         Course course = findVisibleCourse(courseId);
         Users users = username != null ? findUser(username) : null;
-        ExerciseCounts counts = progressReader.countExercises(List.of(courseId), users != null ? users.getId() : null);
+        UUID userId = users != null ? users.getId() : null;
+        ExerciseCounts counts = progressReader.countExercises(List.of(courseId), userId);
+        ExerciseCounts deckCounts = progressReader.countFlashcardDecks(List.of(courseId), userId);
 
         List<Section> sections = sectionRepository.findByCourseIdOrderByOrderingAsc(courseId);
-        // One query for all lessons of the course, then group them by section in memory
-        List<LessonSummaryResponse> lessons = lessonRepository.findAllByCourseIdOrdered(courseId).stream()
-                .map(l -> lessonMapper.toSummary(l, counts.total(l.getId())))
+        // One query for all approved lessons of the course, then group them by section in memory
+        List<LessonSummaryResponse> lessons = lessonRepository.findApprovedByCourseIdOrdered(courseId).stream()
+                .map(l -> lessonMapper.toSummary(l, counts.total(l.getId()), deckCounts.total(l.getId())))
                 .toList();
         Map<UUID, List<LessonSummaryResponse>> lessonsBySection = lessons.stream()
                 .collect(Collectors.groupingBy(LessonSummaryResponse::getSectionId));
 
         List<SectionWithLessonsResponse> sectionResponses = sections.stream()
                 .map(s -> courseMapper.toSectionWithLessons(s, lessonsBySection.getOrDefault(s.getId(), List.of()),
-                        counts.total(s.getId()), users != null ? counts.completed(s.getId()) : null))
+                        counts.total(s.getId()), users != null ? counts.completed(s.getId()) : null,
+                        deckCounts.total(s.getId()), users != null ? deckCounts.completed(s.getId()) : null))
                 .toList();
 
         CourseEnrollmentResponse enrollment = users == null ? null
@@ -112,6 +118,8 @@ public class CourseServiceImpl implements CourseService {
                 .sections(sectionResponses)
                 .exerciseCount(counts.total(courseId))
                 .completedExerciseCount(users != null ? counts.completed(courseId) : null)
+                .flashcardDeckCount(deckCounts.total(courseId))
+                .completedFlashcardDeckCount(users != null ? deckCounts.completed(courseId) : null)
                 .enrollment(enrollment)
                 .build();
     }
@@ -122,8 +130,9 @@ public class CourseServiceImpl implements CourseService {
             throw new ResourceNotFoundException("Course", courseId);
         }
         ExerciseCounts counts = progressReader.countExercises(List.of(courseId), null);
-        return lessonRepository.findAllByCourseIdOrdered(courseId).stream()
-                .map(l -> lessonMapper.toSummary(l, counts.total(l.getId())))
+        ExerciseCounts deckCounts = progressReader.countFlashcardDecks(List.of(courseId), null);
+        return lessonRepository.findApprovedByCourseIdOrdered(courseId).stream()
+                .map(l -> lessonMapper.toSummary(l, counts.total(l.getId()), deckCounts.total(l.getId())))
                 .toList();
     }
 
@@ -135,6 +144,30 @@ public class CourseServiceImpl implements CourseService {
     public EnrollmentResponse enroll(UUID courseId, String username) {
         Course course = findVisibleCourse(courseId);
         Users users = findUser(username);
+
+        Optional<Enrollment> existingActive = enrollmentRepository
+                .findByUserIdAndCourseIdAndIsActiveTrue(users.getId(), course.getId());
+        if (existingActive.isPresent()) {
+            Enrollment existing = existingActive.get();
+            return EnrollmentResponse.builder()
+                    .id(existing.getId())
+                    .courseId(courseId)
+                    .enrollmentDate(existing.getEnrollmentDate())
+                    .progressPercentage(existing.getProgressPercentage())
+                    .completionDate(existing.getCompletionDate())
+                    .created(false)
+                    .build();
+        }
+
+        Course lockedCourse = courseRepository.findByIdForUpdate(course.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Course", courseId));
+        if (lockedCourse.getEndDate() != null && LocalDateTime.now().isAfter(lockedCourse.getEndDate())) {
+            throw new ConflictException("COURSE_ENDED", "Khóa học đã kết thúc thời gian đăng ký");
+        }
+        if (lockedCourse.getMaxStudents() != null
+                && enrollmentRepository.countByCourseIdAndIsActiveTrue(course.getId()) >= lockedCourse.getMaxStudents()) {
+            throw new ConflictException("COURSE_FULL", "Khóa học đã đủ số lượng học viên tối đa");
+        }
 
         // ON CONFLICT DO NOTHING keeps concurrent requests from hitting uq_enrollment
         boolean created = enrollmentRepository.insertIfAbsent(users.getId(), course.getId()) == 1;
@@ -166,12 +199,14 @@ public class CourseServiceImpl implements CourseService {
         Map<UUID, Long> sectionCounts = sectionRepository.countByCourseIds(courseIds).stream()
                 .collect(Collectors.toMap(CourseSectionCount::getCourseId, CourseSectionCount::getTotal));
         ExerciseCounts counts = progressReader.countExercises(courseIds, users.getId());
+        ExerciseCounts deckCounts = progressReader.countFlashcardDecks(courseIds, users.getId());
 
         return enrollments.stream()
                 .map(e -> {
                     UUID courseId = e.getCourse().getId();
                     return courseMapper.toMyCourse(e, Math.toIntExact(sectionCounts.getOrDefault(courseId, 0L)),
-                            counts.total(courseId), counts.completed(courseId));
+                            counts.total(courseId), counts.completed(courseId),
+                            deckCounts.total(courseId), deckCounts.completed(courseId));
                 })
                 .toList();
     }

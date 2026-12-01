@@ -7,7 +7,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ProgressRing } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/states'
-import { useSectionExercises } from '@/lib/queries'
+import { FlashcardDeckCard } from '@/features/flashcards/FlashcardDeckCard'
+import { useSectionExercises, useSectionFlashcardDecks } from '@/lib/queries'
 import { percent } from '@/lib/utils'
 import { ExerciseCard } from './ExerciseCard'
 import { useExerciseStats } from './exerciseStatus'
@@ -15,8 +16,11 @@ import { useExerciseStats } from './exerciseStatus'
 export function OverviewPage() {
   const { course, section } = useCourseContext()
   const { data, isLoading } = useSectionExercises(section.id)
+  const decksQuery = useSectionFlashcardDecks(section.id)
   const { statuses, done } = useExerciseStats(data)
   const list = data ?? []
+  const decks = (decksQuery.data ?? []).filter((d) => d.cardCount > 0)
+  const decksDone = decks.filter((d) => d.completed).length
 
   const bySkill = (skill: string) => {
     const items = list.filter((e) => e.skillType === skill)
@@ -27,11 +31,14 @@ export function OverviewPage() {
   const attempted = list.filter((e) => e.bestScore !== null)
   const avgPct = attempted.length
     ? Math.round(
-        attempted.reduce((s, e) => s + percent(e.bestScore ?? 0, e.maxScore), 0) / attempted.length,
-      )
+      attempted.reduce((s, e) => s + percent(e.bestScore ?? 0, e.maxScore), 0) / attempted.length,
+    )
     : 0
-  const finished = list.length > 0 && done === list.length
+  const totalItems = list.length + decks.length
+  const doneItems = done + decksDone
+  const finished = totalItems > 0 && doneItems === totalItems
   const next = list.filter((_, i) => statuses[i] !== 'done').slice(0, 2)
+  const nextDecks = decks.filter((d) => !d.completed).slice(0, 2)
 
   return (
     <div>
@@ -53,6 +60,7 @@ export function OverviewPage() {
           <p className="font-semibold">Nội dung</p>
           <p className="mt-1 text-sm text-muted-foreground">
             {section.lessons.length} bài học · {section.exerciseCount} bài luyện
+            {(section.flashcardDeckCount ?? 0) > 0 && ` · ${section.flashcardDeckCount} bộ flashcard`}
           </p>
         </div>
         <div>
@@ -94,7 +102,12 @@ export function OverviewPage() {
         </div>
       ) : (
         <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <ProgressRing value={done} max={list.length} label="Bài luyện" caption="Đã hoàn thành" />
+          <ProgressRing
+            value={doneItems}
+            max={totalItems}
+            label="Tiến độ chung"
+            caption={`${done}/${list.length} bài · ${decksDone}/${decks.length} flashcard`}
+          />
           <ProgressRing
             value={reading.done}
             max={reading.total}
@@ -117,21 +130,44 @@ export function OverviewPage() {
         </div>
       )}
 
-      {next.length > 0 && (
-        <section className="mt-10">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="border-l-4 border-info pl-3 text-xl font-semibold">Làm tiếp</h2>
-            <Button variant="link" asChild>
-              <Link to="../exercises">
-                Tất cả bài luyện <ArrowRight />
-              </Link>
-            </Button>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            {next.map((e) => (
-              <ExerciseCard key={e.id} exercise={e} />
-            ))}
-          </div>
+      {(next.length > 0 || nextDecks.length > 0) && (
+        <section className="mt-10 space-y-6">
+          {next.length > 0 && (
+            <div>
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="border-l-4 border-info pl-3 text-xl font-semibold">Làm tiếp</h2>
+                <Button variant="link" asChild>
+                  <Link to="../exercises">
+                    Tất cả bài luyện <ArrowRight />
+                  </Link>
+                </Button>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {next.map((e) => (
+                  <ExerciseCard key={e.id} exercise={e} />
+                ))}
+              </div>
+            </div>
+          )}
+          {nextDecks.length > 0 && (
+            <div>
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="border-l-4 border-primary pl-3 text-xl font-semibold">
+                  Vocabulary cần ôn
+                </h2>
+                <Button variant="link" asChild>
+                  <Link to="../vocabulary">
+                    Tất cả từ vựng <ArrowRight />
+                  </Link>
+                </Button>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {nextDecks.map((d) => (
+                  <FlashcardDeckCard key={d.id} deck={d} />
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       )}
     </div>

@@ -17,4 +17,7 @@ public class SectionWithLessonsResponse {
     private int exerciseCount;
     /** Null when anonymous. */
     private Integer completedExerciseCount;
+    private int flashcardDeckCount;
+    /** Null when anonymous. */
+    private Integer completedFlashcardDeckCount;
 }

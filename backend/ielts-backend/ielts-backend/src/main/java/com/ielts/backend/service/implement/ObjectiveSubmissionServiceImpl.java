@@ -29,6 +29,7 @@ import com.ielts.backend.service.finaltest.FinalTestGuard;
 import com.ielts.backend.service.grading.BandConverter;
 import com.ielts.backend.service.grading.ObjectiveAnswerEvaluator;
 import com.ielts.backend.service.grading.ObjectiveAnswerEvaluator.Evaluation;
+import com.ielts.backend.service.progress.EnrollmentProgressSyncService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -71,6 +72,7 @@ public class ObjectiveSubmissionServiceImpl implements ObjectiveSubmissionServic
     private final CourseAccessService courseAccessService;
     private final ObjectiveAnswerEvaluator evaluator;
     private final BandConverter bandConverter;
+    private final EnrollmentProgressSyncService enrollmentProgressSyncService;
     private final FinalTestGuard finalTestGuard;
 
     @Override
@@ -88,7 +90,7 @@ public class ObjectiveSubmissionServiceImpl implements ObjectiveSubmissionServic
         if (users.getRole() != Role.STUDENT) {
             throw new ForbiddenException("Only students can submit exercises");
         }
-        courseAccessService.checkExerciseAccess(exercise, username);
+        courseAccessService.checkExerciseSubmittable(exercise, username);
         // Final test: only inside an open session started after the grant (FR-4.02); locked until commit
         FinalTestSession finalTestSession = finalTestGuard.requireOpenSession(exercise, users);
 
@@ -210,6 +212,7 @@ public class ObjectiveSubmissionServiceImpl implements ObjectiveSubmissionServic
                 .build());
         questionAnswers.forEach(qa -> qa.setSubmission(submission));
         questionAnswerRepository.saveAll(questionAnswers);
+        enrollmentProgressSyncService.syncForUserAndExercise(users.getId(), exercise.getId());
 
         SubmissionResultResponse result = SubmissionResultResponse.builder()
                 .submissionId(submission.getId())

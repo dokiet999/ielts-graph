@@ -64,18 +64,29 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/teacher/**").hasRole("TEACHER")
                         // UC07: only learners can join a course
                         .requestMatchers(HttpMethod.POST, "/api/courses/*/enroll").hasRole("STUDENT")
                         // Exercise authoring: only teachers and admins can create exercises
                         .requestMatchers(HttpMethod.POST, "/api/exercises").hasAnyRole("TEACHER", "ADMIN")
+                        // Final test unlock/lock: only owning teacher or admin
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/sections/*/final-test/unlock",
+                                "/api/sections/*/final-test/lock").hasAnyRole("TEACHER", "ADMIN")
                         // Public catalogue & exercise preview. Answers are guarded at service level
                         // UC09, UC12: only learners submit exercises (also checked in submission services)
                         .requestMatchers(HttpMethod.POST,
                                 "/api/exercises/*/submit",
                                 "/api/exercises/*/submit/writing",
                                 "/api/exercises/*/submit/speaking").hasRole("STUDENT")
+                        // Flashcard review & personal decks: learners only
+                        .requestMatchers(HttpMethod.POST, "/api/flashcards/cards/*/review").hasRole("STUDENT")
+                        .requestMatchers("/api/flashcards/personal/**", "/api/flashcards/hub", "/api/flashcards/due")
+                        .hasRole("STUDENT")
                         // Must come before the public /api/courses/** rule below
                         .requestMatchers(HttpMethod.GET, "/api/courses/my").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/courses/**", "/api/lessons/**").permitAll()
                         // Only the exercise list (without content) is public. The detail needs login: its content
                         // can hold a Listening transcript, and access depends on enrolment and final test grants
