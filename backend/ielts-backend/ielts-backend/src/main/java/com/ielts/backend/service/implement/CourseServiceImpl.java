@@ -14,7 +14,10 @@ import com.ielts.backend.exception.customException.ResourceNotFoundException;
 import com.ielts.backend.exception.customException.UnauthorizedException;
 import com.ielts.backend.mapper.CourseMapper;
 import com.ielts.backend.mapper.LessonMapper;
+import com.ielts.backend.enums.ContentStatus;
+import com.ielts.backend.enums.ExerciseType;
 import com.ielts.backend.repository.CourseRepository;
+import com.ielts.backend.repository.ExerciseRepository;
 import com.ielts.backend.repository.EnrollmentRepository.CourseEnrollmentCount;
 import com.ielts.backend.repository.EnrollmentRepository;
 import com.ielts.backend.repository.LessonRepository;
@@ -25,6 +28,7 @@ import com.ielts.backend.security.DbUserDetailsService;
 import com.ielts.backend.service.CourseService;
 import com.ielts.backend.service.progress.ExerciseCounts;
 import com.ielts.backend.service.progress.LearningProgressReader;
+import com.ielts.backend.service.progress.SkillBandReader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -60,6 +64,8 @@ public class CourseServiceImpl implements CourseService {
     private final CourseMapper courseMapper;
     private final LessonMapper lessonMapper;
     private final LearningProgressReader progressReader;
+    private final SkillBandReader skillBandReader;
+    private final ExerciseRepository exerciseRepository;
 
     @Override
     public Page<CourseResponse> getCourses(CourseFilter filter, Pageable pageable) {
@@ -103,6 +109,12 @@ public class CourseServiceImpl implements CourseService {
                         counts.total(s.getId()), users != null ? counts.completed(s.getId()) : null,
                         deckCounts.total(s.getId()), users != null ? deckCounts.completed(s.getId()) : null))
                 .toList();
+        // Mock tests are not practice exercises: counted apart so a mock-test section does not read "0/0"
+        Map<UUID, Long> mockTests = exerciseRepository.countByCourseSectionsAndType(
+                        courseId, ExerciseType.MOCK_TEST, ContentStatus.APPROVED).stream()
+                .collect(Collectors.toMap(ExerciseRepository.SectionExerciseCount::getSectionId,
+                        ExerciseRepository.SectionExerciseCount::getTotal));
+        sectionResponses.forEach(r -> r.setMockTestCount(Math.toIntExact(mockTests.getOrDefault(r.getId(), 0L))));
 
         CourseEnrollmentResponse enrollment = users == null ? null
                 : enrollmentRepository.findByUserIdAndCourseIdAndIsActiveTrue(users.getId(), courseId)
@@ -112,8 +124,15 @@ public class CourseServiceImpl implements CourseService {
                                 .build())
                         .orElse(null);
 
+        // The section that fits the learner's current band in the course's skill
+        Double learnerBand = users != null && course.getSkillFocus() != null
+                ? skillBandReader.currentBands(users.getId()).get(course.getSkillFocus())
+                : null;
+
         return CourseDetailResponse.builder()
                 .course(courseMapper.toResponse(course, enrollmentRepository.countByCourseIdAndIsActiveTrue(courseId)))
+                .learnerBand(learnerBand)
+                .recommendedSectionId(SkillBandReader.sectionFor(sections, learnerBand))
                 .totalLessons(lessons.size())
                 .sections(sectionResponses)
                 .exerciseCount(counts.total(courseId))

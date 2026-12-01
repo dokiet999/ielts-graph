@@ -199,6 +199,11 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
                     ? exercise.getInstruction()
                     : exercise.getTitle();
         }
+        // Task 1: the grader cannot see the chart, so its data goes with the question
+        String chartText = chartTextOf(exercise);
+        if (WritingEssayGrader.isTask1(taskOf(exercise)) && chartText != null) {
+            questionPrompt = questionPrompt + "\n\nChart data:\n" + chartText;
+        }
 
         UserSubmission submission = saveSubmission(UserSubmission.builder()
                 .user(users)
@@ -208,7 +213,8 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
                 .score(BigDecimal.ZERO)
                 .maxScore(MAX_BAND)
                 .aiModel(llmClient.getModelName())
-                .aiPromptVersion(WritingEssayGrader.PROMPT_VERSION)
+                .aiPromptVersion(WritingEssayGrader.isTask1(taskOf(exercise))
+                        ? WritingEssayGrader.TASK_1_PROMPT_VERSION : WritingEssayGrader.PROMPT_VERSION)
                 .status(SubmissionStatus.GRADING)
                 .gradingMethod(GradingMethod.AI)
                 .timeSpent(request.getTimeSpent())
@@ -280,6 +286,12 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
     private static String taskOf(Exercise exercise) {
         Map<String, Object> content = exercise.getContent();
         return content != null && content.get("task") instanceof String task ? task : null;
+    }
+
+    /** Task 1: the chart written out as text (exercises.content.chartText, data/courses/build_courses.py). */
+    private static String chartTextOf(Exercise exercise) {
+        Map<String, Object> content = exercise.getContent();
+        return content != null && content.get("chartText") instanceof String text && !text.isBlank() ? text : null;
     }
 
     /** Short error code kept in ai_feedback of a FAILED submission; details stay in the log only. */

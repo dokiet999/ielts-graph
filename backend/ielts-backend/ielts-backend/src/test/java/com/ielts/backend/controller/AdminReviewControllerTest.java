@@ -226,11 +226,12 @@ class AdminReviewControllerTest {
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/api/courses/{id}", READING_COURSE))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalLessons").value(4))
-                .andExpect(jsonPath("$.data.exerciseCount").value(1));
+                // 4 introduction lessons + 5 band lessons of V26; 1 + 15 exercises
+                .andExpect(jsonPath("$.data.totalLessons").value(9))
+                .andExpect(jsonPath("$.data.exerciseCount").value(16));
         mockMvc.perform(get("/api/courses/{id}/lessons", READING_COURSE))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data", hasSize(4)))
+                .andExpect(jsonPath("$.data", hasSize(9)))
                 .andExpect(jsonPath("$.data[*].id", not(hasItem(newLessonId.toString()))));
 
         // Exercises of unapproved lessons are hidden from public & section endpoints and cannot be submitted
@@ -252,7 +253,7 @@ class AdminReviewControllerTest {
         // Admin course detail shows the unapproved lesson
         mockMvc.perform(get("/api/admin/courses/{id}", READING_COURSE).with(httpBasic("admin_demo", PASSWORD)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalLessons").value(5))
+                .andExpect(jsonPath("$.data.totalLessons").value(10))
                 .andExpect(jsonPath("$.data.sections[0].lessons[*].id", hasItem(newLessonId.toString())));
 
         // Teacher submits the lesson -> PENDING_REVIEW -> shows up in lesson review queue
@@ -297,7 +298,7 @@ class AdminReviewControllerTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/courses/{id}/lessons", READING_COURSE))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data", hasSize(5)))
+                .andExpect(jsonPath("$.data", hasSize(10)))
                 .andExpect(jsonPath("$.data[*].id", hasItem(newLessonId.toString())));
         mockMvc.perform(get("/api/exercises/{id}", newExerciseId).with(httpBasic("student_enrolled", PASSWORD)))
                 .andExpect(status().isOk());

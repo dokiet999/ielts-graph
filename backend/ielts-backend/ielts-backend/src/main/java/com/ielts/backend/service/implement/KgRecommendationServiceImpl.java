@@ -9,7 +9,10 @@ import com.ielts.backend.service.KgRecommendationService;
 import com.ielts.backend.service.kg.KgGraphClient;
 import com.ielts.backend.service.kg.KgGraphClient.CandidateResourceRow;
 import com.ielts.backend.service.kg.KgGraphClient.ErrorClassification;
-import lombok.RequiredArgsConstructor;
+import com.ielts.backend.service.profile.PersonalizationAssembler;
+import com.ielts.backend.service.profile.PracticeHistory;
+import com.ielts.backend.service.profile.RecommendationPlanner;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -19,10 +22,11 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 public class KgRecommendationServiceImpl implements KgRecommendationService {
 
     private static final Set<String> ALLOWED_SKILLS = Set.of("SKILL_W", "SKILL_S");
@@ -38,14 +42,29 @@ public class KgRecommendationServiceImpl implements KgRecommendationService {
             .thenComparing(CandidateResourceRow::subSkillId)
             .thenComparing(CandidateResourceRow::criterionId);
 
+    // KG v1: after FIXES, the kind that fits the error (RecommendationPlanner.repairKindRank): a drill first, a lesson
+    // once the learner has done a drill for the error, a strategy for a non-remediable error
     private static final Comparator<ScoredCandidate> CANDIDATE_ORDER_COMPARATOR = Comparator
             .comparing(ScoredCandidate::fixes, Comparator.reverseOrder())
+            .thenComparingInt(ScoredCandidate::kindRank)
             .thenComparingInt(ScoredCandidate::bandRank)
             .thenComparingInt(ScoredCandidate::nearestDistance)
             .thenComparingInt(ScoredCandidate::nearestBand)
             .thenComparing(c -> c.row().resourceId());
 
     private final KgGraphClient kgGraphClient;
+    private final PracticeHistory practiceHistory;
+
+    /** Without a practice history: no loop guard (every Resource counts as not practiced). */
+    public KgRecommendationServiceImpl(KgGraphClient kgGraphClient) {
+        this(kgGraphClient, PracticeHistory.NONE);
+    }
+
+    @Autowired
+    public KgRecommendationServiceImpl(KgGraphClient kgGraphClient, PracticeHistory practiceHistory) {
+        this.kgGraphClient = kgGraphClient;
+        this.practiceHistory = practiceHistory;
+    }
 
     private record ScoredCandidate(
             CandidateResourceRow row,
@@ -53,7 +72,8 @@ public class KgRecommendationServiceImpl implements KgRecommendationService {
             String bandMatch,
             int bandRank,
             int nearestDistance,
-            int nearestBand
+            int nearestBand,
+            int kindRank
     ) {}
 
     @Override
@@ -62,6 +82,17 @@ public class KgRecommendationServiceImpl implements KgRecommendationService {
             String errorsParam,
             String bandParam,
             String limitPerErrorParam
+    ) {
+        return getRecommendations(skill, errorsParam, bandParam, limitPerErrorParam, null);
+    }
+
+    @Override
+    public KgRecommendationResponse getRecommendations(
+            String skill,
+            String errorsParam,
+            String bandParam,
+            String limitPerErrorParam,
+            String username
     ) {
         // 1. Validate parameters
         if (skill == null || !ALLOWED_SKILLS.contains(skill)) {
@@ -116,6 +147,13 @@ public class KgRecommendationServiceImpl implements KgRecommendationService {
             }
         }
 
+        // Graded attempts of the learner on the candidate exercises (loop guard); empty without a user
+        List<UUID> exerciseIds = rowsByError.values().stream().flatMap(List::stream)
+                .map(r -> PersonalizationAssembler.exerciseIdOf(r.sqlRef()))
+                .filter(Objects::nonNull).distinct().toList();
+        Map<UUID, Integer> practiced = username == null || exerciseIds.isEmpty()
+                ? Map.of() : practiceHistory.gradedAttempts(username, exerciseIds);
+
         // 5 & 6. Group per error, deduplicate per (errorId, resourceId), sort, limit, and assemble in request order
         List<RecommendationItem> recommendations = new ArrayList<>();
         List<String> unmatchedErrors = new ArrayList<>();
@@ -133,7 +171,8 @@ public class KgRecommendationServiceImpl implements KgRecommendationService {
                 continue;
             }
 
-            List<RecommendationItem> itemsForError = selectAndOrderForError(errorRows, bandApplied, limitPerError);
+            List<RecommendationItem> itemsForError = selectAndOrderForError(errorRows, bandApplied, limitPerError,
+                    practiced);
             if (itemsForError.isEmpty()) {
                 unmatchedErrors.add(errorId);
             } else {
@@ -193,7 +232,8 @@ public class KgRecommendationServiceImpl implements KgRecommendationService {
     private List<RecommendationItem> selectAndOrderForError(
             List<CandidateResourceRow> errorRows,
             Integer bandApplied,
-            int limitPerError
+            int limitPerError,
+            Map<UUID, Integer> practiced
     ) {
         // Deduplicate per resourceId: prefer practicesSubSkill=true, then smallest subSkillId, then smallest criterionId
         Map<String, CandidateResourceRow> bestRowByResource = new LinkedHashMap<>();
@@ -203,9 +243,11 @@ public class KgRecommendationServiceImpl implements KgRecommendationService {
             );
         }
 
+        // The error is in the submission just graded: a drill done before did not fix it
+        String trigger = triggerOf(errorRows, practiced);
         List<ScoredCandidate> scored = new ArrayList<>(bestRowByResource.size());
         for (CandidateResourceRow row : bestRowByResource.values()) {
-            scored.add(scoreCandidate(row, bandApplied));
+            scored.add(scoreCandidate(row, bandApplied, RecommendationPlanner.repairKindRank(row.kind(), trigger)));
         }
 
         scored.sort(CANDIDATE_ORDER_COMPARATOR);
@@ -222,6 +264,9 @@ public class KgRecommendationServiceImpl implements KgRecommendationService {
                     .type(r.resourceType())
                     .sqlRef(r.sqlRef())
                     .bandMatch(sc.bandMatch())
+                    .kind(r.kind())
+                    .trigger(trigger)
+                    .practicedCount(practicedCount(r, practiced))
                     .path(RecommendationPath.builder()
                             .errorType(NodeRef.builder()
                                     .id(r.errorId())
@@ -244,13 +289,28 @@ public class KgRecommendationServiceImpl implements KgRecommendationService {
         return result;
     }
 
-    private ScoredCandidate scoreCandidate(CandidateResourceRow row, Integer bandApplied) {
+    /** NOT_REMEDIABLE, LOOP_GUARD (a drill that FIXES the error was already done) or FIRST_STEP. */
+    private static String triggerOf(List<CandidateResourceRow> errorRows, Map<UUID, Integer> practiced) {
+        if (!errorRows.isEmpty() && !errorRows.get(0).errorRemediable()) {
+            return "NOT_REMEDIABLE";
+        }
+        boolean drillDone = errorRows.stream()
+                .anyMatch(r -> r.fixes() && "drill".equals(r.kind()) && practicedCount(r, practiced) > 0);
+        return drillDone ? "LOOP_GUARD" : "FIRST_STEP";
+    }
+
+    private static int practicedCount(CandidateResourceRow row, Map<UUID, Integer> practiced) {
+        UUID id = PersonalizationAssembler.exerciseIdOf(row.sqlRef());
+        return id != null ? practiced.getOrDefault(id, 0) : 0;
+    }
+
+    private ScoredCandidate scoreCandidate(CandidateResourceRow row, Integer bandApplied, int kindRank) {
         List<Integer> bands = row.bands() != null ? row.bands() : List.of();
         if (bandApplied == null || bands.isEmpty()) {
-            return new ScoredCandidate(row, row.fixes(), "any", 0, 0, 0);
+            return new ScoredCandidate(row, row.fixes(), "any", 0, 0, 0, kindRank);
         }
         if (bands.contains(bandApplied)) {
-            return new ScoredCandidate(row, row.fixes(), "exact", 0, 0, bandApplied);
+            return new ScoredCandidate(row, row.fixes(), "exact", 0, 0, bandApplied, kindRank);
         }
 
         int bestDistance = Integer.MAX_VALUE;
@@ -265,7 +325,7 @@ public class KgRecommendationServiceImpl implements KgRecommendationService {
                 bestBand = b;
             }
         }
-        return new ScoredCandidate(row, row.fixes(), "nearest", 1, bestDistance, bestBand);
+        return new ScoredCandidate(row, row.fixes(), "nearest", 1, bestDistance, bestBand, kindRank);
     }
 }
 

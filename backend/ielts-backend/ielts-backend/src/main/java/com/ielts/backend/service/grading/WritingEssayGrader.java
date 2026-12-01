@@ -38,15 +38,25 @@ public class WritingEssayGrader {
 
     /** v1.3: the essay can no longer close the {@code <essay>} tag (see {@link PromptSanitizer}). */
     public static final String PROMPT_VERSION = "writing-v1.3";
+    /**
+     * Task 1 has its own prompt; it is not calibrated against human scores yet (unlike Task 2, W9). The report is
+     * sanitized the same way as a Task 2 essay.
+     */
+    public static final String TASK_1_PROMPT_VERSION = "writing-task1-v1.0";
     private static final int MAX_RETRIES = 1;
     private static final int TASK_2_MIN_WORDS = 250;
+    private static final int TASK_1_MIN_WORDS = 150;
     private static final int MAX_IMPROVEMENTS = 5;
     private static final String UNDER_LENGTH_WARNING = "Bài viết chưa đạt độ dài tối thiểu 250 từ của IELTS Writing Task 2.";
+    private static final String TASK_1_UNDER_LENGTH_WARNING =
+            "Bài viết chưa đạt độ dài tối thiểu 150 từ của IELTS Writing Task 1.";
 
     private static final Pattern CODE_BLOCK_PATTERN = Pattern.compile("```(?:json)?\\s*([\\s\\S]*?)\\s*```");
     private static final List<String> TASK_2_CRITERIA = List.of("CRIT_W_TR", "CRIT_W_CC", "CRIT_W_LR", "CRIT_W_GRA");
+    private static final List<String> TASK_1_CRITERIA = List.of("CRIT_W_TA", "CRIT_W_CC", "CRIT_W_LR", "CRIT_W_GRA");
 
     private static final Map<String, Set<String>> ALLOWED_ERRORS_BY_CRITERION = Map.of(
+            "CRIT_W_TA", Set.of("ERR_NO_OVERVIEW", "ERR_MISSING_KEY_FEATURE", "ERR_DATA_INACCURATE", "ERR_OFF_TOPIC"),
             "CRIT_W_TR", Set.of("ERR_OFF_TOPIC", "ERR_PARTIAL_ANSWER", "ERR_UNCLEAR_POSITION", "ERR_UNDERDEVELOPED"),
             "CRIT_W_CC", Set.of("ERR_LINKER_MISUSE", "ERR_LINKER_OVERUSE", "ERR_NO_PARAGRAPH", "ERR_UNCLEAR_REFERENCE"),
             "CRIT_W_LR", Set.of("ERR_WORD_CHOICE", "ERR_COLLOCATION", "ERR_REPETITION", "ERR_SPELLING", "ERR_WORD_FORM"),
@@ -58,6 +68,8 @@ public class WritingEssayGrader {
 
     @Getter
     private String systemPrompt;
+    @Getter
+    private String task1SystemPrompt;
     private JsonSchema jsonSchema;
 
     @PostConstruct
@@ -67,16 +79,30 @@ public class WritingEssayGrader {
     }
 
     private void loadSystemPrompt() {
+        this.systemPrompt = readPrompt("ai/prompts/writing_v1.system.txt");
+        this.task1SystemPrompt = readPrompt("ai/prompts/writing_task1_v1.system.txt");
+    }
+
+    private static String readPrompt(String path) {
         try {
-            ClassPathResource resource = new ClassPathResource("ai/prompts/writing_v1.system.txt");
+            ClassPathResource resource = new ClassPathResource(path);
             try (InputStream is = resource.getInputStream()) {
-                this.systemPrompt = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+                return new String(is.readAllBytes(), StandardCharsets.UTF_8);
             }
         } catch (Exception e) {
             // No fallback prompt: grading with a stand-in prompt would silently give unreliable bands
-            log.error("Could not load ai/prompts/writing_v1.system.txt from classpath", e);
-            throw new IllegalStateException("Failed to load the Writing system prompt", e);
+            log.error("Could not load {} from classpath", path, e);
+            throw new IllegalStateException("Failed to load the Writing system prompt " + path, e);
         }
+    }
+
+    /** True for a Task 1 QuestionType (QT_W1_*). */
+    public static boolean isTask1(String task) {
+        return task != null && task.startsWith("QT_W1_");
+    }
+
+    private static List<String> criteriaOf(String task) {
+        return isTask1(task) ? TASK_1_CRITERIA : TASK_2_CRITERIA;
     }
 
     private void loadJsonSchema() {
@@ -104,17 +130,19 @@ public class WritingEssayGrader {
     }
 
     /**
-     * Chấm bài Writing Task 2 với tối đa 1 lần retry nếu lỗi parse/schema.
+     * Chấm bài Writing Task 1 hoặc Task 2 với tối đa 1 lần retry nếu lỗi parse/schema.
+     * Task 1 (QT_W1_*) dùng prompt riêng và tiêu chí Task Achievement; câu hỏi đã kèm số liệu biểu đồ.
      * Không retry nếu LlmClient ném LlmTimeoutException hoặc LlmUnavailableException.
      */
     public WritingGradingResult grade(String expectedTask, String questionPrompt, String essayText, int wordCount) {
-        String effectiveTask = (expectedTask != null && expectedTask.startsWith("QT_W2_"))
+        String effectiveTask = isTask1(expectedTask) || (expectedTask != null && expectedTask.startsWith("QT_W2_"))
                 ? expectedTask
                 : "QT_W2_OPINION";
         if (!effectiveTask.equals(expectedTask)) {
-            log.warn("Exercise has no valid Task 2 type (content.task = {}), defaulting to {}", expectedTask, effectiveTask);
+            log.warn("Exercise has no valid Writing task type (content.task = {}), defaulting to {}", expectedTask, effectiveTask);
         }
         String userPrompt = buildUserPrompt(effectiveTask, questionPrompt, essayText, wordCount);
+        String prompt = isTask1(effectiveTask) ? task1SystemPrompt : systemPrompt;
 
         WritingGradingException lastError = null;
         for (int attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -123,7 +151,7 @@ public class WritingEssayGrader {
                     log.warn("Retrying LLM essay grading (attempt {})", attempt + 1);
                 }
                 long startNanos = System.nanoTime();
-                String rawResponse = llmClient.chat(systemPrompt, userPrompt);
+                String rawResponse = llmClient.chat(prompt, userPrompt);
                 int latencyMs = (int) TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
 
                 return parseValidateAndPostProcess(rawResponse, effectiveTask, essayText, wordCount, latencyMs);
@@ -155,7 +183,8 @@ public class WritingEssayGrader {
                 """.formatted(
                 task,
                 wordCount,
-                questionPrompt != null ? questionPrompt : "Write an IELTS Task 2 Essay.",
+                questionPrompt != null ? questionPrompt
+                        : isTask1(task) ? "Write an IELTS Task 1 report." : "Write an IELTS Task 2 Essay.",
                 PromptSanitizer.neutralizeClosingTag(essayText, "essay")
         );
     }
@@ -192,7 +221,8 @@ public class WritingEssayGrader {
 
         // 1b. overall_band and out_of_calibration_range are derived from the 4 criterion bands, so set them
         //     before validating: a wrong or missing value from the LLM must not fail the whole grading
-        applyDerivedBands(rootNode);
+        List<String> criteriaKeys = criteriaOf(rootNode.path("task").asText(expectedTask));
+        applyDerivedBands(rootNode, criteriaKeys);
 
         // 2. Validate JSON Schema Draft 2020-12
         validateAgainstSchema(rootNode);
@@ -202,7 +232,7 @@ public class WritingEssayGrader {
         BigDecimal bandSum = BigDecimal.ZERO;
         String normalizedEssay = normalizeForComparison(essayText);
 
-        for (String critKey : TASK_2_CRITERIA) {
+        for (String critKey : criteriaKeys) {
             JsonNode critNode = criteriaObject.path(critKey);
             if (!critNode.isObject()) {
                 throw new WritingGradingException("MISSING_CRITERION", "Missing required criterion: " + critKey);
@@ -246,18 +276,20 @@ public class WritingEssayGrader {
         rootNode.put("overall_band", computedOverallBand.doubleValue());
         rootNode.put("out_of_calibration_range", outOfCalibration);
 
-        // 5. Nếu bài viết < 250 từ, chèn cảnh báo vào đầu mảng improvements và giữ tối đa 5 phần tử
-        if (wordCount > 0 && wordCount < TASK_2_MIN_WORDS && rootNode.path("improvements").isArray()) {
+        // 5. Nếu bài viết ngắn hơn yêu cầu (Task 2: 250 từ, Task 1: 150 từ), chèn cảnh báo vào đầu improvements
+        boolean task1 = criteriaKeys == TASK_1_CRITERIA;
+        int minWords = task1 ? TASK_1_MIN_WORDS : TASK_2_MIN_WORDS;
+        if (wordCount > 0 && wordCount < minWords && rootNode.path("improvements").isArray()) {
             ArrayNode improvementsArray = (ArrayNode) rootNode.path("improvements");
             boolean alreadyWarned = false;
             for (JsonNode imp : improvementsArray) {
-                if (imp.asText().contains("250")) {
+                if (imp.asText().contains(String.valueOf(minWords))) {
                     alreadyWarned = true;
                     break;
                 }
             }
             if (!alreadyWarned) {
-                improvementsArray.insert(0, UNDER_LENGTH_WARNING);
+                improvementsArray.insert(0, task1 ? TASK_1_UNDER_LENGTH_WARNING : UNDER_LENGTH_WARNING);
                 while (improvementsArray.size() > MAX_IMPROVEMENTS) {
                     improvementsArray.remove(improvementsArray.size() - 1);
                 }
@@ -271,7 +303,7 @@ public class WritingEssayGrader {
                 rootNode, new TypeReference<Map<String, Object>>() {});
 
         List<WritingGradingResult.CriterionResult> criteriaResults = new java.util.ArrayList<>();
-        for (String critKey : TASK_2_CRITERIA) {
+        for (String critKey : criteriaKeys) {
             JsonNode critNode = criteriaObject.path(critKey);
             if (critNode.isObject()) {
                 double bVal = critNode.path("band").asDouble();
@@ -317,7 +349,7 @@ public class WritingEssayGrader {
                 .feedbackMap(feedbackMap)
                 .rawJson(rootNode)
                 .latencyMs(latencyMs)
-                .promptVersion(PROMPT_VERSION)
+                .promptVersion(task1 ? TASK_1_PROMPT_VERSION : PROMPT_VERSION)
                 .build();
     }
 
@@ -339,10 +371,10 @@ public class WritingEssayGrader {
      * Sets overall_band and out_of_calibration_range from the criterion bands. Does nothing when a band is
      * missing or not an integer, so the schema validation still reports that problem.
      */
-    private void applyDerivedBands(ObjectNode rootNode) {
+    private void applyDerivedBands(ObjectNode rootNode, List<String> criteriaKeys) {
         JsonNode criteria = rootNode.path("criteria");
         BigDecimal bandSum = BigDecimal.ZERO;
-        for (String critKey : TASK_2_CRITERIA) {
+        for (String critKey : criteriaKeys) {
             JsonNode band = criteria.path(critKey).path("band");
             if (!band.isIntegralNumber()) {
                 return;

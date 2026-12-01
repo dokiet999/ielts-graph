@@ -45,6 +45,13 @@ public class Section {
     @Builder.Default
     private Integer ordering = 0;
 
+    /** Band range of the prompts in this section (V25); null for introduction and mock-test sections. */
+    @Column(name = "band_min", precision = 2, scale = 1)
+    private java.math.BigDecimal bandMin;
+
+    @Column(name = "band_max", precision = 2, scale = 1)
+    private java.math.BigDecimal bandMax;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

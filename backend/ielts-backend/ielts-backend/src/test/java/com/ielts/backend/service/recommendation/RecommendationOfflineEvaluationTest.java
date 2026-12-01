@@ -110,8 +110,9 @@ class RecommendationOfflineEvaluationTest {
 
         Map<String, List<String>> criteriaOfSubSkill = new HashMap<>();
         Map<String, String> skillOfCriterion = new HashMap<>();
+        // KG v0 only: the synthetic learners and the W7 results were made on v0 (the version is the last column)
         for (String[] c : rows("kg/data/relationships.csv")) {
-            if (c[0].equals("HAS_SUBSKILL")) {
+            if (c[0].equals("HAS_SUBSKILL") && c[c.length - 1].equals("v0")) {
                 criteriaOfSubSkill.computeIfAbsent(c[2], k -> new ArrayList<>()).add(c[1]);
                 skillOfCriterion.put(c[1], c[1].startsWith("CRIT_W_") ? "SKILL_W" : "SKILL_S");
             }

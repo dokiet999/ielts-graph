@@ -148,8 +148,9 @@ class CourseLessonControllerTest {
         mockMvc.perform(get("/api/courses/{id}", READING_COURSE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.course.title").value("IELTS Reading Foundations"))
-                .andExpect(jsonPath("$.data.totalLessons").value(4))
-                .andExpect(jsonPath("$.data.sections[*].title").value(contains("Getting started", "Question types")))
+                .andExpect(jsonPath("$.data.totalLessons").value(9))
+                .andExpect(jsonPath("$.data.sections[*].title").value(contains("Getting started", "Question types",
+                        "Band dưới 4.0", "Band 4.0–5.0", "Band 5.5–6.0", "Band 6.5–7.0", "Band 7.5+")))
                 .andExpect(jsonPath("$.data.sections[0].lessons[*].title")
                         .value(contains("Introduction to IELTS Reading", "Skimming and scanning")))
                 .andExpect(jsonPath("$.data.sections[1].lessons[*].title")
@@ -188,12 +189,13 @@ class CourseLessonControllerTest {
     void courseLessons_returnsFlatListOrderedBySectionThenLesson() throws Exception {
         mockMvc.perform(get("/api/courses/{id}/lessons", READING_COURSE))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.length()").value(4))
-                .andExpect(jsonPath("$.data[*].title").value(contains(
+                .andExpect(jsonPath("$.data.length()").value(9))
+                .andExpect(jsonPath("$.data[0:4].title").value(contains(
                         "Introduction to IELTS Reading",
                         "Skimming and scanning",
                         "True / False / Not Given",
-                        "Matching headings")));
+                        "Matching headings")))
+                .andExpect(jsonPath("$.data[4].title").value("Đề luyện tập Reading - Band dưới 4.0"));
     }
 
     @Test

@@ -50,6 +50,7 @@ class ExerciseSubmissionControllerTest {
     private static final String READING_LESSON_EXERCISE = "40000000-0000-0000-0000-000000001211";
     private static final String UNKNOWN_ID = "99999999-9999-9999-9999-999999999999";
     private static final String READING_COURSE = "10000000-0000-0000-0000-000000000001";
+    private static final String LISTENING_COURSE = "10000000-0000-0000-0000-000000000002";
     private static final String STUDENT_NEW = "00000000-0000-0000-0000-000000000012";
     private static final String PASSWORD = "Demo@123";
 
@@ -70,6 +71,11 @@ class ExerciseSubmissionControllerTest {
                 INSERT INTO enrollments (user_id, course_id) VALUES (?::uuid, ?::uuid)
                 ON CONFLICT (user_id, course_id) DO NOTHING
                 """, STUDENT_NEW, READING_COURSE);
+        // The V26 Listening prompts are in band lessons of the Listening course
+        jdbcTemplate.update("""
+                INSERT INTO enrollments (user_id, course_id) VALUES (?::uuid, ?::uuid)
+                ON CONFLICT (user_id, course_id) DO NOTHING
+                """, STUDENT_NEW, LISTENING_COURSE);
     }
 
     // ---------- Grading ----------

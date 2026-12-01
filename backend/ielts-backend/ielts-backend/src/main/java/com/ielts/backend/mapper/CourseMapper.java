@@ -56,6 +56,8 @@ public class CourseMapper {
                 .title(section.getTitle())
                 .description(section.getDescription())
                 .ordering(section.getOrdering())
+                .bandMin(section.getBandMin() != null ? section.getBandMin().doubleValue() : null)
+                .bandMax(section.getBandMax() != null ? section.getBandMax().doubleValue() : null)
                 .lessons(lessons)
                 .exerciseCount(exerciseCount)
                 .completedExerciseCount(completedExerciseCount)

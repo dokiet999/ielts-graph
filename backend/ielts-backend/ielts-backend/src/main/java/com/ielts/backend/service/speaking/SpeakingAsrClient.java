@@ -43,11 +43,13 @@ public class SpeakingAsrClient {
 
     static final String SAMPLE_RESOURCE = "ai/schema/speaking_asr.sample.json";
     static final String SCHEMA_RESOURCE = "ai/schema/speaking_asr.schema.json";
+    static final String READ_ALOUD_SCHEMA_RESOURCE = "ai/schema/read_aloud.schema.json";
 
     private final SpeakingAsrConfig config;
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
     private JsonSchema schema;
+    private JsonSchema readAloudSchema;
 
     @Autowired
     public SpeakingAsrClient(SpeakingAsrConfig config, ObjectMapper objectMapper) {
@@ -71,10 +73,13 @@ public class SpeakingAsrClient {
 
     @PostConstruct
     public void init() {
-        try (InputStream is = new ClassPathResource(SCHEMA_RESOURCE).getInputStream()) {
-            this.schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012).getSchema(is);
+        try (InputStream is = new ClassPathResource(SCHEMA_RESOURCE).getInputStream();
+             InputStream ra = new ClassPathResource(READ_ALOUD_SCHEMA_RESOURCE).getInputStream()) {
+            JsonSchemaFactory factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012);
+            this.schema = factory.getSchema(is);
+            this.readAloudSchema = factory.getSchema(ra);
         } catch (Exception e) {
-            log.error("Could not load {} from classpath", SCHEMA_RESOURCE, e);
+            log.error("Could not load the ASR JSON Schemas from classpath", e);
             throw new IllegalStateException("Failed to initialize the speaking_asr JSON Schema", e);
         }
     }
@@ -119,6 +124,68 @@ public class SpeakingAsrClient {
             throw new SpeakingAsrException("ASR_BAD_RESPONSE", "The speech recognition service returned an error");
         }
         return parseAndValidate(json);
+    }
+
+    /**
+     * Read-aloud practice (KG v1 pronunciation drills): the learner reads {@code referenceText}; the service returns
+     * what it heard, the share of reference words found and the pronunciation scores (POST /read-aloud).
+     *
+     * @throws SpeakingAsrException ASR_TIMEOUT, ASR_UNAVAILABLE or ASR_BAD_RESPONSE
+     */
+    public ReadAloudResult readAloud(Path audio, String originalFilename, String referenceText) {
+        if (config.isFake()) {
+            return new ReadAloudResult("1.0", "fake", referenceText, referenceText, 100.0, java.util.List.of(),
+                    null, java.util.List.of());
+        }
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add(config.getFileField(), new FileSystemResource(audio) {
+            @Override
+            public String getFilename() {
+                return originalFilename;
+            }
+        });
+        body.add("reference_text", referenceText);
+        String json;
+        try {
+            json = restClient.post()
+                    .uri(config.readAloudUrl())
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(body)
+                    .retrieve()
+                    .body(String.class);
+        } catch (ResourceAccessException e) {
+            if (isTimeout(e)) {
+                throw new SpeakingAsrException("ASR_TIMEOUT", "The speech recognition service timed out", e);
+            }
+            throw new SpeakingAsrException("ASR_UNAVAILABLE", "The speech recognition service is unreachable", e);
+        } catch (RestClientResponseException e) {
+            int status = e.getStatusCode().value();
+            log.warn("Speech recognition service answered HTTP {} to a read-aloud request", status);
+            if (status == 503) {
+                throw new SpeakingAsrException("ASR_UNAVAILABLE", "The speech recognition service is unavailable");
+            }
+            throw new SpeakingAsrException("ASR_BAD_RESPONSE", "The speech recognition service returned an error");
+        }
+        return parseReadAloud(json);
+    }
+
+    /** Parses a read-aloud response and checks it against read_aloud.schema.json. Package-private for tests. */
+    ReadAloudResult parseReadAloud(String json) {
+        if (json == null || json.isBlank()) {
+            throw new SpeakingAsrException("ASR_BAD_RESPONSE", "The speech recognition service returned an empty response");
+        }
+        try {
+            JsonNode node = objectMapper.readTree(json);
+            int errors = readAloudSchema.validate(node).size();
+            if (errors > 0) {
+                log.warn("Read-aloud response violates the schema ({} errors)", errors);
+                throw new SpeakingAsrException("ASR_BAD_RESPONSE",
+                        "The speech recognition response does not match the contract");
+            }
+            return objectMapper.treeToValue(node, ReadAloudResult.class);
+        } catch (JsonProcessingException e) {
+            throw new SpeakingAsrException("ASR_BAD_RESPONSE", "The speech recognition response could not be read");
+        }
     }
 
     /** Parses a response and checks it against speaking_asr.schema.json. Package-private for tests. */

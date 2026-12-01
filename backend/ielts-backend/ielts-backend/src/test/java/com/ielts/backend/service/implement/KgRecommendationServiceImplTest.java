@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -206,6 +207,67 @@ class KgRecommendationServiceImplTest {
         assertThatInvalidParam("SKILL_W", "ERR_ARTICLE", "5", "0");
         assertThatInvalidParam("SKILL_W", "ERR_ARTICLE", "5", "6");
         assertThatInvalidParam("SKILL_W", "ERR_ARTICLE", "5", "abc");
+    }
+
+    // ---- KG v1: kinds and loop guard
+
+    private static CandidateResourceRow v1Row(String errorId, String resourceId, String kind, int exercise,
+                                              boolean remediable) {
+        return new CandidateResourceRow(errorId, "Vi " + errorId, "En " + errorId,
+                "SUB_ARTICLE", "Mạo từ", "Articles", "CRIT_W_GRA", "GRA vi", "GRA en",
+                resourceId, "Vi " + resourceId, "En " + resourceId, "exercise",
+                String.format("exercises:61000000-0000-0000-0000-%012d", exercise),
+                true, true, List.of(5), kind, remediable);
+    }
+
+    private void seedArticleWithLesson(boolean remediable) {
+        graphClient.putClassification("SKILL_W",
+                new ErrorClassification("ERR_ARTICLE", "Lỗi mạo từ", "Article error", true));
+        graphClient.putCandidates("SKILL_W", "ERR_ARTICLE", List.of(
+                v1Row("ERR_ARTICLE", "RES_W_ARTICLE_01", "drill", 1, remediable),
+                v1Row("ERR_ARTICLE", "RES_LESSON_ARTICLE_01", "lesson", 2, remediable),
+                v1Row("ERR_ARTICLE", "RES_STRAT_01", "strategy", 3, remediable)));
+    }
+
+    @Test
+    void v1_firstStep_drillComesFirst() {
+        seedArticleWithLesson(true);
+
+        KgRecommendationResponse res = service.getRecommendations("SKILL_W", "ERR_ARTICLE", "5", "3", "student");
+
+        assertThat(res.getRecommendations()).extracting(RecommendationItem::getResourceId)
+                .containsExactly("RES_W_ARTICLE_01", "RES_LESSON_ARTICLE_01", "RES_STRAT_01");
+        assertThat(res.getRecommendations().get(0).getKind()).isEqualTo("drill");
+        assertThat(res.getRecommendations().get(0).getTrigger()).isEqualTo("FIRST_STEP");
+    }
+
+    @Test
+    void v1_loopGuard_lessonComesFirstOnceTheDrillWasDone() {
+        seedArticleWithLesson(true);
+        UUID drill = UUID.fromString("61000000-0000-0000-0000-000000000001");
+        KgRecommendationServiceImpl withHistory = new KgRecommendationServiceImpl(graphClient,
+                (username, ids) -> "student".equals(username) ? Map.of(drill, 2) : Map.of());
+
+        KgRecommendationResponse res = withHistory.getRecommendations("SKILL_W", "ERR_ARTICLE", "5", "3", "student");
+
+        assertThat(res.getRecommendations()).extracting(RecommendationItem::getResourceId)
+                .containsExactly("RES_LESSON_ARTICLE_01", "RES_STRAT_01", "RES_W_ARTICLE_01");
+        assertThat(res.getRecommendations().get(0).getTrigger()).isEqualTo("LOOP_GUARD");
+        assertThat(res.getRecommendations().get(2).getPracticedCount()).isEqualTo(2);
+        // Without a learner there is no history, so the drill stays first
+        assertThat(withHistory.getRecommendations("SKILL_W", "ERR_ARTICLE", "5", "3", null)
+                .getRecommendations().get(0).getResourceId()).isEqualTo("RES_W_ARTICLE_01");
+    }
+
+    @Test
+    void v1_notRemediable_strategyComesFirst() {
+        seedArticleWithLesson(false);
+
+        KgRecommendationResponse res = service.getRecommendations("SKILL_W", "ERR_ARTICLE", "5", "1", "student");
+
+        assertThat(res.getRecommendations()).extracting(RecommendationItem::getResourceId)
+                .containsExactly("RES_STRAT_01");
+        assertThat(res.getRecommendations().get(0).getTrigger()).isEqualTo("NOT_REMEDIABLE");
     }
 
     private void assertThatInvalidParam(String skill, String errors, String band, String limit) {

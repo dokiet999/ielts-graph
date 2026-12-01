@@ -157,4 +157,48 @@ public interface ExerciseRepository extends JpaRepository<Exercise, UUID>, JpaSp
 
         UUID getCourseId();
     }
+
+    interface SectionExerciseCount {
+        UUID getSectionId();
+
+        long getTotal();
+    }
+
+    /** Exercises of one type per section of a course, in approved lessons (e.g. the mock tests of each section). */
+    @Query("""
+            select l.section.id as sectionId, count(e) as total
+            from Exercise e join e.lesson l
+            where l.section.course.id = :courseId and e.exerciseType = :type and l.status = :status
+            group by l.section.id
+            """)
+    List<SectionExerciseCount> countByCourseSectionsAndType(@Param("courseId") UUID courseId,
+                                                            @Param("type") ExerciseType type,
+                                                            @Param("status") ContentStatus status);
+
+    /** A practice prompt of a band section tagged with a KG Topic (exercises.content.topic). */
+    interface TopicPromptRow {
+        UUID getExerciseId();
+
+        String getTitle();
+
+        String getTopicId();
+
+        java.math.BigDecimal getBandMin();
+
+        java.math.BigDecimal getBandMax();
+    }
+
+    @Query(value = """
+            select e.id as exerciseId, e.title as title, e.content ->> 'topic' as topicId,
+                   s.band_min as bandMin, s.band_max as bandMax
+            from exercises e
+            join lessons l on l.id = e.lesson_id
+            join sections s on s.id = l.section_id
+            join courses c on c.id = s.course_id
+            where e.skill_type::text = :skill and e.exercise_type::text = 'PRACTICE'
+              and e.content ->> 'topic' is not null and s.band_min is not null
+              and l.status = 'APPROVED' and c.is_active and c.published_at is not null
+            order by s.band_min, e.ordering
+            """, nativeQuery = true)
+    List<TopicPromptRow> findTopicPrompts(@Param("skill") String skill);
 }

@@ -4,10 +4,12 @@ import com.ielts.backend.common.BaseResponse;
 import com.ielts.backend.dto.request.ObjectiveSubmissionRequest;
 import com.ielts.backend.dto.request.WritingSubmissionRequest;
 import com.ielts.backend.dto.response.ObjectiveSubmissionResultResponse;
+import com.ielts.backend.dto.response.ReadAloudResponse;
 import com.ielts.backend.dto.response.SpeakingSubmissionResultResponse;
 import com.ielts.backend.dto.response.SubmissionResponse;
 import com.ielts.backend.dto.response.WritingSubmissionResultResponse;
 import com.ielts.backend.service.ObjectiveSubmissionService;
+import com.ielts.backend.service.ReadAloudService;
 import com.ielts.backend.service.SpeakingSubmissionService;
 import com.ielts.backend.service.SubmissionService;
 import com.ielts.backend.service.WritingSubmissionService;
@@ -46,6 +48,7 @@ public class ExerciseSubmissionController {
     private final WritingSubmissionService writingSubmissionService;
     private final SpeakingSubmissionService speakingSubmissionService;
     private final SubmissionService submissionService;
+    private final ReadAloudService readAloudService;
 
     @PostMapping("/{id}/submit")
     @Operation(summary = "Submit a Reading or Listening exercise (students only). Returns score, statistics by question type and incorrect questions")
@@ -70,6 +73,14 @@ public class ExerciseSubmissionController {
                                                            @RequestParam(value = "audio", required = false) MultipartFile audio,
                                                            @RequestParam(value = "timeSpent", required = false) Integer timeSpent) {
         return BaseResponse.ofSuccess(speakingSubmissionService.submit(id, principal.getUsername(), audio, timeSpent));
+    }
+
+    @PostMapping(value = "/{id}/read-aloud", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Score one recorded read-aloud sentence of a pronunciation drill (KG v1). Practice feedback only, nothing is stored")
+    public BaseResponse<ReadAloudResponse> readAloud(@PathVariable UUID id,
+                                                     @RequestParam(value = "item") String item,
+                                                     @RequestParam(value = "audio", required = false) MultipartFile audio) {
+        return BaseResponse.ofSuccess(readAloudService.score(id, item, audio));
     }
 
     @GetMapping("/{id}/submissions")

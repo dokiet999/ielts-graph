@@ -17,7 +17,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class TargetBandRequest {
 
-    /** WRITING or SPEAKING. */
+    /** OVERALL, READING, LISTENING, WRITING or SPEAKING. */
     @NotBlank(message = "skill must not be blank")
     private String skill;
 

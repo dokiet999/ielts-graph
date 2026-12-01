@@ -204,4 +204,58 @@ class WritingEssayGraderTest {
 
         assertThat(result.getTaskType()).isEqualTo("QT_W2_OPINION");
     }
+
+    /** The sample feedback turned into a Task 1 one: Task Achievement instead of Task Response. */
+    private String task1Json() throws Exception {
+        ObjectNode root = (ObjectNode) objectMapper.readTree(sampleJson);
+        ObjectNode criteria = (ObjectNode) root.path("criteria");
+        ObjectNode ta = (ObjectNode) criteria.remove("CRIT_W_TR");
+        ta.putArray("evidence").addObject()
+                .put("quote", "In modern society, many people argue")
+                .put("error_type", "ERR_NO_OVERVIEW")
+                .put("suggestion", "Thêm câu tổng quan.");
+        criteria.set("CRIT_W_TA", ta);
+        root.put("task", "QT_W1_BAR");
+        return objectMapper.writeValueAsString(root);
+    }
+
+    @Test
+    void grade_task1_usesTheTask1Prompt_taskAchievement_and150Words() throws Exception {
+        when(llmClient.chat(any(), any())).thenReturn(task1Json());
+
+        WritingGradingResult result = grader.grade("QT_W1_BAR", "The bar chart shows...\n\nChart data:\n- A: 40",
+                sampleEssay, 120);
+
+        ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> user = ArgumentCaptor.forClass(String.class);
+        verify(llmClient).chat(system.capture(), user.capture());
+        assertThat(system.getValue()).isEqualTo(grader.getTask1SystemPrompt()).contains("Task Achievement (CRIT_W_TA)");
+        assertThat(user.getValue()).contains("Task: QT_W1_BAR").contains("Chart data:");
+        assertThat(result.getTaskType()).isEqualTo("QT_W1_BAR");
+        assertThat(result.getCriteria()).extracting(WritingGradingResult.CriterionResult::getCriterionId)
+                .containsExactly("CRIT_W_TA", "CRIT_W_CC", "CRIT_W_LR", "CRIT_W_GRA");
+        assertThat(result.getCriteria().get(0).getEvidence()).extracting(WritingGradingResult.EvidenceResult::getErrorType)
+                .containsExactly("ERR_NO_OVERVIEW");
+        assertThat(result.getPromptVersion()).isEqualTo(WritingEssayGrader.TASK_1_PROMPT_VERSION);
+        assertThat(result.getImprovements().get(0)).contains("150");
+    }
+
+    @Test
+    void grade_task1_aTask2CriterionIsRejected() {
+        when(llmClient.chat(any(), any())).thenReturn(sampleJson);   // has CRIT_W_TR, not CRIT_W_TA
+
+        assertThatThrownBy(() -> grader.grade("QT_W1_LINE", "Prompt", sampleEssay, 200))
+                .isInstanceOf(WritingGradingException.class);
+        verify(llmClient, times(2)).chat(any(), any());
+    }
+
+    @Test
+    void grade_task2_keepsTheCalibratedPrompt() {
+        when(llmClient.chat(any(), any())).thenReturn(sampleJson);
+
+        WritingGradingResult result = grader.grade("QT_W2_OPINION", "Prompt", sampleEssay, 300);
+
+        verify(llmClient).chat(eq(grader.getSystemPrompt()), any());
+        assertThat(result.getPromptVersion()).isEqualTo(WritingEssayGrader.PROMPT_VERSION);
+    }
 }

@@ -11,6 +11,7 @@ import com.ielts.backend.dto.response.PersonalizationResponse.Weakness;
 import com.ielts.backend.service.kg.KgGraphClient.PrerequisiteRow;
 import com.ielts.backend.service.kg.KgGraphClient.SkillStructureRow;
 import com.ielts.backend.service.kg.KgGraphClient.SubSkillResourceRow;
+import com.ielts.backend.service.profile.RecommendationPlanner.KgV1;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -54,9 +55,14 @@ public final class PersonalizationAssembler {
             "CRIT_S_FC", "CRIT_S_LR", "CRIT_S_GRA", "CRIT_S_P");
     private static final String PRONUNCIATION_CRITERION = "CRIT_S_P";
 
-    /** One graded Writing or Speaking attempt as the tab needs it. */
+    /** One graded Writing or Speaking attempt as the tab needs it; {@code topicId} is the KG Topic of the prompt. */
     public record GradedAttempt(UUID submissionId, LocalDateTime gradedAt, Double overallBand,
-                                Map<String, Double> criterionBands, Set<String> errorIds) {
+                                Map<String, Double> criterionBands, Set<String> errorIds, String topicId) {
+
+        public GradedAttempt(UUID submissionId, LocalDateTime gradedAt, Double overallBand,
+                             Map<String, Double> criterionBands, Set<String> errorIds) {
+            this(submissionId, gradedAt, overallBand, criterionBands, errorIds, null);
+        }
     }
 
     /** Current state of one SubSkill (learner_skill_state). */
@@ -72,6 +78,12 @@ public final class PersonalizationAssembler {
      */
     public static GradedAttempt attemptOf(UUID submissionId, LocalDateTime gradedAt, BigDecimal overallBand,
                                           Map<String, Object> feedback, Map<String, Object> answers) {
+        return attemptOf(submissionId, gradedAt, overallBand, feedback, answers, null);
+    }
+
+    /** Same, with the KG Topic of the prompt (exercises.content.topic), or null. */
+    public static GradedAttempt attemptOf(UUID submissionId, LocalDateTime gradedAt, BigDecimal overallBand,
+                                          Map<String, Object> feedback, Map<String, Object> answers, String topicId) {
         boolean pronunciationScored = answers != null
                 && answers.get("pronunciation") instanceof Map<?, ?> scores && !scores.isEmpty();
         Map<String, Double> bands = new LinkedHashMap<>();
@@ -97,7 +109,7 @@ public final class PersonalizationAssembler {
             }
         }
         return new GradedAttempt(submissionId, gradedAt, overallBand != null ? overallBand.doubleValue() : null,
-                bands, errors);
+                bands, errors, topicId);
     }
 
     /**
@@ -109,6 +121,16 @@ public final class PersonalizationAssembler {
                                         List<GradedAttempt> attempts, Map<String, MasteryState> states,
                                         List<SkillStructureRow> structure, List<SubSkillResourceRow> resources,
                                         List<PrerequisiteRow> prerequisites, Map<UUID, Integer> practicedCounts) {
+        return assemble(skill, kgSkill, targetBand, attempts, states, structure, resources, prerequisites,
+                practicedCounts, KgV1.EMPTY);
+    }
+
+    /** Same, with the KG v1 data for the three recommendation modes ({@link RecommendationPlanner}). */
+    public static SkillProfile assemble(String skill, String kgSkill, Double targetBand,
+                                        List<GradedAttempt> attempts, Map<String, MasteryState> states,
+                                        List<SkillStructureRow> structure, List<SubSkillResourceRow> resources,
+                                        List<PrerequisiteRow> prerequisites, Map<UUID, Integer> practicedCounts,
+                                        KgV1 v1) {
         Graph graph = Graph.of(structure);
 
         // Bands: overall and per criterion, over the last attempts
@@ -167,7 +189,7 @@ public final class PersonalizationAssembler {
         List<Weakness> weaknesses = new ArrayList<>();
         for (String errorId : seenErrors) {
             weaknesses.add(weaknessOf(errorId, attempts, window, graph, states, criterionCurrent, targetBand,
-                    prerequisitesOf, resources, practicedCounts));
+                    prerequisitesOf, resources, practicedCounts, v1));
         }
         weaknesses.sort(Comparator.comparingInt((Weakness w) -> statusRank(w.getStatus()))
                 .thenComparing(Weakness::getPriority, Comparator.reverseOrder())
@@ -203,13 +225,17 @@ public final class PersonalizationAssembler {
                 .criteria(criteria)
                 .weaknesses(weaknesses)
                 .gaps(gaps)
+                .recommendations(RecommendationPlanner.plan(kgSkill, targetBand, attempts, states, weaknesses,
+                        graph.criterionIds(), criterionCurrent, graph.subSkillsByCriterion(), graph::node, resources,
+                        practicedCounts, v1))
                 .build();
     }
 
     private static Weakness weaknessOf(String errorId, List<GradedAttempt> attempts, int window, Graph graph,
                                        Map<String, MasteryState> states, Map<String, Double> criterionCurrent,
                                        Double targetBand, Map<String, List<String>> prerequisitesOf,
-                                       List<SubSkillResourceRow> resources, Map<UUID, Integer> practicedCounts) {
+                                       List<SubSkillResourceRow> resources, Map<UUID, Integer> practicedCounts,
+                                       KgV1 v1) {
         int occurrences = 0;
         int recent = 0;
         int lastIndex = -1;
@@ -259,38 +285,38 @@ public final class PersonalizationAssembler {
                 .priority(round(priority, 3))
                 .prerequisite(prerequisite != null ? graph.node(prerequisite) : null)
                 .prerequisiteMastery(prerequisite != null ? round(states.get(prerequisite).mastery(), 3) : null)
-                .resources(resourcesFor(errorId, subSkillId, criterionBand, resources, practicedCounts))
+                .resources(resourcesFor(errorId, subSkillId, status, criterionBand, resources, practicedCounts, v1))
                 .build();
     }
 
-    /** Resources that FIX the error first, then those that PRACTICE the SubSkill; closest band first. */
-    private static List<PracticeResource> resourcesFor(String errorId, String subSkillId, Double band,
+    /**
+     * Resources that FIX the error first, then those that PRACTICE or TEACH the SubSkill. Among them, the kind that
+     * fits the situation first (KG v1, {@link RecommendationPlanner#repairKindRank}): a drill, a lesson once a drill
+     * did not help, a strategy for a non-remediable error. Then the closest band. Topic resources, stretch tasks and
+     * model answers are left to the other modes.
+     */
+    private static List<PracticeResource> resourcesFor(String errorId, String subSkillId, String status, Double band,
                                                        List<SubSkillResourceRow> resources,
-                                                       Map<UUID, Integer> practicedCounts) {
+                                                       Map<UUID, Integer> practicedCounts, KgV1 v1) {
         int level = band != null ? (int) Math.floor(band) : 6;
         Map<String, SubSkillResourceRow> byId = new LinkedHashMap<>();
         for (SubSkillResourceRow row : resources) {
-            if (row.fixes().contains(errorId) || row.subSkillId().equals(subSkillId)) {
+            if ((row.fixes().contains(errorId) || row.subSkillId().equals(subSkillId))
+                    && RecommendationPlanner.repairCandidate(row)) {
                 byId.putIfAbsent(row.resourceId(), row);
             }
         }
-        return byId.values().stream()
+        List<SubSkillResourceRow> candidates = List.copyOf(byId.values());
+        String trigger = RecommendationPlanner.repairTrigger(errorId, status, candidates, practicedCounts, v1);
+        return candidates.stream()
                 .sorted(Comparator.comparing((SubSkillResourceRow r) -> !r.fixes().contains(errorId))
+                        .thenComparingInt(r -> RecommendationPlanner.repairKindRank(r.kind(), trigger))
                         .thenComparingInt(r -> bandDistance(r.bands(), level))
+                        .thenComparingInt(r -> -RecommendationPlanner.lowestBand(r.bands()))
                         .thenComparing(SubSkillResourceRow::resourceId))
                 .limit(MAX_RESOURCES)
-                .map(r -> {
-                    UUID exerciseId = exerciseIdOf(r.sqlRef());
-                    return PracticeResource.builder()
-                            .resourceId(r.resourceId())
-                            .nameVi(r.nameVi())
-                            .nameEn(r.nameEn())
-                            .exerciseId(exerciseId)
-                            .fixesError(r.fixes().contains(errorId))
-                            .bands(r.bands())
-                            .practicedCount(exerciseId != null ? practicedCounts.getOrDefault(exerciseId, 0) : 0)
-                            .build();
-                })
+                .map(r -> RecommendationPlanner.practiceResource(r.resourceId(), r.nameVi(), r.nameEn(), r.kind(),
+                        r.sqlRef(), r.bands(), r.fixes().contains(errorId), practicedCounts))
                 .toList();
     }
 
@@ -344,7 +370,7 @@ public final class PersonalizationAssembler {
     }
 
     /** Criterion -> SubSkill -> ErrorType of one skill, with the names of every node. */
-    private record Graph(Map<String, NodeRef> nodes, Map<String, List<String>> subSkillsByCriterion,
+    record Graph(Map<String, NodeRef> nodes, Map<String, List<String>> subSkillsByCriterion,
                          Map<String, String> criterionBySubSkill, Map<String, List<String>> subSkillsByError) {
 
         static Graph of(List<SkillStructureRow> rows) {
