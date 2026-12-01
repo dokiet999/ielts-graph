@@ -31,3 +31,9 @@ data/speaking_v1/audio/
 ai/asr_service/.venv/
 ai/asr_service/__pycache__/
 ai/asr_service/tmp/
+
+# KG v1 build script cache
+kg/build/__pycache__/
+kg/build/content/__pycache__/
+data/courses/__pycache__/
+data/courses/prompts/__pycache__/

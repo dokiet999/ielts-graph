@@ -196,3 +196,642 @@ SUITABLE_FOR,RES_W_REFERENCE_01,BAND_6,Team design (practice drills),draft,v0
 SUITABLE_FOR,RES_S_PART2_01,BAND_5,Team design (practice drills),draft,v0
 SUITABLE_FOR,RES_S_DISCOURSE_01,BAND_6,Team design (practice drills),draft,v0
 SUITABLE_FOR,RES_R_TFNG_01,BAND_6,Team design (practice drills),draft,v0
+HAS_SUBSKILL,CRIT_W_LR,SUB_LESS_COMMON_VOCAB,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_SUBSKILL,CRIT_S_LR,SUB_LESS_COMMON_VOCAB,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_SUBSKILL,CRIT_W_LR,SUB_REGISTER,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_SUBSKILL,CRIT_S_LR,SUB_REGISTER,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_SUBSKILL,CRIT_W_GRA,SUB_GRAMMAR_RANGE,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_SUBSKILL,CRIT_S_GRA,SUB_GRAMMAR_RANGE,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_SUBSKILL,CRIT_W_CC,SUB_PROGRESSION,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_SUBSKILL,CRIT_S_P,SUB_CONNECTED_SPEECH,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+PREREQUISITE_OF,SUB_WORD_CHOICE,SUB_LESS_COMMON_VOCAB,KG v1 draft (to be reviewed by the supervisor),draft,v1
+PREREQUISITE_OF,SUB_COMPLEX_SENTENCE,SUB_GRAMMAR_RANGE,KG v1 draft (to be reviewed by the supervisor),draft,v1
+PREREQUISITE_OF,SUB_PARAGRAPHING,SUB_PROGRESSION,KG v1 draft (to be reviewed by the supervisor),draft,v1
+PREREQUISITE_OF,SUB_WORD_STRESS,SUB_CONNECTED_SPEECH,KG v1 draft (to be reviewed by the supervisor),draft,v1
+AFFECTS,ERR_FINAL_SOUND,SUB_SOUND,Final consonant deletion of Vietnamese learners (DOAJ 82714c90; TeachingEnglish MDA 2017),draft,v1
+AFFECTS,ERR_VERB_FORM,SUB_VERB_TENSE,ERRANT VERB:FORM,draft,v1
+AFFECTS,ERR_WORD_ORDER,SUB_COMPLEX_SENTENCE,ERRANT WO,draft,v1
+AFFECTS,ERR_INFORMAL_STYLE,SUB_REGISTER,IELTS Writing Band Descriptors (updated May 2023; ielts.org) (LR: style),draft,v1
+AFFECTS,ERR_OVERGENERALISE,SUB_IDEA_DEV,IELTS Writing Band Descriptors (updated May 2023; ielts.org) (TR band 7: may over-generalise),draft,v1
+HAS_DESCRIPTOR,CRIT_W_TA,BD_W_TA_5,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_TA_5,BAND_5,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TA_5,SUB_KEY_FEATURES,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_TA,BD_W_TA_6,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_TA_6,BAND_6,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TA_6,SUB_KEY_FEATURES,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TA_6,SUB_OVERVIEW,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_TA,BD_W_TA_7,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_TA_7,BAND_7,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TA_7,SUB_OVERVIEW,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TA_7,SUB_KEY_FEATURES,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_TA,BD_W_TA_8,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_TA_8,BAND_8,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TA_8,SUB_DATA_COMPARISON,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TA_8,SUB_KEY_FEATURES,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_TR,BD_W_TR_5,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_TR_5,BAND_5,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TR_5,SUB_TASK_ADDRESS,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TR_5,SUB_POSITION,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_TR,BD_W_TR_6,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_TR_6,BAND_6,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TR_6,SUB_TASK_ADDRESS,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TR_6,SUB_POSITION,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_TR,BD_W_TR_7,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_TR_7,BAND_7,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TR_7,SUB_POSITION,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TR_7,SUB_IDEA_DEV,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_TR,BD_W_TR_8,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_TR_8,BAND_8,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TR_8,SUB_IDEA_DEV,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_TR_8,SUB_TASK_ADDRESS,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_CC,BD_W_CC_5,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_CC_5,BAND_5,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_CC_5,SUB_PARAGRAPHING,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_CC_5,SUB_LINKING,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_CC,BD_W_CC_6,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_CC_6,BAND_6,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_CC_6,SUB_LINKING,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_CC_6,SUB_PARAGRAPHING,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_CC,BD_W_CC_7,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_CC_7,BAND_7,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_CC_7,SUB_PROGRESSION,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_CC_7,SUB_REFERENCING,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_CC_7,SUB_LINKING,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_CC,BD_W_CC_8,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_CC_8,BAND_8,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_CC_8,SUB_PROGRESSION,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_CC_8,SUB_PARAGRAPHING,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_CC_8,SUB_REFERENCING,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_LR,BD_W_LR_5,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_LR_5,BAND_5,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_LR_5,SUB_SPELLING_WORDFORM,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_LR_5,SUB_WORD_CHOICE,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_LR,BD_W_LR_6,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_LR_6,BAND_6,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_LR_6,SUB_WORD_CHOICE,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_LR_6,SUB_PARAPHRASE,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_LR_6,SUB_SPELLING_WORDFORM,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_LR,BD_W_LR_7,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_LR_7,BAND_7,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_LR_7,SUB_LESS_COMMON_VOCAB,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_LR_7,SUB_COLLOCATION,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_LR_7,SUB_REGISTER,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_LR,BD_W_LR_8,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_LR_8,BAND_8,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_LR_8,SUB_LESS_COMMON_VOCAB,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_LR_8,SUB_COLLOCATION,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_LR_8,SUB_WORD_CHOICE,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_GRA,BD_W_GRA_5,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_GRA_5,BAND_5,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_GRA_5,SUB_VERB_TENSE,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_GRA_5,SUB_AGREEMENT,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_GRA_5,SUB_ARTICLE,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_GRA,BD_W_GRA_6,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_GRA_6,BAND_6,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_GRA_6,SUB_COMPLEX_SENTENCE,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_GRA_6,SUB_PUNCTUATION,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_GRA,BD_W_GRA_7,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_GRA_7,BAND_7,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_GRA_7,SUB_GRAMMAR_RANGE,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_GRA_7,SUB_PUNCTUATION,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_W_GRA,BD_W_GRA_8,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+AT_BAND,BD_W_GRA_8,BAND_8,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_GRA_8,SUB_GRAMMAR_RANGE,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+REQUIRES,BD_W_GRA_8,SUB_COMPLEX_SENTENCE,IELTS Writing Band Descriptors (updated May 2023; ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_FC,BD_S_FC_5,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_FC_5,BAND_5,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_FC_5,SUB_DISCOURSE_MARKER,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_FC,BD_S_FC_6,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_FC_6,BAND_6,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_FC_6,SUB_ANSWER_EXTEND,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_FC_6,SUB_DISCOURSE_MARKER,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_FC,BD_S_FC_7,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_FC_7,BAND_7,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_FC_7,SUB_FLUENCY,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_FC_7,SUB_ANSWER_EXTEND,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_FC,BD_S_FC_8,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_FC_8,BAND_8,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_FC_8,SUB_FLUENCY,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_LR,BD_S_LR_5,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_LR_5,BAND_5,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_LR_5,SUB_WORD_CHOICE,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_LR,BD_S_LR_6,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_LR_6,BAND_6,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_LR_6,SUB_WORD_CHOICE,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_LR_6,SUB_PARAPHRASE,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_LR,BD_S_LR_7,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_LR_7,BAND_7,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_LR_7,SUB_LESS_COMMON_VOCAB,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_LR_7,SUB_COLLOCATION,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_LR_7,SUB_REGISTER,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_LR_7,SUB_PARAPHRASE,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_LR,BD_S_LR_8,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_LR_8,BAND_8,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_LR_8,SUB_LESS_COMMON_VOCAB,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_LR_8,SUB_COLLOCATION,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_GRA,BD_S_GRA_5,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_GRA_5,BAND_5,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_GRA_5,SUB_VERB_TENSE,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_GRA_5,SUB_AGREEMENT,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_GRA,BD_S_GRA_6,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_GRA_6,BAND_6,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_GRA_6,SUB_COMPLEX_SENTENCE,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_GRA,BD_S_GRA_7,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_GRA_7,BAND_7,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_GRA_7,SUB_GRAMMAR_RANGE,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_GRA_7,SUB_COMPLEX_SENTENCE,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_GRA,BD_S_GRA_8,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_GRA_8,BAND_8,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_GRA_8,SUB_GRAMMAR_RANGE,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_P,BD_S_P_5,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_P_5,BAND_5,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_P_5,SUB_SOUND,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_P,BD_S_P_6,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_P_6,BAND_6,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_P_6,SUB_SOUND,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_P_6,SUB_WORD_STRESS,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_P,BD_S_P_7,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_P_7,BAND_7,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_P_7,SUB_WORD_STRESS,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_P_7,SUB_INTONATION,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+HAS_DESCRIPTOR,CRIT_S_P,BD_S_P_8,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+AT_BAND,BD_S_P_8,BAND_8,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_P_8,SUB_INTONATION,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+REQUIRES,BD_S_P_8,SUB_CONNECTED_SPEECH,IELTS Speaking Band Descriptors (ielts.org),draft,v1
+TEACHES,RES_LESSON_OVERVIEW_01,SUB_OVERVIEW,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_OVERVIEW_01,ERR_NO_OVERVIEW,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_OVERVIEW_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_OVERVIEW_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_OVERVIEW_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_KEY_FEATURES_01,SUB_KEY_FEATURES,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_KEY_FEATURES_01,ERR_MISSING_KEY_FEATURE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_KEY_FEATURES_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_KEY_FEATURES_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_KEY_FEATURES_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_DATA_COMPARISON_01,SUB_DATA_COMPARISON,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_DATA_COMPARISON_01,ERR_DATA_INACCURATE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_DATA_COMPARISON_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_DATA_COMPARISON_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_DATA_COMPARISON_01,BAND_8,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_TASK_ADDRESS_01,SUB_TASK_ADDRESS,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_TASK_ADDRESS_01,ERR_PARTIAL_ANSWER,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_TASK_ADDRESS_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_TASK_ADDRESS_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_TASK_ADDRESS_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_POSITION_01,SUB_POSITION,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_POSITION_01,ERR_UNCLEAR_POSITION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_POSITION_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_POSITION_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_POSITION_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_IDEA_DEV_01,SUB_IDEA_DEV,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_IDEA_DEV_01,ERR_UNDERDEVELOPED,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_IDEA_DEV_01,ERR_OVERGENERALISE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_IDEA_DEV_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_IDEA_DEV_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_IDEA_DEV_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_LINKING_01,SUB_LINKING,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_LINKING_01,ERR_LINKER_MISUSE,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_LINKING_01,ERR_LINKER_OVERUSE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_LINKING_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_LINKING_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_LINKING_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_PARAGRAPHING_01,SUB_PARAGRAPHING,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_PARAGRAPHING_01,ERR_NO_PARAGRAPH,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PARAGRAPHING_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PARAGRAPHING_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PARAGRAPHING_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_REFERENCING_01,SUB_REFERENCING,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_REFERENCING_01,ERR_UNCLEAR_REFERENCE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_REFERENCING_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_REFERENCING_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_PROGRESSION_01,SUB_PROGRESSION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PROGRESSION_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PROGRESSION_01,BAND_8,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_WORD_CHOICE_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_WORD_CHOICE_01,ERR_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_WORD_CHOICE_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_WORD_CHOICE_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_COLLOCATION_01,SUB_COLLOCATION,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_COLLOCATION_01,ERR_COLLOCATION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_COLLOCATION_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_COLLOCATION_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_PARAPHRASE_01,SUB_PARAPHRASE,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_PARAPHRASE_01,ERR_REPETITION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PARAPHRASE_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PARAPHRASE_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PARAPHRASE_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_SPELLING_WORDFORM_01,SUB_SPELLING_WORDFORM,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_SPELLING_WORDFORM_01,ERR_WORD_FORM,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_SPELLING_WORDFORM_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_SPELLING_WORDFORM_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_SPELLING_WORDFORM_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_LESS_COMMON_VOCAB_01,SUB_LESS_COMMON_VOCAB,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_LESS_COMMON_VOCAB_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_LESS_COMMON_VOCAB_01,BAND_8,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_REGISTER_01,SUB_REGISTER,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_REGISTER_01,ERR_INFORMAL_STYLE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_REGISTER_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_REGISTER_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_ARTICLE_01,SUB_ARTICLE,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_ARTICLE_01,ERR_ARTICLE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_ARTICLE_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_ARTICLE_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_ARTICLE_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_VERB_TENSE_01,SUB_VERB_TENSE,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_VERB_TENSE_01,ERR_VERB_TENSE,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_VERB_TENSE_01,ERR_VERB_FORM,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_VERB_TENSE_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_VERB_TENSE_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_VERB_TENSE_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_AGREEMENT_01,SUB_AGREEMENT,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_AGREEMENT_01,ERR_SVA,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_AGREEMENT_01,ERR_NOUN_NUM,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_AGREEMENT_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_AGREEMENT_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_AGREEMENT_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_PREPOSITION_01,SUB_PREPOSITION,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_PREPOSITION_01,ERR_PREP,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PREPOSITION_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PREPOSITION_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_COMPLEX_SENTENCE_01,SUB_COMPLEX_SENTENCE,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_COMPLEX_SENTENCE_01,ERR_SENT_STRUCTURE,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_COMPLEX_SENTENCE_01,ERR_WORD_ORDER,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_COMPLEX_SENTENCE_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_COMPLEX_SENTENCE_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_COMPLEX_SENTENCE_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_PUNCTUATION_01,SUB_PUNCTUATION,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_PUNCTUATION_01,ERR_PUNCT,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PUNCTUATION_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PUNCTUATION_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_PUNCTUATION_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_GRAMMAR_RANGE_01,SUB_GRAMMAR_RANGE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_GRAMMAR_RANGE_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_GRAMMAR_RANGE_01,BAND_8,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_FLUENCY_01,SUB_FLUENCY,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_FLUENCY_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_FLUENCY_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_FLUENCY_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_DISCOURSE_MARKER_01,SUB_DISCOURSE_MARKER,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_DISCOURSE_MARKER_01,ERR_LINKER_OVERUSE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_DISCOURSE_MARKER_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_DISCOURSE_MARKER_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_ANSWER_EXTEND_01,SUB_ANSWER_EXTEND,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_ANSWER_EXTEND_01,ERR_SHORT_ANSWER,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_ANSWER_EXTEND_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_ANSWER_EXTEND_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_ANSWER_EXTEND_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_SOUND_01,SUB_SOUND,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_SOUND_01,ERR_MISPRONOUNCE,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_SOUND_01,ERR_FINAL_SOUND,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_SOUND_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_SOUND_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_SOUND_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_WORD_STRESS_01,SUB_WORD_STRESS,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_WORD_STRESS_01,ERR_WORD_STRESS,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_WORD_STRESS_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_WORD_STRESS_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_WORD_STRESS_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_INTONATION_01,SUB_INTONATION,KG v1 practice content (V24),draft,v1
+FIXES,RES_LESSON_INTONATION_01,ERR_MONOTONE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_INTONATION_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_INTONATION_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_INTONATION_01,BAND_8,KG v1 practice content (V24),draft,v1
+TEACHES,RES_LESSON_CONNECTED_SPEECH_01,SUB_CONNECTED_SPEECH,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_CONNECTED_SPEECH_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_LESSON_CONNECTED_SPEECH_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_P_FINAL_SOUND_01,SUB_SOUND,KG v1 practice content (V24),draft,v1
+FIXES,RES_P_FINAL_SOUND_01,ERR_FINAL_SOUND,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_FINAL_SOUND_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_FINAL_SOUND_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_FINAL_SOUND_01,BAND_6,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_P_SOUNDS_01,SUB_SOUND,KG v1 practice content (V24),draft,v1
+FIXES,RES_P_SOUNDS_01,ERR_MISPRONOUNCE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_SOUNDS_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_SOUNDS_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_SOUNDS_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_SOUNDS_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_P_WORD_STRESS_01,SUB_WORD_STRESS,KG v1 practice content (V24),draft,v1
+FIXES,RES_P_WORD_STRESS_01,ERR_WORD_STRESS,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_WORD_STRESS_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_WORD_STRESS_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_WORD_STRESS_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_P_INTONATION_01,SUB_INTONATION,KG v1 practice content (V24),draft,v1
+FIXES,RES_P_INTONATION_01,ERR_MONOTONE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_INTONATION_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_INTONATION_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_INTONATION_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_P_CONNECTED_01,SUB_CONNECTED_SPEECH,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_CONNECTED_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_P_CONNECTED_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_S_PAUSE_STRAT_01,SUB_FLUENCY,KG v1 practice content (V24),draft,v1
+FIXES,RES_S_PAUSE_STRAT_01,ERR_LONG_PAUSE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_S_PAUSE_STRAT_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_S_PAUSE_STRAT_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_S_PAUSE_STRAT_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_S_PAUSE_STRAT_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_S_SELFCORR_STRAT_01,SUB_FLUENCY,KG v1 practice content (V24),draft,v1
+FIXES,RES_S_SELFCORR_STRAT_01,ERR_SELF_CORRECTION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_S_SELFCORR_STRAT_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_S_SELFCORR_STRAT_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_S_SELFCORR_STRAT_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_G_VERB_FORM_01,SUB_VERB_TENSE,KG v1 practice content (V24),draft,v1
+FIXES,RES_G_VERB_FORM_01,ERR_VERB_FORM,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_G_VERB_FORM_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_G_VERB_FORM_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_G_VERB_FORM_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_G_WORD_ORDER_01,SUB_COMPLEX_SENTENCE,KG v1 practice content (V24),draft,v1
+FIXES,RES_G_WORD_ORDER_01,ERR_WORD_ORDER,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_G_WORD_ORDER_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_G_WORD_ORDER_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_G_WORD_ORDER_01,BAND_6,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_L_REGISTER_01,SUB_REGISTER,KG v1 practice content (V24),draft,v1
+FIXES,RES_L_REGISTER_01,ERR_INFORMAL_STYLE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_L_REGISTER_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_L_REGISTER_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_W2_SUPPORT_01,SUB_IDEA_DEV,KG v1 practice content (V24),draft,v1
+FIXES,RES_W2_SUPPORT_01,ERR_OVERGENERALISE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_W2_SUPPORT_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_W2_SUPPORT_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_W_PROOFREAD_STRAT_01,SUB_SPELLING_WORDFORM,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_W_PROOFREAD_STRAT_01,SUB_TASK_ADDRESS,KG v1 practice content (V24),draft,v1
+FIXES,RES_W_PROOFREAD_STRAT_01,ERR_SPELLING,KG v1 practice content (V24),draft,v1
+FIXES,RES_W_PROOFREAD_STRAT_01,ERR_UNDER_LENGTH,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_W_PROOFREAD_STRAT_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_W_PROOFREAD_STRAT_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_W_PROOFREAD_STRAT_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_W_PROOFREAD_STRAT_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_W2_QUESTION_STRAT_01,SUB_TASK_ADDRESS,KG v1 practice content (V24),draft,v1
+FIXES,RES_W2_QUESTION_STRAT_01,ERR_OFF_TOPIC,KG v1 practice content (V24),draft,v1
+FIXES,RES_W2_QUESTION_STRAT_01,ERR_PARTIAL_ANSWER,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_W2_QUESTION_STRAT_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_W2_QUESTION_STRAT_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_W2_QUESTION_STRAT_01,BAND_6,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_B4_SENTENCE_01,SUB_COMPLEX_SENTENCE,KG v1 practice content (V24),draft,v1
+FIXES,RES_B4_SENTENCE_01,ERR_SENT_STRUCTURE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_B4_SENTENCE_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_B4_SENTENCE_01,BAND_5,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_B4_PRESENT_PAST_01,SUB_VERB_TENSE,KG v1 practice content (V24),draft,v1
+FIXES,RES_B4_PRESENT_PAST_01,ERR_VERB_TENSE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_B4_PRESENT_PAST_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_B4_PRESENT_PAST_01,BAND_5,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_B4_NOUNS_01,SUB_AGREEMENT,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_B4_NOUNS_01,SUB_ARTICLE,KG v1 practice content (V24),draft,v1
+FIXES,RES_B4_NOUNS_01,ERR_NOUN_NUM,KG v1 practice content (V24),draft,v1
+FIXES,RES_B4_NOUNS_01,ERR_ARTICLE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_B4_NOUNS_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_B4_NOUNS_01,BAND_5,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_B4_LINKING_01,SUB_LINKING,KG v1 practice content (V24),draft,v1
+FIXES,RES_B4_LINKING_01,ERR_LINKER_MISUSE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_B4_LINKING_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_B4_LINKING_01,BAND_5,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_W_LR_01,SUB_LESS_COMMON_VOCAB,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_W_LR_01,SUB_COLLOCATION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W_LR_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W_LR_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W_LR_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_W_GRA_01,SUB_GRAMMAR_RANGE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W_GRA_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W_GRA_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W_GRA_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_W_CC_01,SUB_PROGRESSION,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_W_CC_01,SUB_REFERENCING,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W_CC_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W_CC_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W_CC_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_W_TR_01,SUB_IDEA_DEV,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W_TR_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W_TR_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W_TR_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_W1_01,SUB_DATA_COMPARISON,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_W1_01,SUB_OVERVIEW,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRETCH_W1_01,QT_W1_BAR,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRETCH_W1_01,QT_W1_LINE,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRETCH_W1_01,QT_W1_TABLE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W1_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W1_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_W1_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_S_FC_01,SUB_FLUENCY,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_S_FC_01,SUB_ANSWER_EXTEND,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRETCH_S_FC_01,QT_S_PART3,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_S_FC_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_S_FC_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_S_FC_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_S_LR_01,SUB_LESS_COMMON_VOCAB,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_S_LR_01,SUB_REGISTER,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRETCH_S_LR_01,QT_S_PART1,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRETCH_S_LR_01,QT_S_PART2,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_S_LR_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_S_LR_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_S_LR_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRETCH_S_GRA_01,SUB_GRAMMAR_RANGE,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRETCH_S_GRA_01,QT_S_PART2,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_S_GRA_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_S_GRA_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRETCH_S_GRA_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_W2_OPINION_01,SUB_POSITION,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_W2_OPINION_01,SUB_IDEA_DEV,KG v1 practice content (V24),draft,v1
+TARGETS,RES_MODEL_W2_OPINION_01,QT_W2_OPINION,KG v1 practice content (V24),draft,v1
+ABOUT,RES_MODEL_W2_OPINION_01,TOPIC_EDUCATION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W2_OPINION_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W2_OPINION_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W2_OPINION_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_W2_DISCUSSION_01,SUB_IDEA_DEV,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_W2_DISCUSSION_01,SUB_PROGRESSION,KG v1 practice content (V24),draft,v1
+TARGETS,RES_MODEL_W2_DISCUSSION_01,QT_W2_DISCUSSION,KG v1 practice content (V24),draft,v1
+ABOUT,RES_MODEL_W2_DISCUSSION_01,TOPIC_TECHNOLOGY,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W2_DISCUSSION_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W2_DISCUSSION_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W2_DISCUSSION_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_W2_PROBLEM_01,SUB_IDEA_DEV,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_W2_PROBLEM_01,SUB_LESS_COMMON_VOCAB,KG v1 practice content (V24),draft,v1
+TARGETS,RES_MODEL_W2_PROBLEM_01,QT_W2_PROBLEM_SOLUTION,KG v1 practice content (V24),draft,v1
+ABOUT,RES_MODEL_W2_PROBLEM_01,TOPIC_ENVIRONMENT,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W2_PROBLEM_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W2_PROBLEM_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W2_PROBLEM_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_W1_LINE_01,SUB_OVERVIEW,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_W1_LINE_01,SUB_DATA_COMPARISON,KG v1 practice content (V24),draft,v1
+TARGETS,RES_MODEL_W1_LINE_01,QT_W1_LINE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W1_LINE_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W1_LINE_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W1_LINE_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_W1_PROCESS_01,SUB_OVERVIEW,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_W1_PROCESS_01,SUB_KEY_FEATURES,KG v1 practice content (V24),draft,v1
+TARGETS,RES_MODEL_W1_PROCESS_01,QT_W1_PROCESS,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W1_PROCESS_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W1_PROCESS_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_W1_PROCESS_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_S_PART2_01,SUB_ANSWER_EXTEND,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_S_PART2_01,SUB_LESS_COMMON_VOCAB,KG v1 practice content (V24),draft,v1
+TARGETS,RES_MODEL_S_PART2_01,QT_S_PART2,KG v1 practice content (V24),draft,v1
+ABOUT,RES_MODEL_S_PART2_01,TOPIC_TRAVEL,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_S_PART2_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_S_PART2_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_S_PART2_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_S_PART3_01,SUB_ANSWER_EXTEND,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_MODEL_S_PART3_01,SUB_GRAMMAR_RANGE,KG v1 practice content (V24),draft,v1
+TARGETS,RES_MODEL_S_PART3_01,QT_S_PART3,KG v1 practice content (V24),draft,v1
+ABOUT,RES_MODEL_S_PART3_01,TOPIC_WORK,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_S_PART3_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_S_PART3_01,BAND_7,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_MODEL_S_PART3_01,BAND_8,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W1_PIE_01,SUB_KEY_FEATURES,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W1_PIE_01,SUB_DATA_COMPARISON,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRAT_W1_PIE_01,QT_W1_PIE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W1_PIE_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W1_PIE_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W1_PIE_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W1_PROCESS_01,SUB_KEY_FEATURES,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W1_PROCESS_01,SUB_OVERVIEW,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRAT_W1_PROCESS_01,QT_W1_PROCESS,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W1_PROCESS_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W1_PROCESS_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W1_PROCESS_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W1_MAP_01,SUB_KEY_FEATURES,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W1_MAP_01,SUB_OVERVIEW,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRAT_W1_MAP_01,QT_W1_MAP,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W1_MAP_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W1_MAP_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W1_MAP_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W1_MIXED_01,SUB_OVERVIEW,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W1_MIXED_01,SUB_DATA_COMPARISON,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRAT_W1_MIXED_01,QT_W1_MIXED,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W1_MIXED_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W1_MIXED_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W2_DISCUSSION_01,SUB_POSITION,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W2_DISCUSSION_01,SUB_PARAGRAPHING,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRAT_W2_DISCUSSION_01,QT_W2_DISCUSSION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W2_DISCUSSION_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W2_DISCUSSION_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W2_DISCUSSION_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W2_PROBLEM_01,SUB_TASK_ADDRESS,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W2_PROBLEM_01,SUB_IDEA_DEV,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRAT_W2_PROBLEM_01,QT_W2_PROBLEM_SOLUTION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W2_PROBLEM_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W2_PROBLEM_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W2_PROBLEM_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W2_ADV_DISADV_01,SUB_TASK_ADDRESS,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_W2_ADV_DISADV_01,SUB_POSITION,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRAT_W2_ADV_DISADV_01,QT_W2_ADV_DISADV,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W2_ADV_DISADV_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W2_ADV_DISADV_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_W2_ADV_DISADV_01,BAND_7,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_S_PART1_01,SUB_ANSWER_EXTEND,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRAT_S_PART1_01,QT_S_PART1,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_S_PART1_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_S_PART1_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_S_PART1_01,BAND_6,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_S_PART3_01,SUB_ANSWER_EXTEND,KG v1 practice content (V24),draft,v1
+PRACTICES,RES_STRAT_S_PART3_01,SUB_DISCOURSE_MARKER,KG v1 practice content (V24),draft,v1
+TARGETS,RES_STRAT_S_PART3_01,QT_S_PART3,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_S_PART3_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_S_PART3_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_STRAT_S_PART3_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_TOPIC_EDUCATION_LESSON_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_EDUCATION_LESSON_01,TOPIC_EDUCATION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_EDUCATION_LESSON_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_EDUCATION_LESSON_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_EDUCATION_LESSON_01,BAND_7,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_EDUCATION_DRILL_01,TOPIC_EDUCATION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_EDUCATION_DRILL_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_EDUCATION_DRILL_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_EDUCATION_DRILL_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_TOPIC_TECHNOLOGY_LESSON_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_TECHNOLOGY_LESSON_01,TOPIC_TECHNOLOGY,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_TECHNOLOGY_LESSON_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_TECHNOLOGY_LESSON_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_TECHNOLOGY_LESSON_01,BAND_7,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_TECHNOLOGY_DRILL_01,TOPIC_TECHNOLOGY,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_TECHNOLOGY_DRILL_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_TECHNOLOGY_DRILL_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_TECHNOLOGY_DRILL_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_TOPIC_ENVIRONMENT_LESSON_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_ENVIRONMENT_LESSON_01,TOPIC_ENVIRONMENT,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_ENVIRONMENT_LESSON_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_ENVIRONMENT_LESSON_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_ENVIRONMENT_LESSON_01,BAND_7,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_ENVIRONMENT_DRILL_01,TOPIC_ENVIRONMENT,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_ENVIRONMENT_DRILL_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_ENVIRONMENT_DRILL_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_ENVIRONMENT_DRILL_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_TOPIC_HEALTH_LESSON_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_HEALTH_LESSON_01,TOPIC_HEALTH,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HEALTH_LESSON_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HEALTH_LESSON_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HEALTH_LESSON_01,BAND_7,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_HEALTH_DRILL_01,TOPIC_HEALTH,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HEALTH_DRILL_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HEALTH_DRILL_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HEALTH_DRILL_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_TOPIC_WORK_LESSON_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_WORK_LESSON_01,TOPIC_WORK,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_WORK_LESSON_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_WORK_LESSON_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_WORK_LESSON_01,BAND_7,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_WORK_DRILL_01,TOPIC_WORK,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_WORK_DRILL_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_WORK_DRILL_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_WORK_DRILL_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_TOPIC_SOCIETY_LESSON_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_SOCIETY_LESSON_01,TOPIC_SOCIETY,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_SOCIETY_LESSON_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_SOCIETY_LESSON_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_SOCIETY_LESSON_01,BAND_7,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_SOCIETY_DRILL_01,TOPIC_SOCIETY,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_SOCIETY_DRILL_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_SOCIETY_DRILL_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_SOCIETY_DRILL_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_TOPIC_GLOBALISATION_LESSON_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_GLOBALISATION_LESSON_01,TOPIC_GLOBALISATION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_GLOBALISATION_LESSON_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_GLOBALISATION_LESSON_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_GLOBALISATION_LESSON_01,BAND_7,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_GLOBALISATION_DRILL_01,TOPIC_GLOBALISATION,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_GLOBALISATION_DRILL_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_GLOBALISATION_DRILL_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_GLOBALISATION_DRILL_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_TOPIC_CRIME_LESSON_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_CRIME_LESSON_01,TOPIC_CRIME,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_CRIME_LESSON_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_CRIME_LESSON_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_CRIME_LESSON_01,BAND_7,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_CRIME_DRILL_01,TOPIC_CRIME,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_CRIME_DRILL_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_CRIME_DRILL_01,BAND_6,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_CRIME_DRILL_01,BAND_7,KG v1 practice content (V24),draft,v1
+TEACHES,RES_TOPIC_HOMETOWN_LESSON_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_HOMETOWN_LESSON_01,TOPIC_HOMETOWN,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HOMETOWN_LESSON_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HOMETOWN_LESSON_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HOMETOWN_LESSON_01,BAND_6,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_HOMETOWN_DRILL_01,TOPIC_HOMETOWN,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HOMETOWN_DRILL_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HOMETOWN_DRILL_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HOMETOWN_DRILL_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_TOPIC_HOBBIES_LESSON_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_HOBBIES_LESSON_01,TOPIC_HOBBIES,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HOBBIES_LESSON_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HOBBIES_LESSON_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HOBBIES_LESSON_01,BAND_6,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_HOBBIES_DRILL_01,TOPIC_HOBBIES,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HOBBIES_DRILL_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HOBBIES_DRILL_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_HOBBIES_DRILL_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_TOPIC_TRAVEL_LESSON_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_TRAVEL_LESSON_01,TOPIC_TRAVEL,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_TRAVEL_LESSON_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_TRAVEL_LESSON_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_TRAVEL_LESSON_01,BAND_6,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_TRAVEL_DRILL_01,TOPIC_TRAVEL,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_TRAVEL_DRILL_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_TRAVEL_DRILL_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_TRAVEL_DRILL_01,BAND_6,KG v1 practice content (V24),draft,v1
+TEACHES,RES_TOPIC_PEOPLE_LESSON_01,SUB_WORD_CHOICE,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_PEOPLE_LESSON_01,TOPIC_PEOPLE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_PEOPLE_LESSON_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_PEOPLE_LESSON_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_PEOPLE_LESSON_01,BAND_6,KG v1 practice content (V24),draft,v1
+ABOUT,RES_TOPIC_PEOPLE_DRILL_01,TOPIC_PEOPLE,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_PEOPLE_DRILL_01,BAND_4,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_PEOPLE_DRILL_01,BAND_5,KG v1 practice content (V24),draft,v1
+SUITABLE_FOR,RES_TOPIC_PEOPLE_DRILL_01,BAND_6,KG v1 practice content (V24),draft,v1

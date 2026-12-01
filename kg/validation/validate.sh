@@ -32,16 +32,20 @@ csv_rels=$(($(wc -l < kg/data/relationships.csv) - 1))
 
 echo "ErrorType IDs against the AI contract (ai/schema, ai/rubric, ai/prompts)"
 grep -ohE 'ERR_[A-Z_]+' ai/schema/*.json ai/rubric/*.json ai/prompts/* | sort -u > /tmp/ai_err.$$
-awk -F, '$1 == "ErrorType" {print $2}' kg/data/nodes.csv | sort -u > /tmp/kg_err.$$
+cypher "'MATCH (e:ErrorType) RETURN e.id'" | tail -n +2 | tr -d '"' | sort -u > /tmp/kg_err.$$
+# KG v1 ErrorTypes with ai_detected = false are planned: the grader prompts do not emit them yet
+cypher "'MATCH (e:ErrorType) WHERE e.ai_detected RETURN e.id'" | tail -n +2 | tr -d '"' | sort -u > /tmp/kg_ai.$$
 only_ai=$(comm -23 /tmp/ai_err.$$ /tmp/kg_err.$$ | tr '\n' ' ')
-only_kg=$(comm -13 /tmp/ai_err.$$ /tmp/kg_err.$$ | tr '\n' ' ')
+only_kg=$(comm -13 /tmp/ai_err.$$ /tmp/kg_ai.$$ | tr '\n' ' ')
+planned=$(comm -23 /tmp/kg_err.$$ /tmp/kg_ai.$$ | tr '\n' ' ')
 [ -z "$only_ai" ] && pass "every ERR_* used by the AI exists in the KG" || fail "ERR_* in AI files but not in KG: $only_ai"
-[ -z "$only_kg" ] && pass "every ErrorType in the KG is known to the AI" || fail "ErrorType in KG but not in AI files: $only_kg"
-rm -f /tmp/ai_err.$$ /tmp/kg_err.$$
+[ -z "$only_kg" ] && pass "every ErrorType marked ai_detected is known to the AI" || fail "ErrorType marked ai_detected but not in AI files: $only_kg"
+[ -z "$planned" ] || printf '  INFO  not emitted by the AI grader yet (ai_detected = false): %s\n' "$planned"
+rm -f /tmp/ai_err.$$ /tmp/kg_err.$$ /tmp/kg_ai.$$
 
 echo "Resource sql_ref against the Flyway migrations"
 missing=""
-for id in $(awk -F, '$1 == "Resource" {print $11}' kg/data/nodes.csv | sed 's/^exercises://' | sort -u); do
+for id in $(cypher "'MATCH (r:Resource) RETURN r.sql_ref'" | tail -n +2 | tr -d '"' | sed 's/^exercises://' | sort -u); do
   grep -rqF "$id" "$MIGRATIONS" || missing="$missing $id"
 done
 [ -z "$missing" ] && pass "every sql_ref exists in db/migration" || fail "sql_ref not found in migrations:$missing"

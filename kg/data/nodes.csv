@@ -1,128 +1,281 @@
-label,id,name_vi,name_en,skill,applies_to,task,errant_code,value,resource_type,sql_ref,version
-Skill,SKILL_L,Nghe,Listening,,,,,,,,v0
-Skill,SKILL_R,Đọc,Reading,,,,,,,,v0
-Skill,SKILL_W,Viết,Writing,,,,,,,,v0
-Skill,SKILL_S,Nói,Speaking,,,,,,,,v0
-Criterion,CRIT_W_TA,Hoàn thành yêu cầu bài,Task Achievement,SKILL_W,Task 1,,,,,,v0
-Criterion,CRIT_W_TR,Đáp ứng đề bài,Task Response,SKILL_W,Task 2,,,,,,v0
-Criterion,CRIT_W_CC,Mạch lạc và liên kết,Coherence & Cohesion,SKILL_W,"Task 1, Task 2",,,,,,v0
-Criterion,CRIT_W_LR,Nguồn từ vựng,Lexical Resource,SKILL_W,"Task 1, Task 2",,,,,,v0
-Criterion,CRIT_W_GRA,Phạm vi và độ chính xác ngữ pháp,Grammatical Range & Accuracy,SKILL_W,"Task 1, Task 2",,,,,,v0
-Criterion,CRIT_S_FC,Độ trôi chảy và mạch lạc,Fluency & Coherence,SKILL_S,Part 1-3,,,,,,v0
-Criterion,CRIT_S_LR,Nguồn từ vựng,Lexical Resource,SKILL_S,Part 1-3,,,,,,v0
-Criterion,CRIT_S_GRA,Phạm vi và độ chính xác ngữ pháp,Grammatical Range & Accuracy,SKILL_S,Part 1-3,,,,,,v0
-Criterion,CRIT_S_P,Phát âm,Pronunciation,SKILL_S,Part 1-3,,,,,,v0
-SubSkill,SUB_OVERVIEW,Viết tổng quan (overview),Writing an overview,,,,,,,,v0
-SubSkill,SUB_KEY_FEATURES,Nêu đặc điểm chính,Stating key features,,,,,,,,v0
-SubSkill,SUB_DATA_COMPARISON,So sánh số liệu,Comparing data,,,,,,,,v0
-SubSkill,SUB_TASK_ADDRESS,Trả lời đủ các phần của đề,Addressing all parts of the task,,,,,,,,v0
-SubSkill,SUB_POSITION,Nêu quan điểm,Stating a position,,,,,,,,v0
-SubSkill,SUB_IDEA_DEV,"Phát triển ý, dẫn chứng",Developing ideas and support,,,,,,,,v0
-SubSkill,SUB_LINKING,Sử dụng từ nối,Using linking words,,,,,,,,v0
-SubSkill,SUB_PARAGRAPHING,Chia đoạn,Paragraphing,,,,,,,,v0
-SubSkill,SUB_REFERENCING,"Tham chiếu, thay thế",Referencing and substitution,,,,,,,,v0
-SubSkill,SUB_WORD_CHOICE,Chọn từ,Word choice,,,,,,,,v0
-SubSkill,SUB_COLLOCATION,Kết hợp từ (collocation),Collocation,,,,,,,,v0
-SubSkill,SUB_PARAPHRASE,Diễn đạt lại (paraphrase),Paraphrasing,,,,,,,,v0
-SubSkill,SUB_SPELLING_WORDFORM,Chính tả và cấu tạo từ,Spelling and word formation,,,,,,,,v0
-SubSkill,SUB_ARTICLE,Mạo từ,Articles,,,,,,,,v0
-SubSkill,SUB_VERB_TENSE,Thì động từ,Verb tense,,,,,,,,v0
-SubSkill,SUB_AGREEMENT,"Hòa hợp chủ - vị, số ít/số nhiều",Subject-verb agreement and noun number,,,,,,,,v0
-SubSkill,SUB_PREPOSITION,Giới từ,Prepositions,,,,,,,,v0
-SubSkill,SUB_COMPLEX_SENTENCE,Câu phức,Complex sentences,,,,,,,,v0
-SubSkill,SUB_PUNCTUATION,Dấu câu,Punctuation,,,,,,,,v0
-SubSkill,SUB_FLUENCY,Độ trôi chảy,Fluency,,,,,,,,v0
-SubSkill,SUB_DISCOURSE_MARKER,Từ nối khi nói,Spoken discourse markers,,,,,,,,v0
-SubSkill,SUB_ANSWER_EXTEND,Mở rộng câu trả lời,Extending answers,,,,,,,,v0
-SubSkill,SUB_SOUND,Phát âm âm,Individual sounds,,,,,,,,v0
-SubSkill,SUB_WORD_STRESS,Trọng âm từ,Word stress,,,,,,,,v0
-SubSkill,SUB_INTONATION,Ngữ điệu,Intonation,,,,,,,,v0
-ErrorType,ERR_NO_OVERVIEW,Thiếu câu tổng quan,Missing overview,,,,,,,,v0
-ErrorType,ERR_MISSING_KEY_FEATURE,Bỏ sót đặc điểm chính,Missing key feature,,,,,,,,v0
-ErrorType,ERR_DATA_INACCURATE,Số liệu sai hoặc so sánh sai,Inaccurate data or comparison,,,,,,,,v0
-ErrorType,ERR_OFF_TOPIC,Lạc đề,Off topic,,,,,,,,v0
-ErrorType,ERR_PARTIAL_ANSWER,Trả lời thiếu phần của đề,Partial answer,,,,,,,,v0
-ErrorType,ERR_UNDER_LENGTH,Không đủ số từ tối thiểu,Under minimum length,,,,,,,,v0
-ErrorType,ERR_UNCLEAR_POSITION,Quan điểm không rõ hoặc không nhất quán,Unclear or inconsistent position,,,,,,,,v0
-ErrorType,ERR_UNDERDEVELOPED,Ý chưa được phát triển,Underdeveloped idea,,,,,,,,v0
-ErrorType,ERR_LINKER_MISUSE,Dùng sai từ nối,Linker misuse,,,,,,,,v0
-ErrorType,ERR_LINKER_OVERUSE,Lạm dụng từ nối,Linker overuse,,,,,,,,v0
-ErrorType,ERR_NO_PARAGRAPH,Không chia đoạn hoặc chia đoạn không hợp lý,Missing or poor paragraphing,,,,,,,,v0
-ErrorType,ERR_UNCLEAR_REFERENCE,Tham chiếu không rõ,Unclear reference,,,,,,,,v0
-ErrorType,ERR_WORD_CHOICE,Chọn từ sai nghĩa hoặc sai ngữ cảnh,Wrong word choice,,,,,,,,v0
-ErrorType,ERR_COLLOCATION,Kết hợp từ không tự nhiên,Unnatural collocation,,,,,,,,v0
-ErrorType,ERR_REPETITION,Lặp từ,Word repetition,,,,,,,,v0
-ErrorType,ERR_SPELLING,Lỗi chính tả,Spelling error,,,,SPELL,,,,v0
-ErrorType,ERR_WORD_FORM,Sai dạng từ,Wrong word form,,,,MORPH,,,,v0
-ErrorType,ERR_ARTICLE,Lỗi mạo từ,Article error,,,,DET,,,,v0
-ErrorType,ERR_VERB_TENSE,Lỗi thì động từ,Verb tense error,,,,VERB:TENSE,,,,v0
-ErrorType,ERR_SVA,Lỗi hòa hợp chủ - vị,Subject-verb agreement error,,,,VERB:SVA,,,,v0
-ErrorType,ERR_NOUN_NUM,Lỗi số ít/số nhiều của danh từ,Noun number error,,,,NOUN:NUM,,,,v0
-ErrorType,ERR_PREP,Lỗi giới từ,Preposition error,,,,PREP,,,,v0
-ErrorType,ERR_SENT_STRUCTURE,Lỗi cấu trúc câu phức,Sentence structure error,,,,,,,,v0
-ErrorType,ERR_PUNCT,Lỗi dấu câu,Punctuation error,,,,PUNCT,,,,v0
-ErrorType,ERR_LONG_PAUSE,Ngập ngừng kéo dài,Long pause,,,,,,,,v0
-ErrorType,ERR_SELF_CORRECTION,"Tự sửa, lặp lại nhiều",Excessive self-correction,,,,,,,,v0
-ErrorType,ERR_SHORT_ANSWER,Câu trả lời quá ngắn,Answer too short,,,,,,,,v0
-ErrorType,ERR_MISPRONOUNCE,Phát âm sai âm,Mispronounced sound,,,,,,,,v0
-ErrorType,ERR_WORD_STRESS,Sai trọng âm từ,Wrong word stress,,,,,,,,v0
-ErrorType,ERR_MONOTONE,"Ngữ điệu đều, thiếu nhấn nhá",Monotone intonation,,,,,,,,v0
-QuestionType,QT_R_MCQ,Trắc nghiệm,Multiple choice,SKILL_R,,,,,,,v0
-QuestionType,QT_R_TFNG,Đúng / Sai / Không có thông tin,True / False / Not Given,SKILL_R,,,,,,,v0
-QuestionType,QT_R_YNNG,Có / Không / Không có thông tin,Yes / No / Not Given,SKILL_R,,,,,,,v0
-QuestionType,QT_R_MATCH_INFO,Nối thông tin,Matching information,SKILL_R,,,,,,,v0
-QuestionType,QT_R_MATCH_HEADINGS,Nối tiêu đề,Matching headings,SKILL_R,,,,,,,v0
-QuestionType,QT_R_MATCH_FEATURES,Nối đặc điểm,Matching features,SKILL_R,,,,,,,v0
-QuestionType,QT_R_MATCH_ENDINGS,Nối phần kết câu,Matching sentence endings,SKILL_R,,,,,,,v0
-QuestionType,QT_R_SENT_COMPLETION,Hoàn thành câu,Sentence completion,SKILL_R,,,,,,,v0
-QuestionType,QT_R_SUMMARY_COMPLETION,Hoàn thành tóm tắt / ghi chú / bảng / sơ đồ,Summary / note / table / flow-chart completion,SKILL_R,,,,,,,v0
-QuestionType,QT_R_DIAGRAM_LABEL,Hoàn thành nhãn sơ đồ,Diagram label completion,SKILL_R,,,,,,,v0
-QuestionType,QT_R_SHORT_ANSWER,Trả lời ngắn,Short-answer questions,SKILL_R,,,,,,,v0
-QuestionType,QT_L_MCQ,Trắc nghiệm,Multiple choice,SKILL_L,,,,,,,v0
-QuestionType,QT_L_MATCHING,Nối,Matching,SKILL_L,,,,,,,v0
-QuestionType,QT_L_MAP_LABEL,Điền nhãn bản đồ / sơ đồ,Plan / map / diagram labelling,SKILL_L,,,,,,,v0
-QuestionType,QT_L_FORM_COMPLETION,Hoàn thành biểu mẫu / ghi chú / bảng / sơ đồ / tóm tắt,Form / note / table / flow-chart / summary completion,SKILL_L,,,,,,,v0
-QuestionType,QT_L_SENT_COMPLETION,Hoàn thành câu,Sentence completion,SKILL_L,,,,,,,v0
-QuestionType,QT_L_SHORT_ANSWER,Trả lời ngắn,Short-answer questions,SKILL_L,,,,,,,v0
-QuestionType,QT_W1_LINE,Task 1 - Biểu đồ đường,Task 1 - Line graph,SKILL_W,,Task 1,,,,,v0
-QuestionType,QT_W1_BAR,Task 1 - Biểu đồ cột,Task 1 - Bar chart,SKILL_W,,Task 1,,,,,v0
-QuestionType,QT_W1_PIE,Task 1 - Biểu đồ tròn,Task 1 - Pie chart,SKILL_W,,Task 1,,,,,v0
-QuestionType,QT_W1_TABLE,Task 1 - Bảng số liệu,Task 1 - Table,SKILL_W,,Task 1,,,,,v0
-QuestionType,QT_W1_PROCESS,Task 1 - Quy trình,Task 1 - Process diagram,SKILL_W,,Task 1,,,,,v0
-QuestionType,QT_W1_MAP,Task 1 - Bản đồ,Task 1 - Map,SKILL_W,,Task 1,,,,,v0
-QuestionType,QT_W1_MIXED,Task 1 - Biểu đồ kết hợp,Task 1 - Mixed charts,SKILL_W,,Task 1,,,,,v0
-QuestionType,QT_W2_OPINION,Task 2 - Nêu quan điểm (đồng ý/không đồng ý),Task 2 - Opinion (agree/disagree),SKILL_W,,Task 2,,,,,v0
-QuestionType,QT_W2_DISCUSSION,Task 2 - Thảo luận (hai quan điểm),Task 2 - Discussion (both views),SKILL_W,,Task 2,,,,,v0
-QuestionType,QT_W2_PROBLEM_SOLUTION,Task 2 - Vấn đề / giải pháp,Task 2 - Problem / solution,SKILL_W,,Task 2,,,,,v0
-QuestionType,QT_W2_ADV_DISADV,Task 2 - Ưu điểm / nhược điểm,Task 2 - Advantages / disadvantages,SKILL_W,,Task 2,,,,,v0
-QuestionType,QT_W2_TWO_PART,Task 2 - Câu hỏi hai phần,Task 2 - Two-part question,SKILL_W,,Task 2,,,,,v0
-QuestionType,QT_S_PART1,Speaking Part 1 - Giới thiệu và phỏng vấn,Speaking Part 1 - Introduction & interview,SKILL_S,,Part 1,,,,,v0
-QuestionType,QT_S_PART2,Speaking Part 2 - Nói dài (cue card),Speaking Part 2 - Long turn (cue card),SKILL_S,,Part 2,,,,,v0
-QuestionType,QT_S_PART3,Speaking Part 3 - Thảo luận,Speaking Part 3 - Discussion,SKILL_S,,Part 3,,,,,v0
-BandLevel,BAND_4,Band 4,Band 4,,,,,4,,,v0
-BandLevel,BAND_5,Band 5,Band 5,,,,,5,,,v0
-BandLevel,BAND_6,Band 6,Band 6,,,,,6,,,v0
-BandLevel,BAND_7,Band 7,Band 7,,,,,7,,,v0
-BandLevel,BAND_8,Band 8,Band 8,,,,,8,,,v0
-Resource,RES_W_ARTICLE_01,Bài tập mạo từ cơ bản,Basic articles exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000001,v0
-Resource,RES_G_VERB_TENSE_01,Bài tập thì động từ,Verb tense exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000002,v0
-Resource,RES_G_AGREEMENT_01,Bài tập hòa hợp chủ - vị và số ít/số nhiều,Subject-verb agreement and noun number exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000003,v0
-Resource,RES_G_PREP_01,Bài tập giới từ,Prepositions exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000004,v0
-Resource,RES_G_COMPLEX_01,Bài tập câu phức,Complex sentences exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000005,v0
-Resource,RES_G_PUNCT_01,Bài tập dấu câu,Punctuation exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000006,v0
-Resource,RES_L_WORD_CHOICE_01,Bài tập chọn từ,Word choice exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000007,v0
-Resource,RES_L_COLLOCATION_01,Bài tập kết hợp từ (collocation),Collocation exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000008,v0
-Resource,RES_L_PARAPHRASE_01,Bài tập diễn đạt lại (paraphrase),Paraphrasing exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000009,v0
-Resource,RES_L_SPELLING_01,Bài tập chính tả và dạng từ,Spelling and word form exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000010,v0
-Resource,RES_W_LINKING_01,Bài tập sử dụng từ nối trong bài luận,Using linkers in an essay exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000011,v0
-Resource,RES_W1_OVERVIEW_01,Luyện viết câu overview cho biểu đồ đường,Writing an overview for a line graph,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000012,v0
-Resource,RES_W1_KEY_FEATURES_01,Luyện nêu đặc điểm chính của biểu đồ,Identifying key features exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000013,v0
-Resource,RES_W1_DATA_01,Luyện so sánh số liệu chính xác,Accurate data comparison exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000014,v0
-Resource,RES_W2_POSITION_01,Luyện nêu quan điểm dạng Opinion,Stating a position in an Opinion essay,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000015,v0
-Resource,RES_W2_TASK_ADDRESS_01,Luyện trả lời đủ các phần của đề,Addressing all parts of the task exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000016,v0
-Resource,RES_W2_IDEA_DEV_01,Luyện phát triển ý và dẫn chứng,Developing ideas and support exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000017,v0
-Resource,RES_W_PARAGRAPH_01,Bài tập chia đoạn,Paragraphing exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000018,v0
-Resource,RES_W_REFERENCE_01,Bài tập tham chiếu và thay thế,Referencing and substitution exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000019,v0
-Resource,RES_S_PART2_01,Luyện kéo dài câu trả lời Part 2,Extending answers in Part 2,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000020,v0
-Resource,RES_S_DISCOURSE_01,Luyện từ nối khi nói,Spoken discourse markers exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000021,v0
-Resource,RES_R_TFNG_01,Luyện dạng True/False/Not Given,True/False/Not Given practice,,,,,,exercise,exercises:d9f52c7a-9133-51eb-ad99-e9fef11162b4,v0
+label,id,name_vi,name_en,skill,applies_to,task,errant_code,value,resource_type,sql_ref,version,kind,band_min,band_max,remediable,category,ai_detected,criterion,band,summary_en,summary_vi,source
+Skill,SKILL_L,Nghe,Listening,,,,,,,,v0,,,,,,,,,,,
+Skill,SKILL_R,Đọc,Reading,,,,,,,,v0,,,,,,,,,,,
+Skill,SKILL_W,Viết,Writing,,,,,,,,v0,,,,,,,,,,,
+Skill,SKILL_S,Nói,Speaking,,,,,,,,v0,,,,,,,,,,,
+Criterion,CRIT_W_TA,Hoàn thành yêu cầu bài,Task Achievement,SKILL_W,Task 1,,,,,,v0,,,,,,,,,,,
+Criterion,CRIT_W_TR,Đáp ứng đề bài,Task Response,SKILL_W,Task 2,,,,,,v0,,,,,,,,,,,
+Criterion,CRIT_W_CC,Mạch lạc và liên kết,Coherence & Cohesion,SKILL_W,"Task 1, Task 2",,,,,,v0,,,,,,,,,,,
+Criterion,CRIT_W_LR,Nguồn từ vựng,Lexical Resource,SKILL_W,"Task 1, Task 2",,,,,,v0,,,,,,,,,,,
+Criterion,CRIT_W_GRA,Phạm vi và độ chính xác ngữ pháp,Grammatical Range & Accuracy,SKILL_W,"Task 1, Task 2",,,,,,v0,,,,,,,,,,,
+Criterion,CRIT_S_FC,Độ trôi chảy và mạch lạc,Fluency & Coherence,SKILL_S,Part 1-3,,,,,,v0,,,,,,,,,,,
+Criterion,CRIT_S_LR,Nguồn từ vựng,Lexical Resource,SKILL_S,Part 1-3,,,,,,v0,,,,,,,,,,,
+Criterion,CRIT_S_GRA,Phạm vi và độ chính xác ngữ pháp,Grammatical Range & Accuracy,SKILL_S,Part 1-3,,,,,,v0,,,,,,,,,,,
+Criterion,CRIT_S_P,Phát âm,Pronunciation,SKILL_S,Part 1-3,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_OVERVIEW,Viết tổng quan (overview),Writing an overview,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_KEY_FEATURES,Nêu đặc điểm chính,Stating key features,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_DATA_COMPARISON,So sánh số liệu,Comparing data,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_TASK_ADDRESS,Trả lời đủ các phần của đề,Addressing all parts of the task,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_POSITION,Nêu quan điểm,Stating a position,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_IDEA_DEV,"Phát triển ý, dẫn chứng",Developing ideas and support,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_LINKING,Sử dụng từ nối,Using linking words,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_PARAGRAPHING,Chia đoạn,Paragraphing,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_REFERENCING,"Tham chiếu, thay thế",Referencing and substitution,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_WORD_CHOICE,Chọn từ,Word choice,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_COLLOCATION,Kết hợp từ (collocation),Collocation,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_PARAPHRASE,Diễn đạt lại (paraphrase),Paraphrasing,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_SPELLING_WORDFORM,Chính tả và cấu tạo từ,Spelling and word formation,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_ARTICLE,Mạo từ,Articles,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_VERB_TENSE,Thì động từ,Verb tense,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_AGREEMENT,"Hòa hợp chủ - vị, số ít/số nhiều",Subject-verb agreement and noun number,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_PREPOSITION,Giới từ,Prepositions,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_COMPLEX_SENTENCE,Câu phức,Complex sentences,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_PUNCTUATION,Dấu câu,Punctuation,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_FLUENCY,Độ trôi chảy,Fluency,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_DISCOURSE_MARKER,Từ nối khi nói,Spoken discourse markers,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_ANSWER_EXTEND,Mở rộng câu trả lời,Extending answers,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_SOUND,Phát âm âm,Individual sounds,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_WORD_STRESS,Trọng âm từ,Word stress,,,,,,,,v0,,,,,,,,,,,
+SubSkill,SUB_INTONATION,Ngữ điệu,Intonation,,,,,,,,v0,,,,,,,,,,,
+ErrorType,ERR_NO_OVERVIEW,Thiếu câu tổng quan,Missing overview,,,,,,,,v0,,,,true,task,true,,,,,
+ErrorType,ERR_MISSING_KEY_FEATURE,Bỏ sót đặc điểm chính,Missing key feature,,,,,,,,v0,,,,true,task,true,,,,,
+ErrorType,ERR_DATA_INACCURATE,Số liệu sai hoặc so sánh sai,Inaccurate data or comparison,,,,,,,,v0,,,,true,task,true,,,,,
+ErrorType,ERR_OFF_TOPIC,Lạc đề,Off topic,,,,,,,,v0,,,,false,task,true,,,,,
+ErrorType,ERR_PARTIAL_ANSWER,Trả lời thiếu phần của đề,Partial answer,,,,,,,,v0,,,,true,task,true,,,,,
+ErrorType,ERR_UNDER_LENGTH,Không đủ số từ tối thiểu,Under minimum length,,,,,,,,v0,,,,false,task,true,,,,,
+ErrorType,ERR_UNCLEAR_POSITION,Quan điểm không rõ hoặc không nhất quán,Unclear or inconsistent position,,,,,,,,v0,,,,true,task,true,,,,,
+ErrorType,ERR_UNDERDEVELOPED,Ý chưa được phát triển,Underdeveloped idea,,,,,,,,v0,,,,true,task,true,,,,,
+ErrorType,ERR_LINKER_MISUSE,Dùng sai từ nối,Linker misuse,,,,,,,,v0,,,,true,coherence,true,,,,,
+ErrorType,ERR_LINKER_OVERUSE,Lạm dụng từ nối,Linker overuse,,,,,,,,v0,,,,true,coherence,true,,,,,
+ErrorType,ERR_NO_PARAGRAPH,Không chia đoạn hoặc chia đoạn không hợp lý,Missing or poor paragraphing,,,,,,,,v0,,,,true,coherence,true,,,,,
+ErrorType,ERR_UNCLEAR_REFERENCE,Tham chiếu không rõ,Unclear reference,,,,,,,,v0,,,,true,coherence,true,,,,,
+ErrorType,ERR_WORD_CHOICE,Chọn từ sai nghĩa hoặc sai ngữ cảnh,Wrong word choice,,,,,,,,v0,,,,true,lexis,true,,,,,
+ErrorType,ERR_COLLOCATION,Kết hợp từ không tự nhiên,Unnatural collocation,,,,,,,,v0,,,,true,lexis,true,,,,,
+ErrorType,ERR_REPETITION,Lặp từ,Word repetition,,,,,,,,v0,,,,true,lexis,true,,,,,
+ErrorType,ERR_SPELLING,Lỗi chính tả,Spelling error,,,,SPELL,,,,v0,,,,false,lexis,true,,,,,
+ErrorType,ERR_WORD_FORM,Sai dạng từ,Wrong word form,,,,MORPH,,,,v0,,,,true,lexis,true,,,,,
+ErrorType,ERR_ARTICLE,Lỗi mạo từ,Article error,,,,DET,,,,v0,,,,true,grammar,true,,,,,
+ErrorType,ERR_VERB_TENSE,Lỗi thì động từ,Verb tense error,,,,VERB:TENSE,,,,v0,,,,true,grammar,true,,,,,
+ErrorType,ERR_SVA,Lỗi hòa hợp chủ - vị,Subject-verb agreement error,,,,VERB:SVA,,,,v0,,,,true,grammar,true,,,,,
+ErrorType,ERR_NOUN_NUM,Lỗi số ít/số nhiều của danh từ,Noun number error,,,,NOUN:NUM,,,,v0,,,,true,grammar,true,,,,,
+ErrorType,ERR_PREP,Lỗi giới từ,Preposition error,,,,PREP,,,,v0,,,,true,grammar,true,,,,,
+ErrorType,ERR_SENT_STRUCTURE,Lỗi cấu trúc câu phức,Sentence structure error,,,,,,,,v0,,,,true,grammar,true,,,,,
+ErrorType,ERR_PUNCT,Lỗi dấu câu,Punctuation error,,,,PUNCT,,,,v0,,,,true,grammar,true,,,,,
+ErrorType,ERR_LONG_PAUSE,Ngập ngừng kéo dài,Long pause,,,,,,,,v0,,,,false,fluency,true,,,,,
+ErrorType,ERR_SELF_CORRECTION,"Tự sửa, lặp lại nhiều",Excessive self-correction,,,,,,,,v0,,,,false,fluency,true,,,,,
+ErrorType,ERR_SHORT_ANSWER,Câu trả lời quá ngắn,Answer too short,,,,,,,,v0,,,,true,fluency,true,,,,,
+ErrorType,ERR_MISPRONOUNCE,Phát âm sai âm,Mispronounced sound,,,,,,,,v0,,,,true,pronunciation,true,,,,,
+ErrorType,ERR_WORD_STRESS,Sai trọng âm từ,Wrong word stress,,,,,,,,v0,,,,true,pronunciation,true,,,,,
+ErrorType,ERR_MONOTONE,"Ngữ điệu đều, thiếu nhấn nhá",Monotone intonation,,,,,,,,v0,,,,true,pronunciation,true,,,,,
+QuestionType,QT_R_MCQ,Trắc nghiệm,Multiple choice,SKILL_R,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_R_TFNG,Đúng / Sai / Không có thông tin,True / False / Not Given,SKILL_R,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_R_YNNG,Có / Không / Không có thông tin,Yes / No / Not Given,SKILL_R,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_R_MATCH_INFO,Nối thông tin,Matching information,SKILL_R,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_R_MATCH_HEADINGS,Nối tiêu đề,Matching headings,SKILL_R,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_R_MATCH_FEATURES,Nối đặc điểm,Matching features,SKILL_R,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_R_MATCH_ENDINGS,Nối phần kết câu,Matching sentence endings,SKILL_R,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_R_SENT_COMPLETION,Hoàn thành câu,Sentence completion,SKILL_R,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_R_SUMMARY_COMPLETION,Hoàn thành tóm tắt / ghi chú / bảng / sơ đồ,Summary / note / table / flow-chart completion,SKILL_R,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_R_DIAGRAM_LABEL,Hoàn thành nhãn sơ đồ,Diagram label completion,SKILL_R,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_R_SHORT_ANSWER,Trả lời ngắn,Short-answer questions,SKILL_R,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_L_MCQ,Trắc nghiệm,Multiple choice,SKILL_L,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_L_MATCHING,Nối,Matching,SKILL_L,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_L_MAP_LABEL,Điền nhãn bản đồ / sơ đồ,Plan / map / diagram labelling,SKILL_L,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_L_FORM_COMPLETION,Hoàn thành biểu mẫu / ghi chú / bảng / sơ đồ / tóm tắt,Form / note / table / flow-chart / summary completion,SKILL_L,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_L_SENT_COMPLETION,Hoàn thành câu,Sentence completion,SKILL_L,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_L_SHORT_ANSWER,Trả lời ngắn,Short-answer questions,SKILL_L,,,,,,,v0,,,,,,,,,,,
+QuestionType,QT_W1_LINE,Task 1 - Biểu đồ đường,Task 1 - Line graph,SKILL_W,,Task 1,,,,,v0,,,,,,,,,,,
+QuestionType,QT_W1_BAR,Task 1 - Biểu đồ cột,Task 1 - Bar chart,SKILL_W,,Task 1,,,,,v0,,,,,,,,,,,
+QuestionType,QT_W1_PIE,Task 1 - Biểu đồ tròn,Task 1 - Pie chart,SKILL_W,,Task 1,,,,,v0,,,,,,,,,,,
+QuestionType,QT_W1_TABLE,Task 1 - Bảng số liệu,Task 1 - Table,SKILL_W,,Task 1,,,,,v0,,,,,,,,,,,
+QuestionType,QT_W1_PROCESS,Task 1 - Quy trình,Task 1 - Process diagram,SKILL_W,,Task 1,,,,,v0,,,,,,,,,,,
+QuestionType,QT_W1_MAP,Task 1 - Bản đồ,Task 1 - Map,SKILL_W,,Task 1,,,,,v0,,,,,,,,,,,
+QuestionType,QT_W1_MIXED,Task 1 - Biểu đồ kết hợp,Task 1 - Mixed charts,SKILL_W,,Task 1,,,,,v0,,,,,,,,,,,
+QuestionType,QT_W2_OPINION,Task 2 - Nêu quan điểm (đồng ý/không đồng ý),Task 2 - Opinion (agree/disagree),SKILL_W,,Task 2,,,,,v0,,,,,,,,,,,
+QuestionType,QT_W2_DISCUSSION,Task 2 - Thảo luận (hai quan điểm),Task 2 - Discussion (both views),SKILL_W,,Task 2,,,,,v0,,,,,,,,,,,
+QuestionType,QT_W2_PROBLEM_SOLUTION,Task 2 - Vấn đề / giải pháp,Task 2 - Problem / solution,SKILL_W,,Task 2,,,,,v0,,,,,,,,,,,
+QuestionType,QT_W2_ADV_DISADV,Task 2 - Ưu điểm / nhược điểm,Task 2 - Advantages / disadvantages,SKILL_W,,Task 2,,,,,v0,,,,,,,,,,,
+QuestionType,QT_W2_TWO_PART,Task 2 - Câu hỏi hai phần,Task 2 - Two-part question,SKILL_W,,Task 2,,,,,v0,,,,,,,,,,,
+QuestionType,QT_S_PART1,Speaking Part 1 - Giới thiệu và phỏng vấn,Speaking Part 1 - Introduction & interview,SKILL_S,,Part 1,,,,,v0,,,,,,,,,,,
+QuestionType,QT_S_PART2,Speaking Part 2 - Nói dài (cue card),Speaking Part 2 - Long turn (cue card),SKILL_S,,Part 2,,,,,v0,,,,,,,,,,,
+QuestionType,QT_S_PART3,Speaking Part 3 - Thảo luận,Speaking Part 3 - Discussion,SKILL_S,,Part 3,,,,,v0,,,,,,,,,,,
+BandLevel,BAND_4,Band 4,Band 4,,,,,4,,,v0,,,,,,,,,,,
+BandLevel,BAND_5,Band 5,Band 5,,,,,5,,,v0,,,,,,,,,,,
+BandLevel,BAND_6,Band 6,Band 6,,,,,6,,,v0,,,,,,,,,,,
+BandLevel,BAND_7,Band 7,Band 7,,,,,7,,,v0,,,,,,,,,,,
+BandLevel,BAND_8,Band 8,Band 8,,,,,8,,,v0,,,,,,,,,,,
+Resource,RES_W_ARTICLE_01,Bài tập mạo từ cơ bản,Basic articles exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000001,v0,drill,5,5,,,,,,,,
+Resource,RES_G_VERB_TENSE_01,Bài tập thì động từ,Verb tense exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000002,v0,drill,5,5,,,,,,,,
+Resource,RES_G_AGREEMENT_01,Bài tập hòa hợp chủ - vị và số ít/số nhiều,Subject-verb agreement and noun number exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000003,v0,drill,5,5,,,,,,,,
+Resource,RES_G_PREP_01,Bài tập giới từ,Prepositions exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000004,v0,drill,5,5,,,,,,,,
+Resource,RES_G_COMPLEX_01,Bài tập câu phức,Complex sentences exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000005,v0,drill,6,6,,,,,,,,
+Resource,RES_G_PUNCT_01,Bài tập dấu câu,Punctuation exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000006,v0,drill,5,5,,,,,,,,
+Resource,RES_L_WORD_CHOICE_01,Bài tập chọn từ,Word choice exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000007,v0,drill,5,5,,,,,,,,
+Resource,RES_L_COLLOCATION_01,Bài tập kết hợp từ (collocation),Collocation exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000008,v0,drill,6,6,,,,,,,,
+Resource,RES_L_PARAPHRASE_01,Bài tập diễn đạt lại (paraphrase),Paraphrasing exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000009,v0,drill,6,6,,,,,,,,
+Resource,RES_L_SPELLING_01,Bài tập chính tả và dạng từ,Spelling and word form exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000010,v0,drill,5,5,,,,,,,,
+Resource,RES_W_LINKING_01,Bài tập sử dụng từ nối trong bài luận,Using linkers in an essay exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000011,v0,drill,5,6,,,,,,,,
+Resource,RES_W1_OVERVIEW_01,Luyện viết câu overview cho biểu đồ đường,Writing an overview for a line graph,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000012,v0,drill,6,6,,,,,,,,
+Resource,RES_W1_KEY_FEATURES_01,Luyện nêu đặc điểm chính của biểu đồ,Identifying key features exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000013,v0,drill,6,6,,,,,,,,
+Resource,RES_W1_DATA_01,Luyện so sánh số liệu chính xác,Accurate data comparison exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000014,v0,drill,6,6,,,,,,,,
+Resource,RES_W2_POSITION_01,Luyện nêu quan điểm dạng Opinion,Stating a position in an Opinion essay,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000015,v0,drill,5,6,,,,,,,,
+Resource,RES_W2_TASK_ADDRESS_01,Luyện trả lời đủ các phần của đề,Addressing all parts of the task exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000016,v0,drill,5,5,,,,,,,,
+Resource,RES_W2_IDEA_DEV_01,Luyện phát triển ý và dẫn chứng,Developing ideas and support exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000017,v0,drill,6,6,,,,,,,,
+Resource,RES_W_PARAGRAPH_01,Bài tập chia đoạn,Paragraphing exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000018,v0,drill,5,5,,,,,,,,
+Resource,RES_W_REFERENCE_01,Bài tập tham chiếu và thay thế,Referencing and substitution exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000019,v0,drill,6,6,,,,,,,,
+Resource,RES_S_PART2_01,Luyện kéo dài câu trả lời Part 2,Extending answers in Part 2,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000020,v0,drill,5,5,,,,,,,,
+Resource,RES_S_DISCOURSE_01,Luyện từ nối khi nói,Spoken discourse markers exercise,,,,,,exercise,exercises:60000000-0000-0000-0000-000000000021,v0,drill,6,6,,,,,,,,
+Resource,RES_R_TFNG_01,Luyện dạng True/False/Not Given,True/False/Not Given practice,,,,,,exercise,exercises:d9f52c7a-9133-51eb-ad99-e9fef11162b4,v0,drill,6,6,,,,,,,,
+SubSkill,SUB_LESS_COMMON_VOCAB,Dùng từ ít phổ biến,Less common vocabulary,,,,,,,,v1,,,,,,,,,,,
+SubSkill,SUB_REGISTER,Văn phong phù hợp,Appropriate register and style,,,,,,,,v1,,,,,,,,,,,
+SubSkill,SUB_GRAMMAR_RANGE,Đa dạng cấu trúc ngữ pháp,Range of grammatical structures,,,,,,,,v1,,,,,,,,,,,
+SubSkill,SUB_PROGRESSION,Phát triển ý mạch lạc qua cả bài,Clear progression of ideas,,,,,,,,v1,,,,,,,,,,,
+SubSkill,SUB_CONNECTED_SPEECH,Nối âm và nuốt âm,Connected speech,,,,,,,,v1,,,,,,,,,,,
+ErrorType,ERR_FINAL_SOUND,Bỏ hoặc đọc sai âm cuối,Dropped or wrong final sound,,,,,,,,v1,,,,true,pronunciation,false,,,,,
+ErrorType,ERR_VERB_FORM,Sai dạng động từ,Wrong verb form,,,,VERB:FORM,,,,v1,,,,true,grammar,false,,,,,
+ErrorType,ERR_WORD_ORDER,Sai trật tự từ,Wrong word order,,,,WO,,,,v1,,,,true,grammar,false,,,,,
+ErrorType,ERR_INFORMAL_STYLE,Văn phong quá thân mật,Too informal for the task,,,,,,,,v1,,,,true,lexis,false,,,,,
+ErrorType,ERR_OVERGENERALISE,Khái quát quá mức thiếu dẫn chứng,Over-generalisation without support,,,,,,,,v1,,,,true,task,false,,,,,
+Topic,TOPIC_EDUCATION,Giáo dục,Education,,,,,,,,v1,,,,,social,,,,,,
+Topic,TOPIC_TECHNOLOGY,Công nghệ,Technology,,,,,,,,v1,,,,,social,,,,,,
+Topic,TOPIC_ENVIRONMENT,Môi trường,Environment,,,,,,,,v1,,,,,social,,,,,,
+Topic,TOPIC_HEALTH,Sức khỏe,Health,,,,,,,,v1,,,,,social,,,,,,
+Topic,TOPIC_WORK,Công việc,Work,,,,,,,,v1,,,,,social,,,,,,
+Topic,TOPIC_SOCIETY,Chính phủ và xã hội,Government and society,,,,,,,,v1,,,,,social,,,,,,
+Topic,TOPIC_GLOBALISATION,Toàn cầu hóa,Globalisation,,,,,,,,v1,,,,,social,,,,,,
+Topic,TOPIC_CRIME,Tội phạm,Crime,,,,,,,,v1,,,,,social,,,,,,
+Topic,TOPIC_HOMETOWN,Quê hương và nơi ở,Hometown and home,,,,,,,,v1,,,,,personal,,,,,,
+Topic,TOPIC_HOBBIES,Sở thích và thời gian rảnh,Hobbies and free time,,,,,,,,v1,,,,,personal,,,,,,
+Topic,TOPIC_TRAVEL,Du lịch và địa điểm,Travel and places,,,,,,,,v1,,,,,personal,,,,,,
+Topic,TOPIC_PEOPLE,Con người và các mối quan hệ,People and relationships,,,,,,,,v1,,,,,personal,,,,,,
+BandDescriptor,BD_W_TA_5,Task Achievement band 5,Task Achievement band 5,,,,,,,,v1,,,,,,,CRIT_W_TA,5,Generally addresses the task; recounts details mechanically with no clear overview; key features not adequately covered.,"Đáp ứng đề ở mức chung; liệt kê chi tiết máy móc, không có tổng quan rõ; chưa nêu đủ đặc điểm chính.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_TA_6,Task Achievement band 6,Task Achievement band 6,,,,,,,,v1,,,,,,,CRIT_W_TA,6,"Addresses the requirements; presents an overview with appropriately selected information; key features adequately highlighted, though some details may be irrelevant or inaccurate.",Đáp ứng yêu cầu; có tổng quan và chọn thông tin hợp lý; nêu được đặc điểm chính nhưng có thể có chi tiết thừa hoặc chưa chính xác.,IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_TA_7,Task Achievement band 7,Task Achievement band 7,,,,,,,,v1,,,,,,,CRIT_W_TA,7,"Covers the requirements; clear overview of the main trends, differences or stages; key features clearly presented and highlighted but could be more fully extended.","Đáp ứng đủ yêu cầu; tổng quan rõ về xu hướng, khác biệt hoặc các bước chính; đặc điểm chính được nêu rõ nhưng có thể mở rộng thêm.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_TA_8,Task Achievement band 8,Task Achievement band 8,,,,,,,,v1,,,,,,,CRIT_W_TA,8,"Covers all requirements sufficiently; presents, highlights and illustrates key features clearly and appropriately with accurate comparisons.","Đáp ứng đầy đủ mọi yêu cầu; trình bày, làm nổi bật và minh họa đặc điểm chính rõ ràng, so sánh số liệu chính xác.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_TR_5,Task Response band 5,Task Response band 5,,,,,,,,v1,,,,,,,CRIT_W_TR,5,Addresses the task only partially; a position is expressed but its development is not always clear; main ideas are limited and not sufficiently developed.,Chỉ trả lời một phần đề; có quan điểm nhưng phát triển chưa rõ; ý chính ít và chưa được phát triển đủ.,IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_TR_6,Task Response band 6,Task Response band 6,,,,,,,,v1,,,,,,,CRIT_W_TR,6,"Addresses all parts of the task, some more fully than others; relevant position, though conclusions may be unclear or repetitive; some main ideas insufficiently developed.",Trả lời đủ các phần của đề nhưng chưa đều; quan điểm phù hợp nhưng kết luận có thể chưa rõ; một số ý chưa được phát triển đủ.,IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_TR_7,Task Response band 7,Task Response band 7,,,,,,,,v1,,,,,,,CRIT_W_TR,7,"Addresses all parts of the task; a clear position throughout; main ideas extended and supported, though there may be a tendency to over-generalise.","Trả lời đủ các phần; quan điểm rõ xuyên suốt; ý chính được mở rộng và có dẫn chứng, đôi khi còn khái quát quá mức.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_TR_8,Task Response band 8,Task Response band 8,,,,,,,,v1,,,,,,,CRIT_W_TR,8,"Sufficiently addresses all parts of the task; a well-developed response with relevant, extended and supported ideas.","Trả lời đầy đủ mọi phần; bài phát triển tốt với ý liên quan, được mở rộng và có dẫn chứng.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_CC_5,Coherence & Cohesion band 5,Coherence & Cohesion band 5,,,,,,,,v1,,,,,,,CRIT_W_CC,5,"Some organisation, but a lack of overall progression; cohesive devices inadequate, inaccurate or overused; paragraphing may be missing or inadequate.","Có sắp xếp nhưng thiếu mạch phát triển chung; từ nối thiếu, sai hoặc lạm dụng; có thể không chia đoạn hoặc chia đoạn chưa hợp lý.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_CC_6,Coherence & Cohesion band 6,Coherence & Cohesion band 6,,,,,,,,v1,,,,,,,CRIT_W_CC,6,Information arranged coherently with clear overall progression; cohesive devices used effectively but cohesion may be faulty or mechanical; referencing not always clear.,"Sắp xếp mạch lạc, có mạch phát triển chung; dùng từ nối hiệu quả nhưng đôi khi máy móc; tham chiếu chưa luôn rõ.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_CC_7,Coherence & Cohesion band 7,Coherence & Cohesion band 7,,,,,,,,v1,,,,,,,CRIT_W_CC,7,"Logically organises information with clear progression throughout; a range of cohesive devices used appropriately, with some under- or over-use; a clear central topic in each paragraph.","Tổ chức ý logic, phát triển rõ xuyên suốt; dùng đa dạng phương tiện liên kết phù hợp; mỗi đoạn có một ý trung tâm rõ.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_CC_8,Coherence & Cohesion band 8,Coherence & Cohesion band 8,,,,,,,,v1,,,,,,,CRIT_W_CC,8,Sequences information and ideas logically; manages all aspects of cohesion well; uses paragraphing sufficiently and appropriately.,Sắp xếp thông tin và ý logic; kiểm soát tốt mọi mặt của liên kết; chia đoạn đầy đủ và hợp lý.,IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_LR_5,Lexical Resource band 5,Lexical Resource band 5,,,,,,,,v1,,,,,,,CRIT_W_LR,5,"A limited range of vocabulary, minimally adequate for the task; noticeable errors in spelling and word formation that may cause difficulty for the reader.","Vốn từ hạn chế, vừa đủ cho đề; lỗi chính tả và cấu tạo từ dễ thấy, có thể gây khó hiểu.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_LR_6,Lexical Resource band 6,Lexical Resource band 6,,,,,,,,v1,,,,,,,CRIT_W_LR,6,An adequate range of vocabulary; attempts less common words with some inaccuracy; some spelling or word-formation errors that do not impede communication.,Vốn từ đủ dùng; có thử dùng từ ít phổ biến nhưng còn sai; có lỗi chính tả hoặc cấu tạo từ nhưng không cản trở giao tiếp.,IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_LR_7,Lexical Resource band 7,Lexical Resource band 7,,,,,,,,v1,,,,,,,CRIT_W_LR,7,"A sufficient range for flexibility and precision; uses less common items with some awareness of style and collocation; occasional errors in word choice, spelling or word formation.","Vốn từ đủ để diễn đạt linh hoạt và chính xác; dùng từ ít phổ biến, có ý thức về văn phong và collocation; thỉnh thoảng sai chọn từ.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_LR_8,Lexical Resource band 8,Lexical Resource band 8,,,,,,,,v1,,,,,,,CRIT_W_LR,8,A wide range of vocabulary used fluently and flexibly to convey precise meanings; skilful use of uncommon items with only occasional inaccuracies; rare spelling errors.,"Vốn từ rộng, dùng trôi chảy và linh hoạt để diễn đạt chính xác; dùng khéo từ ít phổ biến, chỉ thỉnh thoảng chưa chuẩn.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_GRA_5,Grammatical Range & Accuracy band 5,Grammatical Range & Accuracy band 5,,,,,,,,v1,,,,,,,CRIT_W_GRA,5,A limited range of structures; complex sentences attempted but less accurate than simple ones; frequent grammatical errors that may cause some difficulty.,"Cấu trúc câu hạn chế; có thử câu phức nhưng kém chính xác hơn câu đơn; lỗi ngữ pháp thường xuyên, có thể gây khó hiểu.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_GRA_6,Grammatical Range & Accuracy band 6,Grammatical Range & Accuracy band 6,,,,,,,,v1,,,,,,,CRIT_W_GRA,6,"A mix of simple and complex sentence forms; some errors in grammar and punctuation, but they rarely reduce communication.",Kết hợp câu đơn và câu phức; có lỗi ngữ pháp và dấu câu nhưng hiếm khi ảnh hưởng đến ý.,IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_GRA_7,Grammatical Range & Accuracy band 7,Grammatical Range & Accuracy band 7,,,,,,,,v1,,,,,,,CRIT_W_GRA,7,"A variety of complex structures; frequent error-free sentences; good control of grammar and punctuation, with a few errors.","Dùng nhiều cấu trúc phức; nhiều câu không lỗi; kiểm soát tốt ngữ pháp và dấu câu, còn vài lỗi.",IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_W_GRA_8,Grammatical Range & Accuracy band 8,Grammatical Range & Accuracy band 8,,,,,,,,v1,,,,,,,CRIT_W_GRA,8,A wide range of structures; the majority of sentences are error-free; only very occasional errors or inappropriacies.,Cấu trúc rất đa dạng; phần lớn câu không lỗi; chỉ rất thỉnh thoảng có lỗi.,IELTS Writing Band Descriptors (updated May 2023; ielts.org)
+BandDescriptor,BD_S_FC_5,Fluency & Coherence band 5,Fluency & Coherence band 5,,,,,,,,v1,,,,,,,CRIT_S_FC,5,"Usually keeps going, but relies on repetition, self-correction or slow speech; may overuse certain discourse markers; complex communication causes fluency problems.","Thường duy trì được lời nói nhưng phải lặp lại, tự sửa hoặc nói chậm; hay lạm dụng một số từ nối; ý phức tạp làm giảm độ trôi chảy.",IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_FC_6,Fluency & Coherence band 6,Fluency & Coherence band 6,,,,,,,,v1,,,,,,,CRIT_S_FC,6,"Willing to speak at length, though coherence may be lost at times through repetition, self-correction or hesitation; a range of discourse markers, not always used appropriately.","Sẵn sàng nói dài nhưng đôi lúc mất mạch vì lặp lại, tự sửa hoặc ngập ngừng; dùng nhiều từ nối nhưng chưa luôn phù hợp.",IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_FC_7,Fluency & Coherence band 7,Fluency & Coherence band 7,,,,,,,,v1,,,,,,,CRIT_S_FC,7,Speaks at length without noticeable effort or loss of coherence; some language-related hesitation; discourse markers used with some flexibility.,Nói dài không gắng sức và không mất mạch; đôi khi ngập ngừng để tìm từ; dùng từ nối khá linh hoạt.,IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_FC_8,Fluency & Coherence band 8,Fluency & Coherence band 8,,,,,,,,v1,,,,,,,CRIT_S_FC,8,"Speaks fluently with only occasional repetition or self-correction; hesitation is usually about content, not language; topics developed coherently.","Nói trôi chảy, chỉ thỉnh thoảng lặp hoặc tự sửa; ngập ngừng chủ yếu để nghĩ ý chứ không phải tìm từ; phát triển chủ đề mạch lạc.",IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_LR_5,Lexical Resource band 5,Lexical Resource band 5,,,,,,,,v1,,,,,,,CRIT_S_LR,5,Talks about familiar and unfamiliar topics with limited flexibility of vocabulary; attempts to paraphrase with mixed success.,Nói được về chủ đề quen và lạ nhưng vốn từ kém linh hoạt; có thử diễn đạt lại nhưng lúc được lúc không.,IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_LR_6,Lexical Resource band 6,Lexical Resource band 6,,,,,,,,v1,,,,,,,CRIT_S_LR,6,Vocabulary wide enough to discuss topics at length and make meaning clear despite inappropriacies; generally paraphrases successfully.,Vốn từ đủ để nói dài và làm rõ ý dù có chỗ chưa phù hợp; nhìn chung diễn đạt lại được.,IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_LR_7,Lexical Resource band 7,Lexical Resource band 7,,,,,,,,v1,,,,,,,CRIT_S_LR,7,Uses vocabulary flexibly on a variety of topics; some less common and idiomatic items with awareness of style and collocation; paraphrases effectively.,"Dùng từ linh hoạt cho nhiều chủ đề; có từ ít phổ biến và thành ngữ, có ý thức về văn phong và collocation; diễn đạt lại hiệu quả.",IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_LR_8,Lexical Resource band 8,Lexical Resource band 8,,,,,,,,v1,,,,,,,CRIT_S_LR,8,"A wide vocabulary used readily and flexibly to convey precise meaning; less common and idiomatic vocabulary used skilfully, with occasional inaccuracies.","Vốn từ rộng, dùng dễ dàng và linh hoạt để diễn đạt chính xác; dùng khéo từ ít phổ biến và thành ngữ.",IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_GRA_5,Grammatical Range & Accuracy band 5,Grammatical Range & Accuracy band 5,,,,,,,,v1,,,,,,,CRIT_S_GRA,5,Basic sentence forms with reasonable accuracy; a limited range of complex structures that usually contain errors.,Câu cơ bản khá chính xác; ít cấu trúc phức và thường có lỗi.,IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_GRA_6,Grammatical Range & Accuracy band 6,Grammatical Range & Accuracy band 6,,,,,,,,v1,,,,,,,CRIT_S_GRA,6,A mix of simple and complex structures with limited flexibility; frequent mistakes with complex structures that rarely cause comprehension problems.,Kết hợp câu đơn và câu phức nhưng chưa linh hoạt; hay sai ở câu phức nhưng hiếm khi gây khó hiểu.,IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_GRA_7,Grammatical Range & Accuracy band 7,Grammatical Range & Accuracy band 7,,,,,,,,v1,,,,,,,CRIT_S_GRA,7,"A range of complex structures used with some flexibility; frequently error-free sentences, though some mistakes persist.",Dùng nhiều cấu trúc phức khá linh hoạt; nhiều câu không lỗi dù vẫn còn một số lỗi.,IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_GRA_8,Grammatical Range & Accuracy band 8,Grammatical Range & Accuracy band 8,,,,,,,,v1,,,,,,,CRIT_S_GRA,8,"A wide range of structures used flexibly; the majority of sentences error-free, with only very occasional inappropriacies or non-systematic errors.","Cấu trúc đa dạng, dùng linh hoạt; phần lớn câu không lỗi, chỉ rất thỉnh thoảng sai.",IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_P_5,Pronunciation band 5,Pronunciation band 5,,,,,,,,v1,,,,,,,CRIT_S_P,5,"Shows the positive features of band 4 and some, but not all, of band 6: individual sounds are often unclear and reduce understanding.","Có các điểm tốt của band 4 và một phần band 6: nhiều âm đọc chưa rõ, làm giảm khả năng hiểu.",IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_P_6,Pronunciation band 6,Pronunciation band 6,,,,,,,,v1,,,,,,,CRIT_S_P,6,"Uses a range of pronunciation features with mixed control; generally understood, though mispronounced words or sounds reduce clarity at times.","Dùng nhiều đặc điểm phát âm nhưng kiểm soát chưa đều; nhìn chung hiểu được, đôi khi đọc sai từ hoặc âm làm giảm độ rõ.",IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_P_7,Pronunciation band 7,Pronunciation band 7,,,,,,,,v1,,,,,,,CRIT_S_P,7,"Shows all the positive features of band 6 and some, but not all, of band 8: stress and intonation used with growing control.",Có mọi điểm tốt của band 6 và một phần band 8: kiểm soát trọng âm và ngữ điệu tốt hơn.,IELTS Speaking Band Descriptors (ielts.org)
+BandDescriptor,BD_S_P_8,Pronunciation band 8,Pronunciation band 8,,,,,,,,v1,,,,,,,CRIT_S_P,8,A wide range of pronunciation features used flexibly with only occasional lapses; easy to understand throughout; the first-language accent has minimal effect.,"Dùng linh hoạt nhiều đặc điểm phát âm, chỉ thỉnh thoảng sai; dễ hiểu suốt bài nói; giọng tiếng mẹ đẻ ảnh hưởng rất ít.",IELTS Speaking Band Descriptors (ielts.org)
+Resource,RES_LESSON_OVERVIEW_01,Bài giải thích: Viết câu tổng quan Task 1,Lesson: Writing a Task 1 overview,,,,,,exercise,exercises:6d37b0c0-30e9-5370-ad81-27b7e0dccd92,v1,lesson,5,7,,,,,,,,
+Resource,RES_LESSON_KEY_FEATURES_01,Bài giải thích: Chọn đặc điểm chính Task 1,Lesson: Selecting key features in Task 1,,,,,,exercise,exercises:f37702e4-a45f-5a1e-994b-4d23548872f4,v1,lesson,5,7,,,,,,,,
+Resource,RES_LESSON_DATA_COMPARISON_01,Bài giải thích: So sánh số liệu chính xác,Lesson: Comparing data accurately,,,,,,exercise,exercises:b72ef871-1862-5b98-89bd-19ae2397dbe5,v1,lesson,6,8,,,,,,,,
+Resource,RES_LESSON_TASK_ADDRESS_01,Bài giải thích: Trả lời đủ các phần của đề,Lesson: Answering every part of the question,,,,,,exercise,exercises:04254f09-72c3-5bb4-b144-9a62953152f5,v1,lesson,4,6,,,,,,,,
+Resource,RES_LESSON_POSITION_01,Bài giải thích: Nêu quan điểm rõ ràng,Lesson: Stating a clear position,,,,,,exercise,exercises:b6945605-818a-5833-8cb8-07e8b61449cc,v1,lesson,5,7,,,,,,,,
+Resource,RES_LESSON_IDEA_DEV_01,Bài giải thích: Phát triển ý và dẫn chứng,Lesson: Developing and supporting ideas,,,,,,exercise,exercises:0b5f24db-1604-5209-89d5-eb0803291f0b,v1,lesson,5,7,,,,,,,,
+Resource,RES_LESSON_LINKING_01,Bài giải thích: Dùng từ nối đúng và vừa đủ,Lesson: Using linking words correctly,,,,,,exercise,exercises:17e405fb-c474-52ac-a8f5-2f856c8e1dfd,v1,lesson,4,6,,,,,,,,
+Resource,RES_LESSON_PARAGRAPHING_01,Bài giải thích: Chia đoạn hợp lý,Lesson: Paragraphing,,,,,,exercise,exercises:07d16f88-dcdf-508b-ac37-102d3c3d6166,v1,lesson,4,6,,,,,,,,
+Resource,RES_LESSON_REFERENCING_01,Bài giải thích: Tham chiếu và thay thế,Lesson: Referencing and substitution,,,,,,exercise,exercises:31023fed-e6a2-56b7-831d-b10d3aeca230,v1,lesson,6,7,,,,,,,,
+Resource,RES_LESSON_PROGRESSION_01,Bài giải thích: Phát triển ý mạch lạc,Lesson: Clear progression of ideas,,,,,,exercise,exercises:6e4211fe-5837-56a0-a1b5-41dcd408401a,v1,lesson,7,8,,,,,,,,
+Resource,RES_LESSON_WORD_CHOICE_01,Bài giải thích: Chọn từ đúng nghĩa và ngữ cảnh,Lesson: Choosing the right word,,,,,,exercise,exercises:5e5b9351-2b03-56b8-8453-9c4a5293446a,v1,lesson,5,6,,,,,,,,
+Resource,RES_LESSON_COLLOCATION_01,Bài giải thích: Kết hợp từ tự nhiên,Lesson: Natural collocations,,,,,,exercise,exercises:a203a373-4799-5b72-b517-fa54e4248fe8,v1,lesson,6,7,,,,,,,,
+Resource,RES_LESSON_PARAPHRASE_01,Bài giải thích: Diễn đạt lại và tránh lặp từ,Lesson: Paraphrasing and avoiding repetition,,,,,,exercise,exercises:1dc69440-c07d-5b10-9a46-deab4c02db79,v1,lesson,5,7,,,,,,,,
+Resource,RES_LESSON_SPELLING_WORDFORM_01,Bài giải thích: Chính tả và dạng từ,Lesson: Spelling and word forms,,,,,,exercise,exercises:bc57a4e2-cdef-5d43-bc94-b1c133a23766,v1,lesson,4,6,,,,,,,,
+Resource,RES_LESSON_LESS_COMMON_VOCAB_01,Bài giải thích: Dùng từ ít phổ biến,Lesson: Using less common vocabulary,,,,,,exercise,exercises:28badf6d-c614-5a2c-beeb-5028b104a5c0,v1,lesson,7,8,,,,,,,,
+Resource,RES_LESSON_REGISTER_01,Bài giải thích: Văn phong học thuật,Lesson: Academic register,,,,,,exercise,exercises:c5a3854d-08aa-5ce9-8a92-116adc2e040d,v1,lesson,6,7,,,,,,,,
+Resource,RES_LESSON_ARTICLE_01,Bài giải thích: Mạo từ a / an / the,Lesson: Articles a / an / the,,,,,,exercise,exercises:87efc488-04e4-5ca0-a6ca-7da19ef1560b,v1,lesson,4,6,,,,,,,,
+Resource,RES_LESSON_VERB_TENSE_01,Bài giải thích: Thì và dạng động từ,Lesson: Verb tenses and verb forms,,,,,,exercise,exercises:600dea3c-1879-5fbc-98e9-93f5a8460171,v1,lesson,4,6,,,,,,,,
+Resource,RES_LESSON_AGREEMENT_01,Bài giải thích: Hòa hợp chủ - vị và số nhiều,Lesson: Subject-verb agreement and plurals,,,,,,exercise,exercises:d963c503-6ca2-538a-92f0-6ea974903c66,v1,lesson,4,6,,,,,,,,
+Resource,RES_LESSON_PREPOSITION_01,Bài giải thích: Giới từ hay dùng,Lesson: Common prepositions,,,,,,exercise,exercises:6892d9f6-5ed2-5bdd-ae0f-036ac92dd902,v1,lesson,5,6,,,,,,,,
+Resource,RES_LESSON_COMPLEX_SENTENCE_01,Bài giải thích: Câu phức và trật tự từ,Lesson: Complex sentences and word order,,,,,,exercise,exercises:f490a83a-b780-5355-8323-794137c59ec0,v1,lesson,5,7,,,,,,,,
+Resource,RES_LESSON_PUNCTUATION_01,Bài giải thích: Dấu câu,Lesson: Punctuation,,,,,,exercise,exercises:3d223436-a10c-511a-9a38-38e950b0539a,v1,lesson,5,7,,,,,,,,
+Resource,RES_LESSON_GRAMMAR_RANGE_01,Bài giải thích: Đa dạng cấu trúc ngữ pháp,Lesson: Grammatical range,,,,,,exercise,exercises:65601adf-ac31-56e6-b4f3-923b6d4e0570,v1,lesson,7,8,,,,,,,,
+Resource,RES_LESSON_FLUENCY_01,Bài giải thích: Nói trôi chảy,Lesson: Speaking fluently,,,,,,exercise,exercises:27c47826-d1e8-5bb4-97dd-4f029a90e5d4,v1,lesson,5,7,,,,,,,,
+Resource,RES_LESSON_DISCOURSE_MARKER_01,Bài giải thích: Từ nối khi nói,Lesson: Spoken discourse markers,,,,,,exercise,exercises:39b7cf5a-e6a4-5917-868b-e4834c36e944,v1,lesson,5,6,,,,,,,,
+Resource,RES_LESSON_ANSWER_EXTEND_01,Bài giải thích: Mở rộng câu trả lời,Lesson: Extending your answers,,,,,,exercise,exercises:567cee11-3b13-57eb-b30c-4fdce4cb29e5,v1,lesson,4,6,,,,,,,,
+Resource,RES_LESSON_SOUND_01,Bài giải thích: Phát âm âm cuối và âm khó,Lesson: Final sounds and difficult sounds,,,,,,exercise,exercises:59b2db80-d6be-5322-9145-24e7f188e644,v1,lesson,4,6,,,,,,,,
+Resource,RES_LESSON_WORD_STRESS_01,Bài giải thích: Trọng âm từ,Lesson: Word stress,,,,,,exercise,exercises:a8319b69-bfba-5acf-8887-d3f7c0594f09,v1,lesson,5,7,,,,,,,,
+Resource,RES_LESSON_INTONATION_01,Bài giải thích: Ngữ điệu và nhấn câu,Lesson: Intonation and sentence stress,,,,,,exercise,exercises:5496ef24-988e-59b8-a68b-a49c05bf6472,v1,lesson,6,8,,,,,,,,
+Resource,RES_LESSON_CONNECTED_SPEECH_01,Bài giải thích: Nối âm và nuốt âm,Lesson: Connected speech,,,,,,exercise,exercises:07205b74-949c-54d8-9702-e933b1433fa8,v1,lesson,7,8,,,,,,,,
+Resource,RES_P_FINAL_SOUND_01,Luyện âm cuối -s và -ed,Final sounds -s and -ed drill,SKILL_S,,,,,exercise,exercises:14401771-1c7f-5105-9929-0a66ae1dc7ac,v1,drill,4,6,,,,,,,,
+Resource,RES_P_SOUNDS_01,Luyện cặp âm dễ nhầm,Minimal pairs drill,SKILL_S,,,,,exercise,exercises:35f53f82-72bb-5516-8fb5-a6e3af117196,v1,drill,4,7,,,,,,,,
+Resource,RES_P_WORD_STRESS_01,Luyện trọng âm từ,Word stress drill,SKILL_S,,,,,exercise,exercises:b54a1c02-0859-5748-8ee8-7d9cb0b42dba,v1,drill,5,7,,,,,,,,
+Resource,RES_P_INTONATION_01,Luyện ngữ điệu và nhấn câu,Intonation and sentence stress drill,SKILL_S,,,,,exercise,exercises:369f8b93-483f-5060-97ad-84ac2af365e8,v1,drill,6,8,,,,,,,,
+Resource,RES_P_CONNECTED_01,Luyện nối âm,Connected speech drill,SKILL_S,,,,,exercise,exercises:7bcd28e3-f18b-5514-b98c-c729b03ba6b7,v1,drill,7,8,,,,,,,,
+Resource,RES_S_PAUSE_STRAT_01,Mẹo tránh ngập ngừng lâu,Strategies against long pauses,SKILL_S,,,,,exercise,exercises:e9b85088-1982-5aae-b083-3d734d81186c,v1,strategy,4,7,,,,,,,,
+Resource,RES_S_SELFCORR_STRAT_01,Mẹo giảm tự sửa khi nói,Strategies against over-correction,SKILL_S,,,,,exercise,exercises:40ef22c9-9686-53ff-a78f-223f9423dd45,v1,strategy,5,7,,,,,,,,
+Resource,RES_G_VERB_FORM_01,Bài tập dạng động từ,Verb form exercise,,,,,,exercise,exercises:092053c4-8db6-54d9-8c37-6c02c0771425,v1,drill,5,7,,,,,,,,
+Resource,RES_G_WORD_ORDER_01,Bài tập trật tự từ,Word order exercise,,,,,,exercise,exercises:da55216d-8a79-5820-bbb2-0fbc7ae9fedf,v1,drill,4,6,,,,,,,,
+Resource,RES_L_REGISTER_01,Bài tập văn phong học thuật,Academic register exercise,SKILL_W,,,,,exercise,exercises:9471260c-c36d-5eb4-a449-795620a6705a,v1,drill,6,7,,,,,,,,
+Resource,RES_W2_SUPPORT_01,Bài tập dẫn chứng tránh khái quát quá mức,Supporting ideas without over-generalising,SKILL_W,,,,,exercise,exercises:6db93194-9936-58c9-97a7-19fbc282ad40,v1,drill,6,7,,,,,,,,
+Resource,RES_W_PROOFREAD_STRAT_01,Mẹo soát bài trước khi nộp,Proofreading strategy,SKILL_W,,,,,exercise,exercises:a25811c2-4bb3-573a-9a70-98c52a71216e,v1,strategy,4,7,,,,,,,,
+Resource,RES_W2_QUESTION_STRAT_01,Mẹo phân tích đề Task 2,Analysing a Task 2 question,SKILL_W,,,,,exercise,exercises:ff90fdb5-305f-5983-b1c7-920ae52861aa,v1,strategy,4,6,,,,,,,,
+Resource,RES_B4_SENTENCE_01,Nền tảng: câu đơn đúng cấu trúc,Foundation: basic sentences,,,,,,exercise,exercises:5f33c08d-2d73-5390-93ee-acf520537a7a,v1,drill,4,5,,,,,,,,
+Resource,RES_B4_PRESENT_PAST_01,Nền tảng: hiện tại đơn và quá khứ đơn,Foundation: present and past simple,,,,,,exercise,exercises:5a9bff08-a78d-53a1-b5da-8d9407c9ef1d,v1,drill,4,5,,,,,,,,
+Resource,RES_B4_NOUNS_01,Nền tảng: danh từ số nhiều và a/an,Foundation: plural nouns and a/an,,,,,,exercise,exercises:e07c4332-4e39-5644-998f-9c935d1802fa,v1,drill,4,5,,,,,,,,
+Resource,RES_B4_LINKING_01,Nền tảng: and / but / because / so,Foundation: and / but / because / so,,,,,,exercise,exercises:3ea10412-1918-540b-8137-daeab134968c,v1,drill,4,5,,,,,,,,
+Resource,RES_STRETCH_W_LR_01,Nâng band: từ vựng chính xác hơn,Band 7+ stretch: more precise vocabulary,SKILL_W,,,,,exercise,exercises:eaa2c22a-c30c-5838-8ca2-2f99e7e637ed,v1,stretch,6,8,,,,,,,,
+Resource,RES_STRETCH_W_GRA_01,Nâng band: cấu trúc câu đa dạng,Band 7+ stretch: a wider range of structures,SKILL_W,,,,,exercise,exercises:f72b7c3a-be22-5716-9924-444fe6b0123e,v1,stretch,6,8,,,,,,,,
+Resource,RES_STRETCH_W_CC_01,Nâng band: mạch lập luận chặt chẽ,Band 7+ stretch: tighter progression,SKILL_W,,,,,exercise,exercises:d323024d-2269-563a-a06e-8e9eb5ba5043,v1,stretch,6,8,,,,,,,,
+Resource,RES_STRETCH_W_TR_01,Nâng band: ý được mở rộng và có dẫn chứng,Band 7+ stretch: extended and supported ideas,SKILL_W,,,,,exercise,exercises:64a125a8-57ae-5d4d-bc75-732e5bf14f1d,v1,stretch,6,8,,,,,,,,
+Resource,RES_STRETCH_W1_01,Nâng band: so sánh số liệu Task 1,Band 7+ stretch: Task 1 comparisons,SKILL_W,,,,,exercise,exercises:b5517048-ff01-5925-9fc5-fb4c63e0041e,v1,stretch,6,8,,,,,,,,
+Resource,RES_STRETCH_S_FC_01,Nâng band: trả lời Part 3 dài và mạch lạc,Band 7+ stretch: longer coherent Part 3 answers,SKILL_S,,,,,exercise,exercises:339657ca-85f8-5cbb-acc3-0dbbb0d5d107,v1,stretch,6,8,,,,,,,,
+Resource,RES_STRETCH_S_LR_01,Nâng band: từ vựng tự nhiên khi nói,Band 7+ stretch: natural spoken vocabulary,SKILL_S,,,,,exercise,exercises:46a35de9-d55a-5c47-baaf-5dbf97146fb5,v1,stretch,6,8,,,,,,,,
+Resource,RES_STRETCH_S_GRA_01,Nâng band: cấu trúc phức khi nói,Band 7+ stretch: complex structures in speech,SKILL_S,,,,,exercise,exercises:de1a381b-1b69-5ec4-b12a-67221315fd61,v1,stretch,6,8,,,,,,,,
+Resource,RES_MODEL_W2_OPINION_01,Bài mẫu: Task 2 quan điểm (Education),Model answer: Task 2 opinion (Education),SKILL_W,,,,,exercise,exercises:7caef20d-86a7-5d0f-b8a9-502279cc2fb7,v1,model,6,8,,,,,,,,
+Resource,RES_MODEL_W2_DISCUSSION_01,Bài mẫu: Task 2 thảo luận hai quan điểm (Technology),Model answer: Task 2 discussion (Technology),SKILL_W,,,,,exercise,exercises:502e952d-ffee-5994-bb88-fec94d93475e,v1,model,6,8,,,,,,,,
+Resource,RES_MODEL_W2_PROBLEM_01,Bài mẫu: Task 2 vấn đề và giải pháp (Environment),Model answer: Task 2 problem and solution (Environment),SKILL_W,,,,,exercise,exercises:d6ae6d0d-b342-57de-8823-3ba958513d29,v1,model,6,8,,,,,,,,
+Resource,RES_MODEL_W1_LINE_01,Bài mẫu: Task 1 biểu đồ đường,Model answer: Task 1 line graph,SKILL_W,,,,,exercise,exercises:8e2e05ec-b0ae-57ab-9a6d-74120b1fb14e,v1,model,6,8,,,,,,,,
+Resource,RES_MODEL_W1_PROCESS_01,Bài mẫu: Task 1 quy trình,Model answer: Task 1 process,SKILL_W,,,,,exercise,exercises:815b4fd3-3174-5cc5-b3dc-98549ce9ad88,v1,model,6,8,,,,,,,,
+Resource,RES_MODEL_S_PART2_01,Bài mẫu: Speaking Part 2 (Travel),Model answer: Speaking Part 2 (Travel),SKILL_S,,,,,exercise,exercises:cf6142dd-601a-543c-9aa8-49552aad4b43,v1,model,6,8,,,,,,,,
+Resource,RES_MODEL_S_PART3_01,Bài mẫu: Speaking Part 3 (Work),Model answer: Speaking Part 3 (Work),SKILL_S,,,,,exercise,exercises:ebda0bc5-4ab7-51ac-9b92-8acd0ea6bbe2,v1,model,6,8,,,,,,,,
+Resource,RES_STRAT_W1_PIE_01,Chiến lược: Task 1 biểu đồ tròn,Strategy: Task 1 pie charts,SKILL_W,,,,,exercise,exercises:d47209ab-e11e-509f-9d9b-8baaf83da69b,v1,strategy,5,7,,,,,,,,
+Resource,RES_STRAT_W1_PROCESS_01,Chiến lược: Task 1 quy trình,Strategy: Task 1 process diagrams,SKILL_W,,,,,exercise,exercises:b8e56bbc-3317-51c2-8620-8b6ddbdc1b80,v1,strategy,5,7,,,,,,,,
+Resource,RES_STRAT_W1_MAP_01,Chiến lược: Task 1 bản đồ,Strategy: Task 1 maps,SKILL_W,,,,,exercise,exercises:f9b443dd-f217-58f3-be90-d1e8c071ef4c,v1,strategy,5,7,,,,,,,,
+Resource,RES_STRAT_W1_MIXED_01,Chiến lược: Task 1 nhiều biểu đồ,Strategy: Task 1 mixed charts,SKILL_W,,,,,exercise,exercises:ba62cbcf-89f0-58de-9d71-d9876da4f271,v1,strategy,6,7,,,,,,,,
+Resource,RES_STRAT_W2_DISCUSSION_01,Chiến lược: Task 2 thảo luận hai quan điểm,Strategy: Task 2 discuss both views,SKILL_W,,,,,exercise,exercises:71996f82-6b29-519d-821e-1b69cd1f4faa,v1,strategy,5,7,,,,,,,,
+Resource,RES_STRAT_W2_PROBLEM_01,Chiến lược: Task 2 vấn đề và giải pháp,Strategy: Task 2 problem and solution,SKILL_W,,,,,exercise,exercises:b986db2a-c9b9-524f-a81a-3e09c4f9d808,v1,strategy,5,7,,,,,,,,
+Resource,RES_STRAT_W2_ADV_DISADV_01,Chiến lược: Task 2 ưu điểm và nhược điểm,Strategy: Task 2 advantages and disadvantages,SKILL_W,,,,,exercise,exercises:6b4ee111-dc2d-58f5-86c9-6896525fef0b,v1,strategy,5,7,,,,,,,,
+Resource,RES_STRAT_S_PART1_01,Chiến lược: Speaking Part 1,Strategy: Speaking Part 1,SKILL_S,,,,,exercise,exercises:a9263775-84c4-5b4d-b7ec-157a98d720cd,v1,strategy,4,6,,,,,,,,
+Resource,RES_STRAT_S_PART3_01,Chiến lược: Speaking Part 3,Strategy: Speaking Part 3,SKILL_S,,,,,exercise,exercises:3365f929-db73-5a33-91ea-d7192cbb978f,v1,strategy,5,7,,,,,,,,
+Resource,RES_TOPIC_EDUCATION_LESSON_01,Từ vựng chủ đề Giáo dục,Education vocabulary,,,,,,exercise,exercises:eaa9b922-dcf3-5f94-a6c5-4ec68b6d221d,v1,lesson,5,7,,,,,,,,
+Resource,RES_TOPIC_EDUCATION_DRILL_01,Luyện từ vựng chủ đề Giáo dục,Education vocabulary practice,,,,,,exercise,exercises:f7d78810-83d3-5572-bbb2-a05282171674,v1,drill,5,7,,,,,,,,
+Resource,RES_TOPIC_TECHNOLOGY_LESSON_01,Từ vựng chủ đề Công nghệ,Technology vocabulary,,,,,,exercise,exercises:609cc955-182f-594a-8703-6250ec7e6ddd,v1,lesson,5,7,,,,,,,,
+Resource,RES_TOPIC_TECHNOLOGY_DRILL_01,Luyện từ vựng chủ đề Công nghệ,Technology vocabulary practice,,,,,,exercise,exercises:fb27aed3-6feb-5086-8c4c-d9f9e7fbafc2,v1,drill,5,7,,,,,,,,
+Resource,RES_TOPIC_ENVIRONMENT_LESSON_01,Từ vựng chủ đề Môi trường,Environment vocabulary,,,,,,exercise,exercises:450f6310-7704-5c59-baf6-7bc4a0e15232,v1,lesson,5,7,,,,,,,,
+Resource,RES_TOPIC_ENVIRONMENT_DRILL_01,Luyện từ vựng chủ đề Môi trường,Environment vocabulary practice,,,,,,exercise,exercises:e0d35044-c94f-5db4-9c49-f5d1b21d0ee4,v1,drill,5,7,,,,,,,,
+Resource,RES_TOPIC_HEALTH_LESSON_01,Từ vựng chủ đề Sức khỏe,Health vocabulary,,,,,,exercise,exercises:f7d1b4ef-9fee-5655-88a3-18caa16dbc2c,v1,lesson,5,7,,,,,,,,
+Resource,RES_TOPIC_HEALTH_DRILL_01,Luyện từ vựng chủ đề Sức khỏe,Health vocabulary practice,,,,,,exercise,exercises:4433cde6-2ca8-5a8a-81f9-35bc8aba4012,v1,drill,5,7,,,,,,,,
+Resource,RES_TOPIC_WORK_LESSON_01,Từ vựng chủ đề Công việc,Work vocabulary,,,,,,exercise,exercises:92831d8a-07d5-52db-aa3a-a4cb081f7101,v1,lesson,5,7,,,,,,,,
+Resource,RES_TOPIC_WORK_DRILL_01,Luyện từ vựng chủ đề Công việc,Work vocabulary practice,,,,,,exercise,exercises:613edf9e-2eba-5f54-b14b-2ca965418d83,v1,drill,5,7,,,,,,,,
+Resource,RES_TOPIC_SOCIETY_LESSON_01,Từ vựng chủ đề Chính phủ và xã hội,Government and society vocabulary,,,,,,exercise,exercises:5e29cd7a-e6a2-5118-a1db-37325dbe3c6a,v1,lesson,5,7,,,,,,,,
+Resource,RES_TOPIC_SOCIETY_DRILL_01,Luyện từ vựng chủ đề Chính phủ và xã hội,Government and society vocabulary practice,,,,,,exercise,exercises:5ee3dd1d-e817-5b2a-948e-39d8f72aad85,v1,drill,5,7,,,,,,,,
+Resource,RES_TOPIC_GLOBALISATION_LESSON_01,Từ vựng chủ đề Toàn cầu hóa,Globalisation vocabulary,,,,,,exercise,exercises:0e5494e0-21ee-5ee2-b0a2-6e6cd5b3678b,v1,lesson,5,7,,,,,,,,
+Resource,RES_TOPIC_GLOBALISATION_DRILL_01,Luyện từ vựng chủ đề Toàn cầu hóa,Globalisation vocabulary practice,,,,,,exercise,exercises:6f714c2f-4141-5244-a578-4471d21136ee,v1,drill,5,7,,,,,,,,
+Resource,RES_TOPIC_CRIME_LESSON_01,Từ vựng chủ đề Tội phạm,Crime vocabulary,,,,,,exercise,exercises:d3be9bd3-8869-58dc-8825-b0a6c2d1c899,v1,lesson,5,7,,,,,,,,
+Resource,RES_TOPIC_CRIME_DRILL_01,Luyện từ vựng chủ đề Tội phạm,Crime vocabulary practice,,,,,,exercise,exercises:273c712c-f4ed-5d80-89a2-c7a39e2e4219,v1,drill,5,7,,,,,,,,
+Resource,RES_TOPIC_HOMETOWN_LESSON_01,Từ vựng chủ đề Quê hương và nơi ở,Hometown and home vocabulary,,,,,,exercise,exercises:b1982069-831a-561c-b1d1-4c875fb45ba4,v1,lesson,4,6,,,,,,,,
+Resource,RES_TOPIC_HOMETOWN_DRILL_01,Luyện từ vựng chủ đề Quê hương và nơi ở,Hometown and home vocabulary practice,,,,,,exercise,exercises:afd03fdf-01af-5c87-840e-66aa48676aa3,v1,drill,4,6,,,,,,,,
+Resource,RES_TOPIC_HOBBIES_LESSON_01,Từ vựng chủ đề Sở thích và thời gian rảnh,Hobbies and free time vocabulary,,,,,,exercise,exercises:674ca5b0-ebd3-5759-8656-46ad59a81548,v1,lesson,4,6,,,,,,,,
+Resource,RES_TOPIC_HOBBIES_DRILL_01,Luyện từ vựng chủ đề Sở thích và thời gian rảnh,Hobbies and free time vocabulary practice,,,,,,exercise,exercises:7ea17863-ff03-556f-9fe1-eafce124a145,v1,drill,4,6,,,,,,,,
+Resource,RES_TOPIC_TRAVEL_LESSON_01,Từ vựng chủ đề Du lịch và địa điểm,Travel and places vocabulary,,,,,,exercise,exercises:d52e638d-9eee-5602-b8b3-a0879449b6b6,v1,lesson,4,6,,,,,,,,
+Resource,RES_TOPIC_TRAVEL_DRILL_01,Luyện từ vựng chủ đề Du lịch và địa điểm,Travel and places vocabulary practice,,,,,,exercise,exercises:86c922c7-7e2b-51ad-bc07-dddbf098e0d2,v1,drill,4,6,,,,,,,,
+Resource,RES_TOPIC_PEOPLE_LESSON_01,Từ vựng chủ đề Con người và các mối quan hệ,People and relationships vocabulary,,,,,,exercise,exercises:99715c8f-00b9-57a9-94e6-d5728dc35d26,v1,lesson,4,6,,,,,,,,
+Resource,RES_TOPIC_PEOPLE_DRILL_01,Luyện từ vựng chủ đề Con người và các mối quan hệ,People and relationships vocabulary practice,,,,,,exercise,exercises:b6418025-e6de-56f3-9ede-70f8f6777adf,v1,drill,4,6,,,,,,,,

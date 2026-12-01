@@ -38,6 +38,8 @@ def read_kg():
     drillable = set()
     with open(ROOT / "kg/data/relationships.csv", encoding="utf-8", newline="") as f:
         for row in csv.DictReader(f):
+            if row["version"] != "v0":  # the synthetic learners were generated on KG v0
+                continue
             if row["type"] == "HAS_SUBSKILL":
                 by_skill[crit_skill[row["from_id"]]].add(row["to_id"])
             elif row["type"] == "PRACTICES":

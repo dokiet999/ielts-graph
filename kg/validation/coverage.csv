@@ -1,8 +1,14 @@
 metric,covered,total,percent
-"ErrorType with a FIXES Resource",25,30,83.3
-"SubSkill with a PRACTICES Resource",21,25,84.0
-"SubSkill reachable from an ErrorType",25,25,100.0
-"QuestionType with a TARGETS Resource",7,32,21.9
-"Criterion with a practiced SubSkill",8,9,88.9
-"BandLevel with a SUITABLE_FOR Resource",2,5,40.0
-"Relationships verified",0,197,0.0
+"ErrorType with a FIXES Resource",35,35,100.0
+"SubSkill with a PRACTICES Resource",30,30,100.0
+"SubSkill reachable from an ErrorType",26,30,86.7
+"QuestionType with a TARGETS Resource",16,32,50.0
+"Criterion with a practiced SubSkill",9,9,100.0
+"BandLevel with a SUITABLE_FOR Resource",5,5,100.0
+"Relationships verified",0,836,0.0
+"ErrorType with a lesson/drill or (not remediable) a strategy",35,35,100.0
+"SubSkill with a lesson (TEACHES)",30,30,100.0
+"Writing/Speaking QuestionType with a TARGETS Resource",15,15,100.0
+"Criterion x band 5-8 with a BandDescriptor",36,36,100.0
+"Topic with a Resource (ABOUT)",12,12,100.0
+"ErrorType emitted by the AI grader",30,35,85.7
