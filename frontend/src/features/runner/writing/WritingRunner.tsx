@@ -7,7 +7,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Tooltip } from '@/components/ui/menu'
 import { writingSubmitError } from '@/lib/api'
 import { useSubmitWriting } from '@/lib/queries'
-import type { Exercise } from '@/lib/types'
+import type { Exercise, Task1Chart } from '@/lib/types'
 import { cn, formatClock } from '@/lib/utils'
 import {
   countWords,
@@ -19,6 +19,7 @@ import { useSessionStore } from '@/stores/session'
 import { useSettingsStore } from '@/stores/settings'
 import { useWritingResultsStore } from '@/stores/writingResults'
 import { useRunnerTimer } from '../test/useRunnerTimer'
+import { TaskChart } from './TaskChart'
 
 /** Key of the essay inside the session answers, so the draft survives a reload like other answers. */
 export const ESSAY_KEY = 'essay'
@@ -29,10 +30,16 @@ function essayPrompt(exercise: Exercise) {
   return exercise.instruction?.trim() || question || exercise.title
 }
 
-/** QuestionType id of the essay (QT_W2_*), set by the backend in exercises.content.task. */
+/** QuestionType id of the essay (QT_W1_* or QT_W2_*), set by the backend in exercises.content.task. */
 function essayTask(exercise: Exercise) {
   const task = (exercise.content as { task?: unknown } | null)?.task
   return typeof task === 'string' ? task : null
+}
+
+/** Task 1: the chart of the prompt. */
+function essayChart(exercise: Exercise): Task1Chart | null {
+  const chart = (exercise.content as { chart?: unknown } | null)?.chart
+  return chart && typeof chart === 'object' ? (chart as Task1Chart) : null
 }
 
 function GradingOverlay() {
@@ -74,7 +81,11 @@ export function WritingRunner({ exercise, onExit }: { exercise: Exercise; onExit
   const stored = session?.answers[ESSAY_KEY]
   const essay = typeof stored === 'string' ? stored : ''
   const words = countWords(essay)
-  const minWords = writingMinWords(essayTask(exercise))
+  const task = essayTask(exercise)
+  const task1 = task?.startsWith('QT_W1_') ?? false
+  const chart = essayChart(exercise)
+  const minWords = writingMinWords(task)
+  const firstCriterion = task1 ? 'Task Achievement' : 'Task Response'
   const canSubmit = words >= WRITING_MIN_SUBMIT_WORDS
   const { elapsed, remaining } = useRunnerTimer(exercise.id, exercise.timeLimit, {
     running: !submit.isPending && !submit.isSuccess,
@@ -148,13 +159,19 @@ export function WritingRunner({ exercise, onExit }: { exercise: Exercise; onExit
           style={{ fontSize }}
         >
           <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            <PenLine className="size-4" /> Writing Task 2
+            <PenLine className="size-4" /> Writing {task1 ? 'Task 1' : 'Task 2'}
           </p>
           <h1 className="mt-2 text-xl font-bold tracking-tight">{exercise.title}</h1>
           <p className="mt-4 whitespace-pre-line leading-relaxed">{essayPrompt(exercise)}</p>
+          {chart && (
+            <div className="mt-5">
+              <TaskChart chart={chart} />
+            </div>
+          )}
           <p className="mt-6 rounded-xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
-            Bài viết cần tối thiểu {minWords} từ. AI chấm theo 4 tiêu chí: Task Response, Coherence
-            &amp; Cohesion, Lexical Resource và Grammatical Range &amp; Accuracy.
+            Bài viết cần tối thiểu {minWords} từ. AI chấm theo 4 tiêu chí: {firstCriterion},
+            Coherence &amp; Cohesion, Lexical Resource và Grammatical Range &amp; Accuracy.
+            {task1 && ' Điểm Task 1 là ước lượng, chưa được hiệu chuẩn với điểm của giám khảo.'}
           </p>
         </section>
 
@@ -216,8 +233,8 @@ export function WritingRunner({ exercise, onExit }: { exercise: Exercise; onExit
         <DialogContent title="Nộp bài?" description={`Bài viết của bạn có ${words} từ.`}>
           {words < minWords && (
             <p className="flex items-center gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
-              <AlertTriangle className="size-4 shrink-0" /> Bài chưa đạt {minWords} từ, điểm Task
-              Response có thể bị trừ.
+              <AlertTriangle className="size-4 shrink-0" /> Bài chưa đạt {minWords} từ, điểm{' '}
+              {firstCriterion} có thể bị trừ.
             </p>
           )}
           <p className="mt-3 text-sm text-muted-foreground">

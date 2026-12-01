@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { AttemptDiagnosis } from '@/features/diagnosis/DiagnosisPanel'
 import { formatBand } from '@/lib/band'
 import { segmentText } from '@/lib/highlight'
 import {
@@ -46,7 +47,10 @@ const PRONUNCIATION_SOURCE_NOTE: Record<PronunciationSource, string> = {
 
 function BandBadge({ band }: { band: number }) {
   return (
-    <Badge tone={bandTone(band)} className="px-2.5 py-1 text-sm font-bold">
+    <Badge
+      tone={bandTone(band)}
+      className="shrink-0 whitespace-nowrap px-2.5 py-1 text-sm font-bold"
+    >
       Band {formatBand(band)}
     </Badge>
   )
@@ -290,6 +294,8 @@ export function SpeakingResultPage({ sub }: { sub: SubmissionDetail }) {
       </p>
 
       <TeacherFeedbackCard sub={sub} />
+
+      <AttemptDiagnosis submissionId={sub.id} />
 
       <SpeechMetricsSection
         features={feedback?.features ?? null}

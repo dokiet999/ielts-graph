@@ -8,6 +8,13 @@
     --foreground: 222 30% 14%;
     --surface: 0 0% 100%;
     --border: 225 18% 90%;
+    /* Writing Task 1 charts: categorical slots in a fixed order (dataviz reference palette) */
+    --chart-1: #2a78d6;
+    --chart-2: #eb6834;
+    --chart-3: #1baf7a;
+    --chart-4: #eda100;
+    --chart-5: #e87ba4;
+    --chart-6: #008300;
     --input: 225 18% 88%;
     --ring: 357 66% 52%;
 
@@ -36,6 +43,12 @@
     --foreground: 220 20% 92%;
     --surface: 224 20% 13%;
     --border: 224 14% 22%;
+    --chart-1: #3987e5;
+    --chart-2: #d95926;
+    --chart-3: #199e70;
+    --chart-4: #c98500;
+    --chart-5: #d55181;
+    --chart-6: #0ca30c;
     --input: 224 14% 26%;
     --ring: 357 70% 60%;
 

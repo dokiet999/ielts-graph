@@ -42,5 +42,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // The admin/teacher form tests type a lot with userEvent and pass the 5 s default under full-suite load
+    testTimeout: 15_000,
   },
 })

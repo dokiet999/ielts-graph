@@ -90,12 +90,7 @@ export interface BeAdminCourseSummary {
   categoryName?: string | null
   skillFocus?: 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING' | null
   difficultyLevel?:
-    | 'BEGINNER'
-    | 'ELEMENTARY'
-    | 'INTERMEDIATE'
-    | 'UPPER_INTERMEDIATE'
-    | 'ADVANCED'
-    | null
+    'BEGINNER' | 'ELEMENTARY' | 'INTERMEDIATE' | 'UPPER_INTERMEDIATE' | 'ADVANCED' | null
   estimatedDuration?: number | null
   maxStudents?: number | null
   startDate?: string | null
@@ -168,12 +163,7 @@ export interface BeAdminCourseDetail {
   categoryName?: string | null
   skillFocus?: 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING' | null
   difficultyLevel?:
-    | 'BEGINNER'
-    | 'ELEMENTARY'
-    | 'INTERMEDIATE'
-    | 'UPPER_INTERMEDIATE'
-    | 'ADVANCED'
-    | null
+    'BEGINNER' | 'ELEMENTARY' | 'INTERMEDIATE' | 'UPPER_INTERMEDIATE' | 'ADVANCED' | null
   estimatedDuration?: number | null
   maxStudents?: number | null
   startDate?: string | null
@@ -201,12 +191,7 @@ export interface BeTeacherCourseSummary {
   description?: string | null
   skillFocus?: 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING' | null
   difficultyLevel?:
-    | 'BEGINNER'
-    | 'ELEMENTARY'
-    | 'INTERMEDIATE'
-    | 'UPPER_INTERMEDIATE'
-    | 'ADVANCED'
-    | null
+    'BEGINNER' | 'ELEMENTARY' | 'INTERMEDIATE' | 'UPPER_INTERMEDIATE' | 'ADVANCED' | null
   categoryId?: Id | null
   categoryName?: string | null
   thumbnail?: string | null
@@ -272,13 +257,7 @@ export interface BeTeacherQuestion {
   id?: Id
   questionText: string
   questionType:
-    | 'MULTIPLE_CHOICE'
-    | 'DROPLIST'
-    | 'FILL_BLANK'
-    | 'TRUE_FALSE'
-    | 'MATCHING'
-    | 'ESSAY'
-    | 'SPEAKING'
+    'MULTIPLE_CHOICE' | 'DROPLIST' | 'FILL_BLANK' | 'TRUE_FALSE' | 'MATCHING' | 'ESSAY' | 'SPEAKING'
   imageUrl?: string | null
   audioUrl?: string | null
   readingPassage?: string | null
@@ -395,8 +374,13 @@ export interface BeSection {
   title: string
   description: string | null
   ordering: number
+  /** Band range of the section's prompts (V25); null for introduction and mock-test sections. */
+  bandMin?: number | null
+  bandMax?: number | null
   lessons: BeLessonSummary[]
   exerciseCount?: number
+  /** Mock tests of the section, not counted in exerciseCount. */
+  mockTestCount?: number
   completedExerciseCount?: number | null
   flashcardDeckCount?: number
   completedFlashcardDeckCount?: number | null
@@ -412,6 +396,10 @@ export interface BeCourseDetail {
   completedFlashcardDeckCount?: number | null
   enrollment?: { enrolledAt: string; completedAt: string | null } | null
   sections: BeSection[]
+  /** Current band of the user in the course's skill; missing without data. */
+  learnerBand?: number | null
+  /** The band section that holds learnerBand. */
+  recommendedSectionId?: string | null
 }
 
 export interface BeLesson {

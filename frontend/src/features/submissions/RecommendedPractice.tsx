@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
-import { AlertTriangle, ArrowRight, Target } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Lightbulb, Target } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/states'
+import { KIND_LABEL, TRIGGER_NOTE } from '@/lib/personalization'
 import { useKgRecommendations } from '@/lib/queries'
 import {
   bandParam,
@@ -27,17 +28,29 @@ function RecommendationCard({ rec, band }: { rec: KgRecommendation; band: number
   const to = practicePath(rec)
   const name = rec.nameVi ?? rec.nameEn ?? rec.resourceId
   const { subSkill, criterion } = rec.path
+  // The note goes on the Resource that the trigger moved first (the lesson, or the strategy)
+  const moved =
+    (rec.trigger === 'LOOP_GUARD' && rec.kind === 'lesson') ||
+    (rec.trigger === 'NOT_REMEDIABLE' && rec.kind === 'strategy')
+  const note = moved && rec.trigger ? TRIGGER_NOTE[rec.trigger] : undefined
   return (
     <li className="card flex flex-wrap items-center gap-4 p-4" aria-label={name}>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-semibold">{name}</p>
+          {rec.kind && <Badge tone="info">{KIND_LABEL[rec.kind]}</Badge>}
           <BandMatchBadge rec={rec} band={band} />
+          {!!rec.practicedCount && <Badge>Đã làm {rec.practicedCount} lần</Badge>}
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
           Luyện kỹ năng {subSkill.nameVi ?? subSkill.nameEn ?? subSkill.id} · tiêu chí{' '}
           {criterion.nameEn ?? criterion.nameVi ?? criterion.id}
         </p>
+        {note && (
+          <p className="mt-1 flex items-start gap-1.5 text-sm text-info">
+            <Lightbulb className="mt-0.5 size-4 shrink-0" /> {note}
+          </p>
+        )}
       </div>
       {to && (
         <Button size="sm" variant="outline" asChild>

@@ -85,17 +85,18 @@ import type {
   FlashcardRating,
   FlashcardReviewResult,
   FlashcardStudyMode,
+  Diagnosis,
   KgRecommendations,
   KgRecommendationsRequest,
   PagedResult,
   Personalization,
-  ProfileSkill,
   QuickSaveFlashcardInput,
   ReplaceExerciseQuestionsInput,
   ReviewQueueItem,
   ScheduleStatus,
   SectionFinalTestProgress,
   SkillType,
+  ReadAloudResult,
   SpeakingSubmissionRequest,
   StudentAccount,
   StudentCourseProgressDetail,
@@ -113,6 +114,7 @@ import type {
   TeacherSectionInput,
   TeacherSubmissionFeedbackInput,
   UpdateTeacherInput,
+  TargetSkill,
   User,
   UserStatus,
   WritingSubmissionRequest,
@@ -744,7 +746,19 @@ export const api = {
 
   /** Weaknesses of the learner across their graded Writing and Speaking attempts (learner profile + KG). */
   personalization: () => data(http.get<Personalization>('/personalization')),
-  setTargetBand: (skill: ProfileSkill, targetBand: number) =>
+  /** Why one graded Writing/Speaking attempt is not at the target band; null when it cannot be diagnosed. */
+  diagnosis: (submissionId: string) =>
+    data(http.get<Diagnosis | null>(`/personalization/diagnosis/${submissionId}`)),
+  /** KG v1 pronunciation drills: scores one recorded sentence; nothing is stored. */
+  readAloud: (exerciseId: string, item: string, audio: Blob, filename: string) => {
+    const form = new FormData()
+    form.append('item', item)
+    form.append('audio', audio, filename)
+    return data(
+      http.post<ReadAloudResult>(`/exercises/${exerciseId}/read-aloud`, form, { timeout: 120_000 }),
+    )
+  },
+  setTargetBand: (skill: TargetSkill, targetBand: number) =>
     data(http.put<Personalization>('/personalization/target-band', { skill, targetBand })),
 
   // ---------------------------------------------------------------- flashcards (student)

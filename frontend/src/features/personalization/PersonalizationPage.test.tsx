@@ -49,6 +49,21 @@ describe('PersonalizationPage', () => {
     expect(screen.getByRole('heading', { name: /Đã khắc phục/ })).toBeInTheDocument()
   })
 
+  it('diagnoses the latest attempt against the target, with a link to it', async () => {
+    vi.mocked(api.personalization).mockResolvedValue(personalizationFixture({ WRITING: 7 }))
+    renderPage()
+
+    const section = (
+      await screen.findByRole('heading', { name: /Bài gần nhất: vì sao chưa đạt band mục tiêu/ })
+    ).closest('section')!
+    expect(within(section).getByText(/mục tiêu của bạn là 7.0/)).toBeInTheDocument()
+    expect(within(section).getByText('Grammatical Range & Accuracy: 6 → 7')).toBeInTheDocument()
+    expect(within(section).getByRole('link', { name: /Xem bài làm/ })).toHaveAttribute(
+      'href',
+      '/submissions/91000000-0000-0000-0000-000000000008',
+    )
+  })
+
   it('asks for a target band, then shows the criteria below it', async () => {
     renderPage()
     expect(await screen.findByText(/Chọn band mục tiêu/)).toBeInTheDocument()
@@ -62,13 +77,72 @@ describe('PersonalizationPage', () => {
     expect(screen.getAllByText(/mục tiêu 7.0/).length).toBeGreaterThan(0)
   })
 
-  it('switches to Speaking, where an error without a drill says so', async () => {
+  it('switches to Speaking, where a habit error gets a strategy instead of a drill', async () => {
     renderPage()
     await screen.findByRole('listitem', { name: 'Kết hợp từ không tự nhiên' })
 
     await userEvent.click(screen.getByRole('tab', { name: 'Speaking' }))
 
     const card = screen.getByRole('listitem', { name: 'Ngập ngừng kéo dài' })
-    expect(card).toHaveTextContent('Chưa có bài luyện cho lỗi này')
+    expect(card).toHaveTextContent('Mẹo tránh ngập ngừng lâu')
+    expect(within(card).getByText('Mẹo làm bài')).toBeInTheDocument()
+  })
+
+  it('says so when an error has no practice resource', async () => {
+    const data = personalizationFixture({})
+    data.skills[1].weaknesses[0].resources = []
+    vi.mocked(api.personalization).mockResolvedValue(data)
+    renderPage()
+    await screen.findByRole('listitem', { name: 'Kết hợp từ không tự nhiên' })
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Speaking' }))
+
+    expect(screen.getByRole('listitem', { name: 'Ngập ngừng kéo dài' })).toHaveTextContent(
+      'Chưa có bài luyện cho lỗi này',
+    )
+  })
+
+  it('shows the three recommendation modes, each with its reason from the graph', async () => {
+    renderPage()
+    const repair = await screen.findByRole('list', { name: 'Sửa lỗi' })
+
+    // Repair: the drill did not help, so the lesson comes first, with a note
+    const lesson = within(repair).getByRole('listitem', {
+      name: 'Bài giải thích: Kết hợp từ tự nhiên',
+    })
+    expect(within(lesson).getByText('Bài giải thích')).toBeInTheDocument()
+    expect(lesson).toHaveTextContent('Vì sao: Bạn đã làm bài luyện')
+    expect(lesson).toHaveTextContent('xem bài giải thích trước')
+    expect(within(lesson).getByRole('link', { name: /Luyện ngay/ })).toHaveAttribute(
+      'href',
+      '/run/a203a373-4799-5b72-b517-fa54e4248fe8',
+    )
+
+    // Band-up: what band 7 needs, with the path Criterion -> Band 7 -> SubSkill
+    await userEvent.click(screen.getByRole('tab', { name: 'Nâng band (2)' }))
+    const stretch = within(screen.getByRole('list', { name: 'Nâng band' })).getByRole('listitem', {
+      name: 'Nâng band: từ vựng chính xác hơn',
+    })
+    expect(stretch).toHaveTextContent('Band 7 cần')
+    expect(within(stretch).getByLabelText('Đường đi trong Knowledge Graph')).toHaveTextContent(
+      'Band 7',
+    )
+    expect(stretch).toHaveTextContent('Band 6–8')
+
+    // Topic
+    await userEvent.click(screen.getByRole('tab', { name: 'Theo chủ đề (1)' }))
+    expect(screen.getByRole('listitem', { name: 'Từ vựng chủ đề Môi trường' })).toHaveTextContent(
+      'chủ đề Môi trường',
+    )
+  })
+
+  it('explains an empty mode', async () => {
+    renderPage()
+    await screen.findByRole('list', { name: 'Sửa lỗi' })
+    await userEvent.click(screen.getByRole('tab', { name: 'Speaking' }))
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Theo chủ đề (0)' }))
+
+    expect(screen.getByText(/Chưa thấy chủ đề nào yếu hơn hẳn các chủ đề khác/)).toBeInTheDocument()
   })
 })

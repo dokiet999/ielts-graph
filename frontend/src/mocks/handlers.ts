@@ -44,9 +44,9 @@ import type {
   DifficultyLevel,
   Exercise,
   ExerciseType,
-  ProfileSkill,
   QuestionType,
   SkillType,
+  TargetSkill,
   User,
   UserStatus,
 } from '@/lib/types'
@@ -59,6 +59,7 @@ import {
   type StoredUser,
 } from './db'
 import { courses, exercises, type CourseRecord } from './fixtures/courses'
+import { diagnoseMock } from './diagnosis'
 import { personalizationFixture } from './fixtures/personalization'
 import { KgRequestError, recommend } from './kg'
 import {
@@ -91,7 +92,7 @@ const okPage = <T>(items: T[], page: number, size: number) => {
   })
 }
 
-const targetBands = new Map<string, Partial<Record<ProfileSkill, number>>>()
+const targetBands = new Map<string, Partial<Record<TargetSkill, number>>>()
 
 /** Backend error format: { code, message, details, timestamp }. */
 const fail = (status: number, code: string, message: string, details?: unknown) =>
@@ -1519,6 +1520,41 @@ export const handlers = [
     return ok(result)
   }),
 
+  // KG v1 read-aloud practice: same contract as POST /exercises/{id}/read-aloud. The mock "hears" the sentence
+  // without its last word, so the words-to-practise view can be tried without a microphone model.
+  http.post(`${API}/exercises/:id/read-aloud`, async ({ request, params }) => {
+    if (!currentUser(request)) return unauthorized()
+    const ex = exercises.find((e) => e.id === params.id)
+    if (!ex) return fail(404, 'NOT_FOUND', 'Exercise not found')
+    const items = (ex.content as { readAloud?: { id: string; text: string }[] } | null)?.readAloud
+    if (!items?.length) {
+      return fail(400, 'READ_ALOUD_NOT_AVAILABLE', 'This exercise has no read-aloud part')
+    }
+    const formData = await request.formData()
+    const item = String(formData.get('item') ?? '')
+    const sentence = items.find((i) => i.id === item)
+    if (!sentence) return fail(400, 'INVALID_READ_ALOUD_ITEM', `Unknown read-aloud item: ${item}`)
+    const audio = formData.get('audio')
+    if (!(audio instanceof Blob) || audio.size === 0) {
+      return fail(400, 'AUDIO_TOO_SHORT', 'Audio file must not be empty')
+    }
+    const words = sentence.text.replace(/[^A-Za-z' ]/g, ' ').trim().split(/\s+/)
+    const heard = words.slice(0, -1)
+    await delay(400)
+    return ok({
+      item,
+      referenceText: sentence.text,
+      transcript: heard.join(' ').toLowerCase(),
+      completeness: Math.round((1000 * heard.length) / words.length) / 10,
+      missedWords: words.slice(-1).map((w) => w.toLowerCase()),
+      mispronouncedWords: [],
+      accuracy: 78,
+      fluency: 81,
+      prosody: 70,
+      source: 'gemini',
+    })
+  }),
+
   // Speaking: same contract as POST /exercises/{id}/submit/speaking of the backend.
   http.post(`${API}/exercises/:id/submit/speaking`, async ({ request, params }) => {
     const user = currentUser(request)
@@ -1648,8 +1684,10 @@ export const handlers = [
     const user = currentUser(request)
     if (!user) return unauthorized()
     const body = (await request.json()) as { skill?: string; targetBand?: number }
-    if (body.skill !== 'WRITING' && body.skill !== 'SPEAKING') {
-      return fail(400, 'INVALID_SKILL', 'skill must be WRITING or SPEAKING')
+    const skills = ['OVERALL', 'READING', 'LISTENING', 'WRITING', 'SPEAKING'] as const
+    const skill = skills.find((s) => s === body.skill)
+    if (!skill) {
+      return fail(400, 'INVALID_SKILL', 'skill must be OVERALL, READING, LISTENING, WRITING or SPEAKING')
     }
     const band = Number(body.targetBand)
     if (!(band >= 4 && band <= 9) || (band * 2) % 1 !== 0) {
@@ -1659,9 +1697,46 @@ export const handlers = [
         'targetBand must be a multiple of 0.5 between 4.0 and 9.0',
       )
     }
-    const targets = { ...(targetBands.get(user.id) ?? {}), [body.skill]: band }
+    const targets = { ...(targetBands.get(user.id) ?? {}), [skill]: band }
     targetBands.set(user.id, targets)
     return ok(personalizationFixture(targets))
+  }),
+
+  // Same contract as GET /api/personalization/diagnosis/{id}; null for an attempt that cannot be diagnosed.
+  http.get(`${API}/personalization/diagnosis/:id`, async ({ request, params }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    const s = db.submissions.find((x) => x.id === params.id)
+    if (!s || s.userId !== user.id) return fail(404, 'NOT_FOUND', 'Submission not found')
+    if (localStorage.getItem(MOCK_KG_DOWN_KEY) === '1') {
+      return fail(
+        503,
+        'KG_UNAVAILABLE',
+        'The knowledge graph is temporarily unavailable. Please try again later',
+      )
+    }
+    const skill = exercises.find((e) => e.id === s.exerciseId)?.skillType
+    if ((skill !== 'WRITING' && skill !== 'SPEAKING') || !s.aiStructuredFeedback) return ok(null)
+    const previousErrors = new Set<string>()
+    db.submissions
+      .filter(
+        (x) =>
+          x.userId === user.id &&
+          x.submittedAt < s.submittedAt &&
+          exercises.find((e) => e.id === x.exerciseId)?.skillType === skill,
+      )
+      .forEach((x) => {
+        const criteria = (x.aiStructuredFeedback?.criteria ?? {}) as Record<
+          string,
+          { evidence?: { error_type?: string }[] }
+        >
+        Object.values(criteria).forEach((c) =>
+          c.evidence?.forEach((e) => e.error_type && previousErrors.add(e.error_type)),
+        )
+      })
+    const target = targetBands.get(user.id)?.[skill] ?? null
+    return ok(diagnoseMock(s.id, skill, s.aiStructuredFeedback, target, previousErrors))
   }),
 
   http.get(`${API}/submissions/me`, async ({ request }) => {

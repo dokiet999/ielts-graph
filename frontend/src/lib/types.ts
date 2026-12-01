@@ -433,6 +433,8 @@ export interface CourseSummary {
   sectionCount: number
   exerciseCount: number
   completedExerciseCount: number
+  /** Mock tests of the section (in the mock-test tab), not counted in exerciseCount. */
+  mockTestCount: number
   flashcardDeckCount?: number
   completedFlashcardDeckCount?: number
 }
@@ -471,6 +473,9 @@ export interface Section {
   title: string
   description?: string | null
   ordering: number
+  /** Band range of the section's prompts; null for introduction and mock-test sections. */
+  bandMin: number | null
+  bandMax: number | null
   lessons: LessonSummary[]
   exerciseCount: number
   completedExerciseCount: number
@@ -480,6 +485,10 @@ export interface Section {
 
 export interface CourseDetail extends CourseSummary {
   sections: Section[]
+  /** Current band of the learner in the course's skill; null without graded attempts. */
+  learnerBand: number | null
+  /** The band section that fits learnerBand. */
+  recommendedSectionId: string | null
 }
 
 export interface Lesson extends LessonSummary {
@@ -539,6 +548,29 @@ export interface ReadingContent {
   passageTitle: string
   subtitle?: string
   paragraphs: { label?: string; text: string }[]
+  /** KG v1 pronunciation drills: sentences to read aloud and record (POST /exercises/{id}/read-aloud). */
+  readAloud?: ReadAloudItem[]
+}
+
+export interface ReadAloudItem {
+  id: string
+  text: string
+}
+
+/** Feedback on one read-aloud sentence; practice only, nothing is stored. Scores are an AI estimate. */
+export interface ReadAloudResult {
+  item: string
+  referenceText: string
+  transcript: string
+  /** Share (0-100) of the sentence's words that speech recognition heard, in order. */
+  completeness: number | null
+  missedWords: string[]
+  mispronouncedWords: string[]
+  accuracy: number | null
+  fluency: number | null
+  prosody: number | null
+  /** "gemini" when scored; null when pronunciation scoring is off. */
+  source: string | null
 }
 
 export interface ListeningContent {
@@ -622,7 +654,9 @@ export interface SubmissionDetail extends Submission {
 }
 
 /** Writing criteria, in the order the result page shows them (ontology v0, Task 2). */
-export type WritingCriterionId = 'CRIT_W_TR' | 'CRIT_W_CC' | 'CRIT_W_LR' | 'CRIT_W_GRA'
+/** CRIT_W_TA for Task 1, CRIT_W_TR for Task 2. */
+export type WritingCriterionId =
+  'CRIT_W_TA' | 'CRIT_W_TR' | 'CRIT_W_CC' | 'CRIT_W_LR' | 'CRIT_W_GRA'
 
 /** One mistake with the exact quote from the essay, its ErrorType code and how to fix it (FR-8.04). */
 export interface WritingEvidence {
@@ -748,6 +782,12 @@ export interface KgRecommendation {
   bandMatch: 'exact' | 'nearest' | 'any'
   /** Why it was recommended: ErrorType → SubSkill → Criterion. */
   path: { errorType: KgNodeRef; subSkill: KgNodeRef; criterion: KgNodeRef }
+  /** KG v1: lesson, drill or strategy. */
+  kind?: ResourceKind
+  /** KG v1: why this order (a lesson comes first once the learner's drill did not help). */
+  trigger?: RecommendationTrigger
+  /** Graded attempts of the learner on this exercise. */
+  practicedCount?: number
 }
 
 export interface KgRecommendations {
@@ -957,6 +997,32 @@ export function isListeningContent(c: Exercise['content']): c is ListeningConten
   return !!c && 'transcript' in c
 }
 
+/** Writing Task 1 chart (exercises.content.chart, data/courses/build_courses.py). */
+export type Task1Chart =
+  | {
+      type: 'bar' | 'line'
+      title: string
+      unit?: string
+      categories: string[]
+      series: { name: string; values: number[] }[]
+    }
+  | {
+      type: 'pie'
+      title: string
+      unit?: string
+      pies: { label: string; slices: { name: string; value: number }[] }[]
+    }
+  | {
+      type: 'table'
+      title: string
+      unit?: string
+      columns: string[]
+      rows: { label: string; values: number[] }[]
+    }
+  | { type: 'process'; title: string; steps: string[] }
+  | { type: 'map'; title: string; maps: { label: string; features: string[] }[] }
+  | { type: 'mixed'; title: string; parts: Task1Chart[] }
+
 /** Skills of the personalization tab (the AI-graded ones). */
 export type ProfileSkill = 'WRITING' | 'SPEAKING'
 
@@ -986,10 +1052,15 @@ export interface CriterionProfile {
   subSkills: SubSkillProfile[]
 }
 
+/** KG v1 Resource kinds. */
+export type ResourceKind = 'lesson' | 'drill' | 'strategy' | 'stretch' | 'model'
+
 export interface PracticeResource {
   resourceId: string
   nameVi: string | null
   nameEn: string | null
+  /** KG v1; missing for an old v0 graph. */
+  kind?: ResourceKind
   exerciseId: string | null
   fixesError: boolean
   bands: number[]
@@ -1036,11 +1107,141 @@ export interface SkillProfile {
   /** Most urgent first; resolved ones last. */
   weaknesses: Weakness[]
   gaps: CriterionGap[]
+  /** KG v1: suggestions in three modes; missing with an old backend. */
+  recommendations?: Recommendations | null
+  /** Why the latest graded attempt is not at the band aimed at; missing with an old backend. */
+  latestDiagnosis?: Diagnosis | null
+}
+
+export type RecommendationMode = 'REPAIR' | 'BAND_UP' | 'TOPIC'
+
+/**
+ * FIRST_STEP: a drill for an active error. LOOP_GUARD: the learner did the drill and the error is still there, so
+ * a lesson comes first. NOT_REMEDIABLE: a habit or slip, so a strategy. BAND_REQUIREMENT: the next band needs a
+ * weak SubSkill. TOPIC_LEXIS: low Lexical Resource on a topic.
+ */
+export type RecommendationTrigger =
+  'FIRST_STEP' | 'LOOP_GUARD' | 'NOT_REMEDIABLE' | 'BAND_REQUIREMENT' | 'TOPIC_LEXIS' | 'TOPIC_BAND'
+
+/** A prompt of the same topic at the learner's band (topic mode). */
+export interface PracticePrompt {
+  exerciseId: string
+  title: string
+  bandMin: number | null
+  bandMax: number | null
+  attempts: number
+}
+
+export interface Recommendation {
+  mode: RecommendationMode
+  trigger: RecommendationTrigger
+  /** The reason, built by the backend from the Knowledge Graph path. */
+  reasonVi: string
+  /** e.g. ErrorType → SubSkill → Criterion, Criterion → Band 7 → SubSkill, Topic → Criterion. */
+  path: KgNodeRef[]
+  resource: PracticeResource
+  nextBand?: number | null
+  descriptorVi?: string | null
+  /** TOPIC: a prompt of the topic to practise again. */
+  prompt?: PracticePrompt | null
+}
+
+export interface Recommendations {
+  repair: Recommendation[]
+  bandUp: Recommendation[]
+  topic: Recommendation[]
+}
+
+/**
+ * BELOW_TARGET: under the learner's target. TARGET_REACHED / NO_TARGET: the aim is the next half band.
+ * TOP_BAND: band 9, nothing to diagnose.
+ */
+export type DiagnosisStatus = 'BELOW_TARGET' | 'TARGET_REACHED' | 'NO_TARGET' | 'TOP_BAND'
+
+/** ERRORS: errors in the criterion pull it down. RANGE: what the next band requires is missing. */
+export type BottleneckCause = 'ERRORS' | 'RANGE'
+
+export interface RaiseStep {
+  criterion: KgNodeRef
+  fromBand: number
+  toBand: number
+}
+
+export interface DiagnosisError {
+  errorType: KgNodeRef
+  count: number
+  quote: string | null
+  suggestion: string | null
+  /** Also in one of the previous attempts. */
+  recurring: boolean
+  remediable: boolean
+}
+
+export interface Bottleneck {
+  criterion: KgNodeRef
+  band: number
+  /** The next band of the criterion, whose descriptor is shown. */
+  nextBand: number
+  descriptorId: string | null
+  /** What the next band requires (KG BandDescriptor). */
+  descriptorVi: string | null
+  cause: BottleneckCause
+  causeVi: string
+  errors: DiagnosisError[]
+  requiredSubSkills: { subSkill: KgNodeRef; mastery: number | null }[]
+  /** Pronunciation estimated without pronunciation scores. */
+  indirect: boolean
+}
+
+export interface DiagnosisAction {
+  type: 'FIX_ERROR' | 'BUILD_RANGE'
+  criterion: KgNodeRef
+  titleVi: string
+  detailVi: string
+  resource: PracticeResource | null
+}
+
+/** GET /api/personalization/diagnosis/{submissionId}: why one attempt is not at the band aimed at. */
+export interface Diagnosis {
+  submissionId: string
+  skill: ProfileSkill
+  kgSkill: KgSkill
+  overallBand: number
+  targetBand: number | null
+  aimBand: number | null
+  status: DiagnosisStatus
+  headlineVi: string
+  /** Criterion raises that bring the overall band to the aim, lowest first. */
+  plan: RaiseStep[]
+  projectedBand: number | null
+  bottlenecks: Bottleneck[]
+  actions: DiagnosisAction[]
+}
+
+/** Skills that take a target band: the four skills and the overall band. */
+export type TargetSkill = 'OVERALL' | 'READING' | 'LISTENING' | ProfileSkill
+
+export interface SkillTarget {
+  skill: 'READING' | 'LISTENING' | ProfileSkill
+  /** Mean band of the last graded attempts; null without data. */
+  currentBand: number | null
+  targetBand: number | null
+  /** Target that reaches the overall target with the least effort; null without an overall target. */
+  suggestedBand: number | null
+}
+
+export interface Targets {
+  overallTarget: number | null
+  /** IELTS overall band from the four current bands; null unless all four are known. */
+  currentOverall: number | null
+  skills: SkillTarget[]
 }
 
 /** GET /api/personalization */
 export interface Personalization {
   skills: SkillProfile[]
+  /** Missing with an old backend. */
+  targets?: Targets | null
 }
 
 export type FlashcardDeckType = 'COURSE' | 'PERSONAL'

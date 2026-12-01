@@ -51,3 +51,11 @@ export function estimateBand(skill: SkillType, correct: number, total: number): 
 export function formatBand(band: number | null | undefined) {
   return band == null ? '—' : band.toFixed(1)
 }
+
+/** Label of a band section: "Band dưới 4.0", "Band 4.0–5.0", "Band 7.5+"; null without a range. */
+export function bandRangeLabel(min: number | null | undefined, max: number | null | undefined) {
+  if (min == null || max == null) return null
+  if (max >= 9) return `Band ${formatBand(min)}+`
+  if (min <= 1) return `Band dưới ${formatBand(max + 0.5)}`
+  return `Band ${formatBand(min)}–${formatBand(max)}`
+}

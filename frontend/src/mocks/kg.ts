@@ -37,8 +37,15 @@ function parseCsv(text: string): Record<string, string>[] {
   return body.map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ''])))
 }
 
-const nodes = new Map(parseCsv(nodesCsv).map((n) => [n.id, n]))
-const relationships = parseCsv(relationshipsCsv)
+// KG v0 rows only: the mock exercises are the v0 drills, and the contract sample (docs/kg-recommendations.sample.json)
+// was made on v0. The KG v1 modes (lessons, strategies, band-up, topics) are in fixtures/personalization.ts.
+const v0 = (row: Record<string, string>) => row.version === 'v0'
+const nodes = new Map(
+  parseCsv(nodesCsv)
+    .filter(v0)
+    .map((n) => [n.id, n]),
+)
+const relationships = parseCsv(relationshipsCsv).filter(v0)
 
 const edges = (type: string) =>
   relationships.filter((r) => r.type === type).map((r) => [r.from_id, r.to_id] as const)

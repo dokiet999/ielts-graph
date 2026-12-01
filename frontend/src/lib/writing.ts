@@ -16,12 +16,16 @@ export function countWords(text: string) {
   return trimmed === '' ? 0 : trimmed.split(/\s+/).length
 }
 
-/** Task 2 asks for 250 words. Task 1 (150 words, SRS 1.5.1) is not graded by the backend yet. */
+/** Task 2 asks for 250 words, Task 1 for 150 (SRS 1.5.1). */
 export function writingMinWords(taskType: string | null | undefined) {
   return taskType?.startsWith('QT_W1_') ? 150 : 250
 }
 
 export const CRITERION_LABEL: Record<WritingCriterionId, { name: string; hint: string }> = {
+  CRIT_W_TA: {
+    name: 'Task Achievement',
+    hint: 'Có câu tổng quan, chọn đúng đặc điểm chính và số liệu chính xác',
+  },
   CRIT_W_TR: { name: 'Task Response', hint: 'Trả lời đúng và đủ yêu cầu của đề' },
   CRIT_W_CC: { name: 'Coherence & Cohesion', hint: 'Bố cục, mạch lạc và liên kết ý' },
   CRIT_W_LR: { name: 'Lexical Resource', hint: 'Vốn từ và cách dùng từ' },
@@ -30,6 +34,9 @@ export const CRITERION_LABEL: Record<WritingCriterionId, { name: string; hint: s
 
 /** ErrorType ids of the ontology (the ones the backend lets through per criterion). */
 const ERROR_LABEL: Record<string, string> = {
+  ERR_NO_OVERVIEW: 'Thiếu câu tổng quan',
+  ERR_MISSING_KEY_FEATURE: 'Thiếu đặc điểm chính',
+  ERR_DATA_INACCURATE: 'Số liệu không chính xác',
   ERR_OFF_TOPIC: 'Lạc đề',
   ERR_PARTIAL_ANSWER: 'Trả lời chưa đủ các phần của đề',
   ERR_UNDER_LENGTH: 'Bài quá ngắn',

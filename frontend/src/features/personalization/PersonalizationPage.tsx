@@ -7,6 +7,7 @@ import {
   CircleCheck,
   Lightbulb,
   Sparkles,
+  Stethoscope,
   Target,
   TrendingUp,
 } from 'lucide-react'
@@ -16,18 +17,25 @@ import { Button } from '@/components/ui/button'
 import { ProgressBar } from '@/components/ui/progress'
 import { Select } from '@/components/ui/select'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states'
+import { DiagnosisView } from '@/features/diagnosis/DiagnosisPanel'
+import { TargetsSection } from './TargetsSection'
 import { errorMessage } from '@/lib/api'
-import { formatBand } from '@/lib/band'
+import { bandRangeLabel, formatBand } from '@/lib/band'
+import { diagnosisHeading } from '@/lib/diagnosis'
 import {
+  bandRange,
   criterionHint,
   criterionName,
+  KIND_LABEL,
   MASTERY_LABEL,
+  MODE_LABEL,
   masteryLevel,
   nodeName,
   personalizationErrorMessage,
   STATUS_LABEL,
   STATUS_TONE,
   TARGET_BANDS,
+  TRIGGER_NOTE,
   weaknessMessage,
 } from '@/lib/personalization'
 import { usePersonalization, useSetTargetBand } from '@/lib/queries'
@@ -35,7 +43,12 @@ import type {
   BandPoint,
   CriterionGap,
   CriterionProfile,
+  Diagnosis,
+  KgNodeRef,
   ProfileSkill,
+  Recommendation,
+  RecommendationMode,
+  ResourceKind,
   SkillProfile,
   Weakness,
 } from '@/lib/types'
@@ -127,9 +140,16 @@ function SkillHeader({ profile }: { profile: SkillProfile }) {
   )
 }
 
+/** Criteria by their IELTS name, other nodes by their Vietnamese name. */
+const pathStep = (n: KgNodeRef) => (n.id.startsWith('CRIT_') ? criterionName(n) : nodeName(n))
+
 /** Error → SubSkill → Criterion: the path in the Knowledge Graph that explains the weakness. */
 function KgPath({ w }: { w: Weakness }) {
-  const steps = [nodeName(w.errorType), nodeName(w.subSkill), criterionName(w.criterion)]
+  return <PathChips nodes={[w.errorType, w.subSkill, w.criterion]} />
+}
+
+function PathChips({ nodes }: { nodes: KgNodeRef[] }) {
+  const steps = nodes.map(pathStep)
   return (
     <p
       className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
@@ -195,6 +215,7 @@ function WeaknessCard({ w }: { w: Weakness }) {
               >
                 <BookOpenCheck className="size-4 text-primary" />
                 <span className="min-w-0 flex-1 text-sm font-medium">{rname}</span>
+                {r.kind && <Badge tone={KIND_TONE[r.kind]}>{KIND_LABEL[r.kind]}</Badge>}
                 {r.fixesError && <Badge tone="primary">Sửa đúng lỗi này</Badge>}
                 {r.practicedCount > 0 && (
                   <Badge tone="neutral">Đã luyện {r.practicedCount} lần</Badge>
@@ -216,6 +237,127 @@ function WeaknessCard({ w }: { w: Weakness }) {
         </p>
       )}
     </li>
+  )
+}
+
+const KIND_TONE: Record<ResourceKind, 'primary' | 'info' | 'warning' | 'success' | 'neutral'> = {
+  lesson: 'info',
+  drill: 'primary',
+  strategy: 'warning',
+  stretch: 'success',
+  model: 'neutral',
+}
+
+const MODES: RecommendationMode[] = ['REPAIR', 'BAND_UP', 'TOPIC']
+
+function RecommendationCard({ rec }: { rec: Recommendation }) {
+  const r = rec.resource
+  const name = r.nameVi ?? r.nameEn ?? r.resourceId
+  const range = bandRange(r.bands)
+  const note = TRIGGER_NOTE[rec.trigger]
+  return (
+    <li className="card space-y-3 p-5" aria-label={name}>
+      <div className="flex flex-wrap items-center gap-2">
+        {r.kind && <Badge tone={KIND_TONE[r.kind]}>{KIND_LABEL[r.kind]}</Badge>}
+        <p className="min-w-0 flex-1 font-semibold">{name}</p>
+        {range && <span className="text-xs text-muted-foreground">{range}</span>}
+      </div>
+      <PathChips nodes={rec.path} />
+      <p className="text-sm">
+        <span className="font-medium">Vì sao: </span>
+        {rec.reasonVi}
+      </p>
+      {note && (
+        <p className="flex items-start gap-2 rounded-xl bg-info-soft p-3 text-sm text-info">
+          <Lightbulb className="mt-0.5 size-4 shrink-0" />
+          {note}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {r.practicedCount > 0 && <Badge tone="neutral">Đã làm {r.practicedCount} lần</Badge>}
+        {r.exerciseId && (
+          <Button size="sm" variant="outline" asChild>
+            <Link to={`/run/${r.exerciseId}`} aria-label={`Luyện ngay: ${name}`}>
+              Luyện ngay <ArrowRight />
+            </Link>
+          </Button>
+        )}
+      </div>
+      {rec.prompt && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/60 p-3 text-sm">
+          <span className="text-muted-foreground">Đề cùng chủ đề hợp với band của bạn:</span>
+          <span className="font-medium">{rec.prompt.title}</span>
+          {bandRangeLabel(rec.prompt.bandMin, rec.prompt.bandMax) && (
+            <Badge tone="primary">{bandRangeLabel(rec.prompt.bandMin, rec.prompt.bandMax)}</Badge>
+          )}
+          {rec.prompt.attempts > 0 && <Badge>Đã làm {rec.prompt.attempts} lần</Badge>}
+          <Button size="sm" variant="outline" asChild className="ml-auto">
+            <Link to={`/run/${rec.prompt.exerciseId}`} aria-label={`Làm đề: ${rec.prompt.title}`}>
+              Làm đề <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+      )}
+    </li>
+  )
+}
+
+function emptyModeMessage(mode: RecommendationMode, profile: SkillProfile): string {
+  if (mode === 'REPAIR') return 'Không còn lỗi nào đang theo dõi.'
+  if (mode === 'BAND_UP')
+    return profile.targetBand === null
+      ? 'Chưa có tiêu chí nào cần nâng lên band kế tiếp. Chọn band mục tiêu để hệ thống so sánh với mục tiêu của bạn.'
+      : 'Các tiêu chí đã đạt band mục tiêu.'
+  return 'Chưa thấy chủ đề nào yếu hơn hẳn các chủ đề khác. Gợi ý theo chủ đề dựa trên band và từ vựng của các đề có gắn chủ đề mà bạn đã làm.'
+}
+
+/** KG v1: suggestions in three modes, each with the reason taken from the Knowledge Graph path. */
+function RecommendationsSection({ profile }: { profile: SkillProfile }) {
+  const recs = profile.recommendations
+  const lists: Record<RecommendationMode, Recommendation[]> = {
+    REPAIR: recs?.repair ?? [],
+    BAND_UP: recs?.bandUp ?? [],
+    TOPIC: recs?.topic ?? [],
+  }
+  const [mode, setMode] = useState<RecommendationMode>(
+    () => MODES.find((m) => lists[m].length > 0) ?? 'REPAIR',
+  )
+  if (!recs) return null
+  const items = lists[mode]
+  return (
+    <section aria-labelledby="recommend-heading">
+      <SectionLabel>
+        <span id="recommend-heading" className="flex items-center gap-2">
+          <Sparkles className="size-4" /> Đề xuất cho bạn
+        </span>
+      </SectionLabel>
+      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Chế độ gợi ý">
+        {MODES.map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={mode === m}
+            onClick={() => setMode(m)}
+            className={cn(
+              'rounded-xl px-3 py-1.5 text-sm font-medium transition-colors',
+              mode === m ? 'bg-primary-soft text-primary' : 'text-foreground/80 hover:bg-muted',
+            )}
+          >
+            {MODE_LABEL[m]} ({lists[m].length})
+          </button>
+        ))}
+      </div>
+      {items.length > 0 ? (
+        <ol className="space-y-4" aria-label={MODE_LABEL[mode]}>
+          {items.map((rec) => (
+            <RecommendationCard key={rec.resource.resourceId} rec={rec} />
+          ))}
+        </ol>
+      ) : (
+        <p className="card p-5 text-sm text-muted-foreground">{emptyModeMessage(mode, profile)}</p>
+      )}
+    </section>
   )
 }
 
@@ -263,6 +405,26 @@ function CriterionCard({ c, target }: { c: CriterionProfile; target: number | nu
   )
 }
 
+/** Why the latest graded attempt is not at the band aimed at, with a link to its result page. */
+function LatestDiagnosisSection({ diagnosis }: { diagnosis: Diagnosis }) {
+  return (
+    <section aria-labelledby="diagnosis-latest-heading">
+      <SectionLabel>
+        <span id="diagnosis-latest-heading" className="flex items-center gap-2">
+          <Stethoscope className="size-4" /> Bài gần nhất:{' '}
+          {diagnosisHeading(diagnosis).toLowerCase()}
+        </span>
+      </SectionLabel>
+      <DiagnosisView diagnosis={diagnosis} />
+      <Button size="sm" variant="ghost" asChild className="-ml-3 mt-2">
+        <Link to={`/submissions/${diagnosis.submissionId}`}>
+          Xem bài làm <ChevronRight />
+        </Link>
+      </Button>
+    </section>
+  )
+}
+
 function SkillView({ profile }: { profile: SkillProfile }) {
   const active = profile.weaknesses.filter((w) => w.status !== 'RESOLVED')
   const resolved = profile.weaknesses.filter((w) => w.status === 'RESOLVED')
@@ -285,6 +447,10 @@ function SkillView({ profile }: { profile: SkillProfile }) {
   return (
     <div className="space-y-10">
       <SkillHeader profile={profile} />
+
+      {profile.latestDiagnosis && <LatestDiagnosisSection diagnosis={profile.latestDiagnosis} />}
+
+      <RecommendationsSection key={profile.skill} profile={profile} />
 
       <section aria-labelledby="priority-heading">
         <SectionLabel>
@@ -374,6 +540,7 @@ export function PersonalizationPage() {
         title="Cá nhân hóa"
         subtitle="Điểm yếu của bạn qua các lần làm bài Writing và Speaking, xếp hạng bằng Knowledge Graph."
       />
+      {data?.targets && <TargetsSection targets={data.targets} />}
       <div className="mb-6 flex gap-2" role="tablist" aria-label="Kỹ năng">
         {(['WRITING', 'SPEAKING'] as const).map((s) => (
           <button

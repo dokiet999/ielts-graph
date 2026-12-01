@@ -10,10 +10,10 @@ import type {
   FlashcardRating,
   FlashcardStudyMode,
   KgRecommendationsRequest,
-  ProfileSkill,
   QuickSaveFlashcardInput,
   ReplaceExerciseQuestionsInput,
   SkillType,
+  TargetSkill,
   SpeakingSubmissionRequest,
   SubmissionRequest,
   TeacherCourseInput,
@@ -100,6 +100,7 @@ export const keys = {
   flashcardDueStudy: ['flashcards', 'due'] as const,
   flashcardStudy: (deckId: string, mode: FlashcardStudyMode) =>
     ['flashcards', 'study', deckId, mode] as const,
+  diagnosis: (submissionId: string) => ['diagnosis', submissionId] as const,
 }
 
 export const useDashboard = () => useQuery({ queryKey: keys.dashboard, queryFn: api.dashboard })
@@ -206,13 +207,28 @@ export const useKgRecommendations = (request: KgRecommendationsRequest | null) =
 export const usePersonalization = () =>
   useQuery({ queryKey: keys.personalization, queryFn: api.personalization, retry: false })
 
-/** The response is the updated personalization, so it replaces the cached one. */
+/** Diagnosis of one graded attempt. Not retried: a KG that is down answers 503 again right away. */
+export const useDiagnosis = (submissionId: string | null) =>
+  useQuery({
+    queryKey: keys.diagnosis(submissionId ?? ''),
+    queryFn: () => api.diagnosis(submissionId!),
+    enabled: !!submissionId,
+    retry: false,
+  })
+
+/**
+ * The response is the updated personalization, so it replaces the cached one. The diagnoses depend on the target,
+ * so they are fetched again.
+ */
 export function useSetTargetBand() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ skill, targetBand }: { skill: ProfileSkill; targetBand: number }) =>
+    mutationFn: ({ skill, targetBand }: { skill: TargetSkill; targetBand: number }) =>
       api.setTargetBand(skill, targetBand),
-    onSuccess: (data) => qc.setQueryData(keys.personalization, data),
+    onSuccess: (data) => {
+      qc.setQueryData(keys.personalization, data)
+      qc.invalidateQueries({ queryKey: ['diagnosis'] })
+    },
   })
 }
 
@@ -228,6 +244,13 @@ function useInvalidateAfterSubmit() {
     qc.invalidateQueries({ queryKey: keys.personalization })
   }
 }
+
+/** One read-aloud take of a pronunciation drill (practice feedback, nothing to invalidate). */
+export const useReadAloud = (exerciseId: string) =>
+  useMutation({
+    mutationFn: ({ item, audio, filename }: { item: string; audio: Blob; filename: string }) =>
+      api.readAloud(exerciseId, item, audio, filename),
+  })
 
 export function useSubmit() {
   const invalidate = useInvalidateAfterSubmit()

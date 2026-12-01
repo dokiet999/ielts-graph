@@ -162,12 +162,17 @@ export function toCourseDetail(r: BeCourseDetail): CourseDetail {
       title: s.title,
       description: s.description,
       ordering: s.ordering,
+      bandMin: s.bandMin ?? null,
+      bandMax: s.bandMax ?? null,
       lessons: s.lessons.map(toLessonSummary),
       exerciseCount: s.exerciseCount ?? 0,
+      mockTestCount: s.mockTestCount ?? 0,
       completedExerciseCount: s.completedExerciseCount ?? 0,
       flashcardDeckCount: s.flashcardDeckCount ?? 0,
       completedFlashcardDeckCount: s.completedFlashcardDeckCount ?? 0,
     })),
+    learnerBand: r.learnerBand ?? null,
+    recommendedSectionId: r.recommendedSectionId ?? null,
   }
 }
 
@@ -310,6 +315,7 @@ export function toSubmission(s: BeSubmissionSummary): Submission {
 }
 
 export const WRITING_CRITERIA: readonly WritingCriterionId[] = [
+  'CRIT_W_TA',
   'CRIT_W_TR',
   'CRIT_W_CC',
   'CRIT_W_LR',

@@ -1,6 +1,13 @@
 import axios from 'axios'
 import { formatBand } from './band'
-import type { KgNodeRef, Weakness, WeaknessStatus } from './types'
+import type {
+  KgNodeRef,
+  RecommendationMode,
+  RecommendationTrigger,
+  ResourceKind,
+  Weakness,
+  WeaknessStatus,
+} from './types'
 
 /** Target bands the learner can choose. */
 export const TARGET_BANDS = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9]
@@ -15,6 +22,35 @@ export const STATUS_TONE: Record<WeaknessStatus, 'danger' | 'warning' | 'success
   WEAK: 'danger',
   IMPROVING: 'warning',
   RESOLVED: 'success',
+}
+
+/** KG v1 Resource kinds, as shown on a recommendation. */
+export const KIND_LABEL: Record<ResourceKind, string> = {
+  lesson: 'Bài giải thích',
+  drill: 'Bài luyện',
+  strategy: 'Mẹo làm bài',
+  stretch: 'Nâng band',
+  model: 'Bài mẫu',
+}
+
+export const MODE_LABEL: Record<RecommendationMode, string> = {
+  REPAIR: 'Sửa lỗi',
+  BAND_UP: 'Nâng band',
+  TOPIC: 'Theo chủ đề',
+}
+
+/** Short note under a recommendation when the order is not the plain one. */
+export const TRIGGER_NOTE: Partial<Record<RecommendationTrigger, string>> = {
+  LOOP_GUARD: 'Bạn đã làm bài luyện nhưng lỗi vẫn lặp lại: xem bài giải thích trước.',
+  NOT_REMEDIABLE: 'Lỗi do thói quen hoặc sơ suất: mẹo làm bài giúp hơn một bài luyện ngắn.',
+}
+
+/** "Band 6–8", "Band 5", or null without bands. */
+export function bandRange(bands: number[] | null | undefined): string | null {
+  if (!bands || bands.length === 0) return null
+  const lo = Math.min(...bands)
+  const hi = Math.max(...bands)
+  return lo === hi ? `Band ${lo}` : `Band ${lo}–${hi}`
 }
 
 export type MasteryLevel = 'weak' | 'developing' | 'strong' | 'unknown'

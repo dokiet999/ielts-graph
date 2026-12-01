@@ -63,6 +63,34 @@ function renderPanel(props: Partial<Parameters<typeof RecommendedPractice>[0]> =
 beforeEach(() => vi.mocked(api.kgRecommendations).mockReset())
 
 describe('RecommendedPractice', () => {
+  it('KG v1: puts the lesson first with a note when the drill did not help', async () => {
+    const drill = response.recommendations[0]
+    vi.mocked(api.kgRecommendations).mockResolvedValue({
+      ...response,
+      recommendations: [
+        {
+          ...drill,
+          resourceId: 'RES_LESSON_ARTICLE_01',
+          nameVi: 'Bài giải thích: Mạo từ a / an / the',
+          kind: 'lesson',
+          trigger: 'LOOP_GUARD',
+          practicedCount: 0,
+        },
+        { ...drill, kind: 'drill', trigger: 'LOOP_GUARD', practicedCount: 2 },
+      ],
+    })
+    renderPanel()
+
+    const lesson = await screen.findByRole('listitem', {
+      name: 'Bài giải thích: Mạo từ a / an / the',
+    })
+    expect(within(lesson).getByText('Bài giải thích')).toBeInTheDocument()
+    expect(lesson).toHaveTextContent('xem bài giải thích trước')
+    const drillCard = screen.getByRole('listitem', { name: 'Bài tập mạo từ cơ bản' })
+    expect(drillCard).toHaveTextContent('Đã làm 2 lần')
+    expect(drillCard).not.toHaveTextContent('xem bài giải thích trước')
+  })
+
   it('asks the KG for the distinct errors and the integer band', async () => {
     vi.mocked(api.kgRecommendations).mockResolvedValue(response)
     renderPanel()
