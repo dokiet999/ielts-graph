@@ -100,6 +100,11 @@ export const keys = {
   flashcardDueStudy: ['flashcards', 'due'] as const,
   flashcardStudy: (deckId: string, mode: FlashcardStudyMode) =>
     ['flashcards', 'study', deckId, mode] as const,
+  scenarios: (p?: { topic?: string; difficulty?: string }) =>
+    ['speaking', 'scenarios', p?.topic ?? '', p?.difficulty ?? ''] as const,
+  scenarioDetail: (id: string) => ['speaking', 'scenarios', id] as const,
+  conversationHistory: ['speaking', 'history'] as const,
+  conversationDetail: (id: string) => ['speaking', 'sessions', id] as const,
 }
 
 export const useDashboard = () => useQuery({ queryKey: keys.dashboard, queryFn: api.dashboard })
@@ -1070,5 +1075,44 @@ export function useAiExtractFlashcards() {
   return useMutation({
     mutationFn: ({ lessonId, body }: { lessonId: string; body: AiExtractFlashcardsInput }) =>
       api.teacherAiExtractFlashcards(lessonId, body),
+  })
+}
+
+export const useScenarios = (params?: { topic?: string; difficulty?: string }) =>
+  useQuery({
+    queryKey: keys.scenarios(params),
+    queryFn: () => api.scenarios(params),
+  })
+
+export const useScenarioDetail = (id: string | undefined) =>
+  useQuery({
+    queryKey: keys.scenarioDetail(id ?? ''),
+    queryFn: () => api.scenarioDetail(id!),
+    enabled: !!id,
+  })
+
+export const useConversationHistory = () =>
+  useQuery({
+    queryKey: keys.conversationHistory,
+    queryFn: api.conversationHistory,
+  })
+
+export const useConversationDetail = (id: string | undefined) =>
+  useQuery({
+    queryKey: keys.conversationDetail(id ?? ''),
+    queryFn: () => api.conversationDetail(id!),
+    enabled: !!id,
+  })
+
+export function useFinishConversation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.finishConversation(id),
+    onSuccess: (res) => {
+      qc.setQueryData(keys.conversationDetail(res.id), res)
+      qc.invalidateQueries({ queryKey: keys.conversationHistory })
+      qc.invalidateQueries({ queryKey: keys.personalization })
+      qc.invalidateQueries({ queryKey: keys.flashcardHub })
+    },
   })
 }

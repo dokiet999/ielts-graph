@@ -75,6 +75,7 @@ import type {
   CategoryInput,
   CheckAnswerResponse,
   ContentStatus,
+  ConversationSessionDetail,
   CourseProgressOverview,
   CreateTeacherInput,
   ExerciseType,
@@ -93,6 +94,8 @@ import type {
   QuickSaveFlashcardInput,
   ReplaceExerciseQuestionsInput,
   ReviewQueueItem,
+  ScenarioDetail,
+  ScenarioSummary,
   ScheduleStatus,
   SectionFinalTestProgress,
   SkillType,
@@ -116,6 +119,7 @@ import type {
   User,
   UserStatus,
   WritingSubmissionRequest,
+  WsTicketResponse,
 } from './types'
 import { isRetryableSpeakingError, speakingSubmitMessage } from './speaking'
 import { isRetryableWritingError, writingSubmitMessage } from './writing'
@@ -839,4 +843,27 @@ export const api = {
         { timeout: 90_000 },
       ),
     ),
+
+  // ---------------------------------------------------------------- realtime speaking (F2/F3)
+  wsTicket: (): Promise<WsTicketResponse> =>
+    data(http.post<WsTicketResponse>('/ws/ticket')),
+  scenarios: (params?: { topic?: string; difficulty?: string }): Promise<ScenarioSummary[]> =>
+    data(
+      http.get<ScenarioSummary[]>('/scenarios', {
+        params: {
+          ...(params?.topic ? { topic: params.topic } : {}),
+          ...(params?.difficulty ? { difficulty: params.difficulty } : {}),
+        },
+      }),
+    ),
+  scenarioDetail: (id: string): Promise<ScenarioDetail> =>
+    data(http.get<ScenarioDetail>(`/scenarios/${id}`)),
+  conversationHistory: (): Promise<ConversationSessionDetail[]> =>
+    data(http.get<ConversationSessionDetail[]>('/conversations/history')),
+  conversationDetail: (id: string): Promise<ConversationSessionDetail> =>
+    data(http.get<ConversationSessionDetail>(`/conversations/${id}`)),
+  conversationHint: (id: string): Promise<{ hints: string[] }> =>
+    data(http.post<{ hints: string[] }>(`/conversations/${id}/hint`)),
+  finishConversation: (id: string): Promise<ConversationSessionDetail> =>
+    data(http.post<ConversationSessionDetail>(`/conversations/${id}/finish`)),
 }

@@ -84,6 +84,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/flashcards/cards/*/review").hasRole("STUDENT")
                         .requestMatchers("/api/flashcards/personal/**", "/api/flashcards/hub", "/api/flashcards/due")
                         .hasRole("STUDENT")
+                        // Realtime speaking WebSocket ticket & learner conversations (NFR-10, F2, F3)
+                        .requestMatchers(HttpMethod.POST, "/api/ws/ticket").hasRole("STUDENT")
+                        .requestMatchers("/api/conversations/**").hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/api/scenarios/**").authenticated()
+                        // Handshake ticket is validated by WsTicketHandshakeInterceptor
+                        .requestMatchers("/ws/conversation").permitAll()
                         // Must come before the public /api/courses/** rule below
                         .requestMatchers(HttpMethod.GET, "/api/courses/my").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BookOpen, History, House, Layers, Menu, Sparkles, UserRound, X } from 'lucide-react'
+import { BookOpen, History, House, Layers, Menu, Mic, Sparkles, UserRound, X } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
 import { DEMO_MODE } from '@/lib/demo'
@@ -10,6 +10,7 @@ import { ThemeToggle, UserMenu } from './UserMenu'
 const NAV = [
   { to: '/', label: 'Trang chủ', icon: House, end: true },
   { to: '/courses', label: 'Khóa học', icon: BookOpen },
+  { to: '/speaking', label: 'Luyện nói AI', icon: Mic },
   { to: '/vocabulary', label: 'Vocabulary', icon: Layers },
   { to: '/history', label: 'Lịch sử làm bài', icon: History },
   { to: '/personalization', label: 'Cá nhân hóa', icon: Sparkles },

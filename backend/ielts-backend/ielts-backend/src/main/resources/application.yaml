@@ -2,6 +2,17 @@ spring:
   application:
     name: ielts-backend
 
+  threads:
+    virtual:
+      enabled: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      repositories:
+        enabled: false
+
   # Credentials come from environment variables so they are never committed (see backend/README.md)
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/ielts_graph}
@@ -61,3 +72,24 @@ app:
   jobs:
     # Background jobs (StaleGradingJob, ProfileBackfillJob)
     enabled: ${APP_JOBS_ENABLED:true}
+  conversation:
+    lock:
+      mode: ${VOICE_LOCK_MODE:memory}
+      ttl-seconds: ${VOICE_LOCK_TTL_SECONDS:60}
+      heartbeat-seconds: ${VOICE_LOCK_HEARTBEAT_SECONDS:20}
+    ticket:
+      ttl-seconds: ${WS_TICKET_TTL_SECONDS:30}
+    speech:
+      turn-url: ${CONVERSATION_STT_URL:http://127.0.0.1:8000/transcribe-turn}
+      tts-url: ${CONVERSATION_TTS_URL:http://127.0.0.1:8000/synthesize}
+      tts-enabled: ${CONVERSATION_TTS_ENABLED:true}
+      timeout-seconds: ${CONVERSATION_SPEECH_TIMEOUT:30}
+      fake: ${CONVERSATION_SPEECH_FAKE:false}
+    llm:
+      streaming-model: ${GEMINI_STREAMING_MODEL:gemini-3.5-flash-lite}
+      fake: ${CONVERSATION_LLM_FAKE:false}
+
+management:
+  health:
+    redis:
+      enabled: false

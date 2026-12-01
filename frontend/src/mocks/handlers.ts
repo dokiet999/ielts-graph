@@ -3556,4 +3556,155 @@ export const handlers = [
     persist()
     return ok(toBeSubmissionDetail(s))
   }),
+
+  // ---------------------------------------------------------------- realtime speaking (mock)
+  http.post(`${API}/ws/ticket`, async ({ request }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    return ok({ ticket: 'mock-ws-ticket-' + Date.now(), expiresInSeconds: 30 })
+  }),
+
+  http.get(`${API}/scenarios`, async ({ request }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    return ok(mockScenarios)
+  }),
+
+  http.get(`${API}/scenarios/:id`, async ({ request, params }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    const found = mockScenarios.find((s) => s.id === params.id) ?? mockScenarios[0]
+    return ok(found)
+  }),
+
+  http.get(`${API}/conversations/history`, async ({ request }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    return ok(mockConversations)
+  }),
+
+  http.get(`${API}/conversations/:id`, async ({ request, params }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    const found = mockConversations.find((c) => c.id === params.id) ?? mockConversations[0]
+    return ok(found)
+  }),
+
+  http.post(`${API}/conversations/:id/hint`, async ({ request }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    return ok({
+      hints: [
+        'Yes, I have a reservation under Minh Nguyen for three nights.',
+        'Could I possibly have a quiet room away from the elevator, please?',
+      ],
+    })
+  }),
+
+  http.post(`${API}/conversations/:id/finish`, async ({ request, params }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    const found = mockConversations.find((c) => c.id === params.id) ?? mockConversations[0]
+    return ok(found)
+  }),
+]
+
+const mockScenarios = [
+  {
+    id: '70000000-0000-0000-0000-000000000001',
+    title: 'Hotel Check-in & Room Request',
+    topic: 'Travel & Accommodation',
+    difficultyLevel: 'ELEMENTARY',
+    targetBand: 5.5,
+    context: 'Bạn vừa đến một khách sạn ở London và cần làm thủ tục nhận phòng yên tĩnh.',
+    aiPersona: 'Friendly Hotel Receptionist (Emma)',
+    aiOpeningLine: 'Good evening and welcome to the Kensington Garden Hotel! Do you have a reservation with us today?',
+    userRole: 'Khách du lịch nhận phòng',
+    systemPrompt: 'You are Emma, a hotel receptionist.',
+    defaultAccent: 'UK',
+    defaultGender: 'FEMALE',
+    targetSubskills: ['SUB_SOUND', 'SUB_FLUENCY', 'SUB_PREPOSITION'],
+    recommended: false,
+    matchedWeakSubskills: [],
+    taskCount: 3,
+    suggestedVocab: [
+      {
+        term: 'reservation',
+        definitionVi: 'đặt phòng trước',
+        exampleSentence: 'I have a reservation under the name Minh.',
+      },
+    ],
+    tasks: [
+      {
+        id: '71000000-0000-0000-0000-000000000101',
+        description: 'Xác nhận tên đặt phòng và số đêm lưu trú',
+        hintEn: 'Yes, I have a reservation under Minh Nguyen for three nights.',
+        keywords: ['reservation', 'booking', 'nights'],
+        ordering: 1,
+      },
+      {
+        id: '71000000-0000-0000-0000-000000000102',
+        description: 'Yêu cầu phòng yên tĩnh',
+        hintEn: 'Could I have a quiet room away from the elevator, please?',
+        keywords: ['quiet', 'room'],
+        ordering: 2,
+      },
+    ],
+  },
+]
+
+const mockConversations = [
+  {
+    id: '80000000-0000-0000-0000-000000000001',
+    mode: 'SCENARIO',
+    scenarioId: '70000000-0000-0000-0000-000000000001',
+    scenarioTitle: 'Hotel Check-in & Room Request',
+    topic: 'Travel & Accommodation',
+    difficultyLevel: 'ELEMENTARY',
+    voiceAccent: 'UK',
+    voiceGender: 'FEMALE',
+    status: 'COMPLETED',
+    completedTaskIds: ['71000000-0000-0000-0000-000000000101'],
+    injectedFlashcards: [{ cardId: '51000000-0000-0000-0000-000000000201', term: 'deposit', definitionVi: 'tiền đặt cọc' }],
+    matchedFlashcardIds: ['51000000-0000-0000-0000-000000000201'],
+    overallBand: null,
+    acousticSummary: null,
+    structuredFeedback: {
+      turnCount: 2,
+      totalWords: 28,
+      detectedErrors: ['ERR_VERB_TENSE'],
+      vocabularySuggestions: [
+        {
+          term: 'complimentary',
+          definitionVi: 'miễn phí đi kèm',
+          exampleSentence: 'Is breakfast complimentary with this room?',
+        },
+      ],
+      summaryVi: 'Hoàn thành phiên hội thoại gồm 2 lượt nói (28 từ). Xem các gợi ý sửa lỗi ngữ pháp và từ vựng bên dưới.',
+    },
+    startedAt: new Date().toISOString(),
+    endedAt: new Date().toISOString(),
+    tasks: mockScenarios[0].tasks,
+    turns: [
+      {
+        id: '81000000-0000-0000-0000-000000000001',
+        turnIndex: 1,
+        speaker: 'AI',
+        transcript: 'Good evening and welcome to the Kensington Garden Hotel! Do you have a reservation with us today?',
+      },
+      {
+        id: '81000000-0000-0000-0000-000000000002',
+        turnIndex: 2,
+        speaker: 'USER',
+        transcript: 'Yes, I have a reservation and here is my deposit.',
+      },
+    ],
+  },
 ]

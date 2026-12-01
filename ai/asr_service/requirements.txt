@@ -7,3 +7,7 @@ jsonschema==4.23.0
 httpx==0.28.1
 requests==2.34.2
 num2words==0.5.14
+# Optional acoustic & neural TTS accelerators (graceful fallbacks exist when omitted):
+# praat-parselmouth>=0.4.5
+# kokoro-onnx>=0.4.0
+# soundfile>=0.12.1
