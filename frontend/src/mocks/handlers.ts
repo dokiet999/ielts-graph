@@ -311,7 +311,7 @@ const MOCK_OBJECTIVE_TYPES = new Set<QuestionType>([
 ])
 const tokenFor = (userId: string) => `mock-token.${userId}`
 
-/** Accepts the mock bearer token (login page) and HTTP Basic (demo mode, like the real backend). */
+/** Accepts only the mock bearer token issued by the mock login and register endpoints. */
 function currentUser(request: Request): StoredUser | null {
   const auth = request.headers.get('Authorization') ?? ''
   if (!auth.startsWith('Bearer mock-token.')) return null

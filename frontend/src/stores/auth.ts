@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { User } from '@/lib/types'
@@ -28,3 +29,17 @@ export const useAuthStore = create<AuthState>()(
     },
   ),
 )
+
+/**
+ * Cached queries belong to one account and their keys do not include the user, so the cache is dropped
+ * whenever the signed-in user changes: the logout button, a 401 that ends the session (expired or revoked
+ * token, locked account) or a login as someone else. A new token for the same user (password change)
+ * keeps the cache. Returns the unsubscribe function.
+ */
+export function clearQueriesOnUserChange(queryClient: QueryClient): () => void {
+  return useAuthStore.subscribe((state, previous) => {
+    if (state.user?.id !== previous.user?.id) {
+      queryClient.clear()
+    }
+  })
+}

@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
 import { LogOut, Moon, Sun, UserRound } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -36,7 +35,6 @@ export function UserMenu() {
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
   const navigate = useNavigate()
-  const qc = useQueryClient()
   if (!user) return null
 
   return (
@@ -68,8 +66,8 @@ export function UserMenu() {
         <DropdownMenuItem
           className="text-danger"
           onSelect={() => {
+            // The query cache is cleared by clearQueriesOnUserChange (stores/auth.ts)
             logout()
-            qc.clear()
             navigate('/login')
           }}
         >
