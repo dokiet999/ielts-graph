@@ -4,6 +4,7 @@ import com.ielts.backend.dto.request.UnlockFinalTestRequest;
 import com.ielts.backend.dto.response.ExerciseSummaryResponse;
 import com.ielts.backend.dto.response.FinalTestSessionDto;
 import com.ielts.backend.dto.response.FinalTestStatusResponse;
+import com.ielts.backend.dto.response.LessonCompletionResponse;
 import com.ielts.backend.dto.response.LessonDetailResponse;
 import com.ielts.backend.entity.*;
 import com.ielts.backend.enums.ExerciseType;
@@ -12,10 +13,12 @@ import com.ielts.backend.enums.SubmissionStatus;
 import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ForbiddenException;
 import com.ielts.backend.exception.customException.ResourceNotFoundException;
+import com.ielts.backend.exception.customException.UnauthorizedException;
 import com.ielts.backend.mapper.LessonMapper;
 import com.ielts.backend.repository.ExerciseRepository;
 import com.ielts.backend.repository.FinalTestGrantRepository;
 import com.ielts.backend.repository.FinalTestSessionRepository;
+import com.ielts.backend.repository.LessonCompletionRepository;
 import com.ielts.backend.repository.LessonRepository;
 import com.ielts.backend.repository.SectionRepository;
 import com.ielts.backend.repository.UserRepository;
@@ -42,6 +45,7 @@ import java.util.UUID;
 public class LessonServiceImpl implements LessonService {
 
     private final LessonRepository lessonRepository;
+    private final LessonCompletionRepository lessonCompletionRepository;
     private final SectionRepository sectionRepository;
     private final ExerciseRepository exerciseRepository;
     private final UserRepository userRepository;
@@ -58,9 +62,14 @@ public class LessonServiceImpl implements LessonService {
                 .orElseThrow(() -> new ResourceNotFoundException("Lesson", lessonId));
         courseAccessService.checkLessonAccess(lesson, username);
 
+        Users users = findUserOrNull(username);
+        Boolean completed = users != null
+                ? lessonCompletionRepository.existsByUserIdAndLessonId(users.getId(), lessonId)
+                : null;
+
         Course course = lesson.getSection().getCourse();
         return LessonDetailResponse.builder()
-                .lesson(lessonMapper.toResponse(lesson))
+                .lesson(lessonMapper.toResponse(lesson, completed))
                 .courseId(course.getId())
                 .courseTitle(course.getTitle())
                 .sectionId(lesson.getSection().getId())
@@ -70,6 +79,47 @@ public class LessonServiceImpl implements LessonService {
                 .exercises(summarize(
                         exerciseRepository.findByLessonIdAndExerciseTypeNotInOrderByOrderingAsc(lessonId, ExerciseType.TEST_TYPES),
                         username))
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public LessonCompletionResponse completeLesson(UUID lessonId, String username) {
+        Lesson lesson = lessonRepository.findVisibleByIdWithSectionAndCourse(lessonId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lesson", lessonId));
+        courseAccessService.checkLessonAccess(lesson, username);
+        Users users = findUserOrNull(username);
+        if (users == null) {
+            throw new UnauthorizedException("Authentication required");
+        }
+        LessonCompletion completion = lessonCompletionRepository.findByUserIdAndLessonId(users.getId(), lessonId)
+                .orElseGet(() -> lessonCompletionRepository.saveAndFlush(LessonCompletion.builder()
+                        .userId(users.getId())
+                        .lessonId(lessonId)
+                        .build()));
+        return LessonCompletionResponse.builder()
+                .lessonId(lessonId)
+                .completed(true)
+                .completedAt(completion.getCompletedAt())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public LessonCompletionResponse uncompleteLesson(UUID lessonId, String username) {
+        Lesson lesson = lessonRepository.findVisibleByIdWithSectionAndCourse(lessonId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lesson", lessonId));
+        courseAccessService.checkLessonAccess(lesson, username);
+        Users users = findUserOrNull(username);
+        if (users == null) {
+            throw new UnauthorizedException("Authentication required");
+        }
+        lessonCompletionRepository.deleteByUserIdAndLessonId(users.getId(), lessonId);
+        lessonCompletionRepository.flush();
+        return LessonCompletionResponse.builder()
+                .lessonId(lessonId)
+                .completed(false)
+                .completedAt(null)
                 .build();
     }
 

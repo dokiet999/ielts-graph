@@ -80,6 +80,19 @@ public interface ExerciseRepository extends JpaRepository<Exercise, UUID>, JpaSp
     List<Exercise> findAllByCourseIdAndLessonStatus(@Param("courseId") UUID courseId,
                                                     @Param("lessonStatus") ContentStatus lessonStatus);
 
+    @Query("""
+            select e from Exercise e
+            join fetch e.lesson l
+            join fetch l.section s
+            join fetch s.course c
+            where c.id = :courseId and l.status = :lessonStatus and e.exerciseType not in :excludedTypes
+            order by s.ordering asc, l.ordering asc, e.ordering asc
+            """)
+    List<Exercise> findAllByCourseIdAndLessonStatusExcludingTypes(
+            @Param("courseId") UUID courseId,
+            @Param("lessonStatus") ContentStatus lessonStatus,
+            @Param("excludedTypes") Collection<ExerciseType> excludedTypes);
+
     /** Exercises of every approved lesson in a section, except mock/final tests, ordered by lesson then exercise. */
     default List<Exercise> findBySectionIdOrdered(UUID sectionId) {
         return findBySectionIdExcludingTypes(sectionId, ExerciseType.TEST_TYPES, ContentStatus.APPROVED);

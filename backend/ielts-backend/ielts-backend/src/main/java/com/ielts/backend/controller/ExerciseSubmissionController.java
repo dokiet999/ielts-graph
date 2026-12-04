@@ -1,8 +1,10 @@
 package com.ielts.backend.controller;
 
 import com.ielts.backend.common.BaseResponse;
+import com.ielts.backend.dto.request.CheckAnswerRequest;
 import com.ielts.backend.dto.request.ObjectiveSubmissionRequest;
 import com.ielts.backend.dto.request.WritingSubmissionRequest;
+import com.ielts.backend.dto.response.CheckAnswerResponse;
 import com.ielts.backend.dto.response.ObjectiveSubmissionResultResponse;
 import com.ielts.backend.dto.response.SpeakingSubmissionResultResponse;
 import com.ielts.backend.dto.response.SubmissionResponse;
@@ -46,6 +48,15 @@ public class ExerciseSubmissionController {
     private final WritingSubmissionService writingSubmissionService;
     private final SpeakingSubmissionService speakingSubmissionService;
     private final SubmissionService submissionService;
+
+    @PostMapping("/{id}/check")
+    @Operation(summary = "Check a single question answer in lesson quiz or practice mode without storing an attempt")
+    public BaseResponse<CheckAnswerResponse> checkAnswer(@PathVariable UUID id,
+                                                         @AuthenticationPrincipal UserDetails principal,
+                                                         @Valid @RequestBody CheckAnswerRequest request) {
+        return BaseResponse.ofSuccess(objectiveSubmissionService.checkAnswer(
+                id, principal != null ? principal.getUsername() : null, request));
+    }
 
     @PostMapping("/{id}/submit")
     @Operation(summary = "Submit a Reading or Listening exercise (students only). Returns score, statistics by question type and incorrect questions")

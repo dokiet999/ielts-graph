@@ -2,6 +2,7 @@ package com.ielts.backend.controller;
 
 import com.ielts.backend.common.BaseResponse;
 import com.ielts.backend.dto.response.FlashcardDeckSummaryResponse;
+import com.ielts.backend.dto.response.LessonCompletionResponse;
 import com.ielts.backend.dto.response.LessonDetailResponse;
 import com.ielts.backend.service.FlashcardService;
 import com.ielts.backend.service.LessonService;
@@ -10,8 +11,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -41,5 +44,21 @@ public class LessonController {
             @AuthenticationPrincipal UserDetails principal) {
         return BaseResponse.ofSuccess(flashcardService.getLessonDecks(
                 id, principal != null ? principal.getUsername() : null));
+    }
+
+    @PostMapping("/{id}/complete")
+    @Operation(summary = "Mark a lesson as completed for the current user")
+    public BaseResponse<LessonCompletionResponse> completeLesson(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserDetails principal) {
+        return BaseResponse.ofSuccess(lessonService.completeLesson(id, principal != null ? principal.getUsername() : null));
+    }
+
+    @DeleteMapping("/{id}/complete")
+    @Operation(summary = "Unmark lesson completion for the current user")
+    public BaseResponse<LessonCompletionResponse> uncompleteLesson(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserDetails principal) {
+        return BaseResponse.ofSuccess(lessonService.uncompleteLesson(id, principal != null ? principal.getUsername() : null));
     }
 }

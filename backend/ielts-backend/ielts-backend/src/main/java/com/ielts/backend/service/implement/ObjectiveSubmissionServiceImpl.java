@@ -1,12 +1,16 @@
 package com.ielts.backend.service.implement;
 
+import com.ielts.backend.dto.request.CheckAnswerRequest;
 import com.ielts.backend.dto.request.ObjectiveSubmissionRequest;
+import com.ielts.backend.dto.response.CheckAnswerResponse;
 import com.ielts.backend.dto.response.IncorrectQuestionResponse;
 import com.ielts.backend.dto.response.QuestionResultResponse;
 import com.ielts.backend.dto.response.QuestionTypeStatResponse;
 import com.ielts.backend.dto.response.ObjectiveSubmissionResultResponse;
 import com.ielts.backend.dto.response.SubmissionResultResponse;
 import com.ielts.backend.entity.*;
+import com.ielts.backend.enums.ContentStatus;
+import com.ielts.backend.enums.ExerciseType;
 import com.ielts.backend.enums.QuestionType;
 import com.ielts.backend.enums.Role;
 import com.ielts.backend.enums.SkillType;
@@ -26,6 +30,7 @@ import com.ielts.backend.security.DbUserDetailsService;
 import com.ielts.backend.service.CourseAccessService;
 import com.ielts.backend.service.ObjectiveSubmissionService;
 import com.ielts.backend.service.finaltest.FinalTestGuard;
+import com.ielts.backend.service.grading.AnswerNormalizer;
 import com.ielts.backend.service.grading.BandConverter;
 import com.ielts.backend.service.grading.ObjectiveAnswerEvaluator;
 import com.ielts.backend.service.grading.ObjectiveAnswerEvaluator.Evaluation;
@@ -39,6 +44,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -120,6 +127,90 @@ public class ObjectiveSubmissionServiceImpl implements ObjectiveSubmissionServic
                 answers, request.getTimeSpent(), previous.isEmpty() ? 1 : previous.get(0).getAttemptNumber() + 1);
         finalTestGuard.closeSession(finalTestSession, response.getResult().getSubmissionId());
         return response;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CheckAnswerResponse checkAnswer(UUID exerciseId, String username, CheckAnswerRequest request) {
+        Exercise exercise = exerciseRepository.findByIdWithLessonAndCourse(exerciseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Exercise", exerciseId));
+        if (exercise.getLesson() != null) {
+            Lesson lesson = exercise.getLesson();
+            Course course = lesson.getSection().getCourse();
+            if (lesson.getStatus() != ContentStatus.APPROVED
+                    || !Boolean.TRUE.equals(course.getIsActive())
+                    || course.getPublishedAt() == null) {
+                throw new ResourceNotFoundException("Exercise", exerciseId);
+            }
+        }
+        if (ExerciseType.TEST_TYPES.contains(exercise.getExerciseType())) {
+            throw new ForbiddenException("Instant answer check is not allowed for Mock or Final tests");
+        }
+        if (!OBJECTIVE_SKILLS.contains(exercise.getSkillType())) {
+            throw new BadRequestException("INVALID_EXERCISE", "Instant answer check is only available for Reading and Listening questions");
+        }
+        courseAccessService.checkExerciseAccess(exercise, username);
+
+        Question question = questionRepository.findById(request.getQuestionId())
+                .orElseThrow(() -> new ResourceNotFoundException("Question", request.getQuestionId()));
+        if (!question.getExercise().getId().equals(exerciseId)) {
+            throw new ResourceNotFoundException("Question", request.getQuestionId());
+        }
+
+        List<QuestionOption> options = questionOptionRepository.findByQuestionIdInOrderByOrderingAsc(List.of(question.getId()));
+        List<QuestionOption> correctOptions = options.stream()
+                .filter(o -> Boolean.TRUE.equals(o.getIsCorrect()))
+                .toList();
+
+        boolean correct;
+        Object rawAnswer = request.getAnswer();
+        if (question.getQuestionType() == QuestionType.FILL_BLANK) {
+            String rawText = null;
+            if (rawAnswer instanceof Collection<?> col && !col.isEmpty() && col.iterator().next() != null) {
+                rawText = col.iterator().next().toString();
+            } else if (rawAnswer != null) {
+                rawText = rawAnswer.toString();
+            }
+            String normalized = AnswerNormalizer.normalize(rawText);
+            correct = !normalized.isEmpty() && correctOptions.stream()
+                    .anyMatch(o -> AnswerNormalizer.normalize(o.getOptionText()).equals(normalized));
+        } else {
+            Set<UUID> selectedIds = parseSelectedOptionIds(rawAnswer);
+            Set<UUID> correctIdSet = correctOptions.stream().map(QuestionOption::getId).collect(Collectors.toSet());
+            correct = !selectedIds.isEmpty() && selectedIds.equals(correctIdSet);
+        }
+
+        return CheckAnswerResponse.builder()
+                .correct(correct)
+                .correctOptionIds(correctOptions.stream().map(QuestionOption::getId).toList())
+                .acceptedAnswers(correctOptions.stream().map(QuestionOption::getOptionText).toList())
+                .explanation(question.getExplanation())
+                .build();
+    }
+
+    private static Set<UUID> parseSelectedOptionIds(Object rawAnswer) {
+        if (rawAnswer == null) {
+            return Set.of();
+        }
+        Set<UUID> ids = new HashSet<>();
+        if (rawAnswer instanceof Collection<?> col) {
+            for (Object item : col) {
+                if (item != null && !item.toString().isBlank()) {
+                    ids.add(parseOptionUuid(item.toString()));
+                }
+            }
+        } else if (!rawAnswer.toString().isBlank()) {
+            ids.add(parseOptionUuid(rawAnswer.toString()));
+        }
+        return ids;
+    }
+
+    private static UUID parseOptionUuid(String raw) {
+        try {
+            return UUID.fromString(raw.trim());
+        } catch (IllegalArgumentException ex) {
+            throw new BadRequestException("INVALID_ANSWER", "Invalid option ID");
+        }
     }
 
     /** Rejects unknown question ids and malformed answers in one 400 listing every problem. */
