@@ -3,6 +3,7 @@ package com.ielts.backend.config;
 import com.ielts.backend.websocket.ConversationWebSocketHandler;
 import com.ielts.backend.websocket.WsTicketHandshakeInterceptor;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
@@ -25,7 +26,14 @@ public class ConversationWebSocketConfig implements WebSocketConfigurer {
                 .setAllowedOriginPatterns("*");
     }
 
+    /**
+     * Raises the message size limits so that audio chunks fit (the container default is about 8 KB). Needs a real
+     * servlet container, so the tests, which run on a mock one, switch it off with
+     * app.websocket.container.enabled=false. Do not switch it off when the application runs: WebSocket would still
+     * work, but large audio messages would be refused.
+     */
     @Bean
+    @ConditionalOnProperty(name = "app.websocket.container.enabled", havingValue = "true", matchIfMissing = true)
     public ServletServerContainerFactoryBean createWebSocketContainer() {
         ServletServerContainerFactoryBean container = new ServletServerContainerFactoryBean();
         container.setMaxTextMessageBufferSize(64 * 1024);

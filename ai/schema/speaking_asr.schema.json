@@ -105,6 +105,12 @@
         "source": {
           "enum": ["gemini", "acoustic"],
           "description": "Who produced the scores. gemini: an AI estimate from listening to the audio; acoustic: acoustic measurement (Praat F0/prosody + Wav2Vec2/Whisper GOP)."
+        },
+        "final_sound_words": {
+          "type": "array",
+          "maxItems": 5,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Optional. Up to 5 words of the transcript whose final consonant the Gemini model heard dropped or replaced (ERR_FINAL_SOUND). An AI estimate from listening, shown only as a practice hint; empty when no case was clear."
         }
       }
     }

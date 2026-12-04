@@ -1,5 +1,9 @@
 # Test-only overrides, loaded on top of src/main/resources/application.yaml.
 app:
+  # The tests run on a mock servlet container, which has no WebSocket server container to configure
+  websocket:
+    container:
+      enabled: false
   security:
     # The integration tests authenticate with httpBasic(...); production only accepts Bearer JWTs
     http-basic:

@@ -45,12 +45,21 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class SpeakingGrader {
 
-    public static final String PROMPT_VERSION = "speaking-v1.2";
+    /**
+     * v1.3: positive-first scoring, amount and range of language, pronunciation scores read on the band-matched scale
+     * of the pronunciation call; new codes ERR_VERB_FORM and ERR_WORD_ORDER (ERR_FINAL_SOUND comes from the
+     * pronunciation call, see {@link #addFinalSoundEvidence}).
+     */
+    public static final String PROMPT_VERSION = "speaking-v1.3";
     private static final int MAX_RETRIES = 1;
     private static final int MAX_IMPROVEMENTS = 5;
     private static final String INDIRECT_PRONUNCIATION_NOTE =
             "Chưa có điểm phát âm từ máy nên band này chỉ là ước lượng gián tiếp. ";
     private static final String INDIRECT_MARKER = "gián tiếp";
+    private static final int MAX_FINAL_SOUND_EVIDENCE = 3;
+    private static final String FINAL_SOUND_HINT = "AI nghe bản ghi âm và cho rằng âm cuối của từ \"%s\" bị bỏ "
+            + "hoặc đọc chưa rõ. Hãy đọc chậm từ này và bật rõ phụ âm cuối. Đây chỉ là gợi ý luyện tập, "
+            + "AI có thể nghe nhầm.";
 
     private static final Pattern CODE_BLOCK_PATTERN = Pattern.compile("```(?:json)?\\s*([\\s\\S]*?)\\s*```");
     private static final Pattern NON_WORD_PATTERN = Pattern.compile("[^\\p{L}\\p{N}']+");
@@ -61,8 +70,19 @@ public class SpeakingGrader {
     private static final Map<String, Set<String>> ALLOWED_ERRORS_BY_CRITERION = Map.of(
             "CRIT_S_FC", Set.of("ERR_LONG_PAUSE", "ERR_SELF_CORRECTION", "ERR_SHORT_ANSWER"),
             "CRIT_S_LR", Set.of("ERR_WORD_CHOICE", "ERR_COLLOCATION", "ERR_REPETITION"),
-            "CRIT_S_GRA", Set.of("ERR_ARTICLE", "ERR_VERB_TENSE", "ERR_SVA", "ERR_NOUN_NUM", "ERR_PREP", "ERR_SENT_STRUCTURE"),
-            "CRIT_S_P", Set.of("ERR_MISPRONOUNCE", "ERR_WORD_STRESS", "ERR_MONOTONE")
+            "CRIT_S_GRA", Set.of("ERR_ARTICLE", "ERR_VERB_TENSE", "ERR_SVA", "ERR_NOUN_NUM", "ERR_PREP", "ERR_SENT_STRUCTURE",
+                    "ERR_VERB_FORM", "ERR_WORD_ORDER"),
+            "CRIT_S_P", Set.of("ERR_MISPRONOUNCE", "ERR_WORD_STRESS", "ERR_MONOTONE", "ERR_FINAL_SOUND")
+    );
+
+    /**
+     * Fluency and Coherence evidence is dropped, except for these codes. The grader reads a transcript that the
+     * recogniser has cleaned of fillers and pauses, and a manual check found its Fluency evidence right only about a
+     * third of the time (ordinary sentences and answers cut off by the time limit tagged as self-corrections). A short
+     * answer is visible in the transcript itself. The criterion comment still explains the band.
+     */
+    private static final Map<String, Set<String>> WHOLE_TEXT_EVIDENCE_KEPT = Map.of(
+            "CRIT_S_FC", Set.of("ERR_SHORT_ANSWER")
     );
 
     private final LlmClient llmClient;
@@ -184,8 +204,13 @@ public class SpeakingGrader {
         }
         ObjectNode rootNode = (ObjectNode) parsedNode;
 
-        // 1. The Part comes from the exercise, not from the LLM
+        // 1. The Part comes from the exercise, not from the LLM; keys the LLM added on its own inside a criterion or
+        //    an evidence item are dropped, not fatal
         rootNode.put("part", part);
+        int extraKeys = FeedbackKeyFilter.dropUnknownKeys(rootNode);
+        if (extraKeys > 0) {
+            log.warn("Removed {} key(s) the Speaking feedback schema does not allow", extraKeys);
+        }
         // 2. overall_band and out_of_calibration_range are derived, so a wrong value must not fail the grading
         applyDerivedBands(rootNode);
         trimImprovements(rootNode);
@@ -205,12 +230,16 @@ public class SpeakingGrader {
 
         // 5. Pronunciation evidence quotes a word of the transcript as the place of a sound problem. The grader
         //    cannot hear the audio and the scores are an AI estimate (whose phoneme claims studies found
-        //    stereotyped), so such a quote is not defensible: the evidence is dropped and only the band and
-        //    comment remain
+        //    stereotyped), so such a quote is not defensible: the LLM evidence is dropped. The only pronunciation
+        //    evidence is added from the pronunciation call, which heard the audio: the words it heard with a
+        //    dropped final sound, shown as a practice hint (ERR_FINAL_SOUND), never as a measurement
         SpeakingAsrResult.Pronunciation pronunciationScores = asr.pronunciation();
         ObjectNode pron = (ObjectNode) criteriaObject.path("CRIT_S_P");
         if (pron.path("evidence") instanceof ArrayNode evidence) {
             evidence.removeAll();
+            addFinalSoundEvidence(evidence, pronunciationScores, asr.transcript());
+        } else {
+            addFinalSoundEvidence(pron.putArray("evidence"), pronunciationScores, asr.transcript());
         }
         // Without scores the learner must be told the band is indirect, whether or not the LLM said so
         if (pronunciationScores == null) {
@@ -230,16 +259,44 @@ public class SpeakingGrader {
         return toResult(rootNode, part, overallBand, outOfCalibration, latencyMs);
     }
 
+    /**
+     * One ERR_FINAL_SOUND evidence item per word (at most {@value #MAX_FINAL_SOUND_EVIDENCE}) that the pronunciation
+     * call heard with a dropped final sound. The quote is the word as written in the transcript, so it always passes
+     * the quote check; a word the transcript does not contain is skipped.
+     */
+    static void addFinalSoundEvidence(ArrayNode evidence, SpeakingAsrResult.Pronunciation pronunciation, String transcript) {
+        if (pronunciation == null || pronunciation.finalSoundWords() == null || transcript == null) {
+            return;
+        }
+        for (String word : pronunciation.finalSoundWords()) {
+            if (evidence.size() >= MAX_FINAL_SOUND_EVIDENCE || word == null || word.isBlank()) {
+                continue;
+            }
+            Matcher m = Pattern.compile("(?i)(?<![\\p{L}'])" + Pattern.quote(word.trim()) + "(?![\\p{L}'])")
+                    .matcher(transcript);
+            if (!m.find()) {
+                continue;
+            }
+            ObjectNode item = evidence.addObject();
+            item.put("quote", m.group());
+            item.put("error_type", "ERR_FINAL_SOUND");
+            item.put("suggestion", FINAL_SOUND_HINT.formatted(m.group()));
+        }
+    }
+
     private void filterEvidence(String critKey, ObjectNode crit, String normalizedTranscript) {
         if (!(crit.path("evidence") instanceof ArrayNode evidenceArray)) {
             return;
         }
         Set<String> allowedErrors = ALLOWED_ERRORS_BY_CRITERION.getOrDefault(critKey, Set.of());
+        Set<String> kept = WHOLE_TEXT_EVIDENCE_KEPT.get(critKey);
         int removed = 0;
         Iterator<JsonNode> it = evidenceArray.elements();
         while (it.hasNext()) {
             JsonNode ev = it.next();
-            if (!allowedErrors.contains(ev.path("error_type").asText(""))
+            String errorType = ev.path("error_type").asText("");
+            if (!allowedErrors.contains(errorType)
+                    || (kept != null && !kept.contains(errorType))
                     || !isQuoteInTranscript(ev.path("quote").asText(""), normalizedTranscript)) {
                 it.remove();
                 removed++;

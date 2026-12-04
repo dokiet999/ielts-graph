@@ -7,6 +7,7 @@ The service has no authentication: it must listen on 127.0.0.1 only.
 """
 import logging
 import os
+import re
 import tempfile
 import threading
 import time
@@ -121,6 +122,12 @@ def compute_features(words, duration_sec: float, transcript: str) -> dict:
     }
 
 
+def words_in_transcript(words: list, transcript: str) -> list:
+    """Keeps the final-sound words the recogniser also heard, so every hint points at a word of the transcript."""
+    heard = set(re.findall(r"[a-z]+(?:'[a-z]+)?", transcript.lower()))
+    return [w for w in words if w in heard]
+
+
 async def save_upload(upload: UploadFile, path: Path) -> None:
     size = 0
     with open(path, "wb") as f:
@@ -186,6 +193,8 @@ async def transcribe(audio: UploadFile = File(...)):
             )
         else:
             pronunciation, pron_elapsed = collect_pronunciation(pron_future)
+        if pronunciation and "final_sound_words" in pronunciation:
+            pronunciation["final_sound_words"] = words_in_transcript(pronunciation["final_sound_words"], transcript)
         return JSONResponse(
             {
                 "schema_version": "1.0",

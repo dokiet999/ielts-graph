@@ -2,6 +2,7 @@ package com.ielts.backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.ielts.backend.service.grading.WritingEssayGrader;
 import com.ielts.backend.service.kg.KgGraphClient;
 import com.ielts.backend.service.llm.LlmClient;
 import org.junit.jupiter.api.BeforeEach;
@@ -173,7 +174,7 @@ class BandCoursesTest {
                         .content(objectMapper.writeValueAsString(Map.of("essayText", ESSAY, "timeSpent", 600))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.taskType").value("QT_W1_BAR"))
-                .andExpect(jsonPath("$.data.aiPromptVersion").value("writing-task1-v1.0"))
+                .andExpect(jsonPath("$.data.aiPromptVersion").value(WritingEssayGrader.TASK_1_PROMPT_VERSION))
                 .andExpect(jsonPath("$.data.rawFeedback.criteria.CRIT_W_TA.band").value(6));
 
         ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);

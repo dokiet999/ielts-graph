@@ -42,6 +42,7 @@ const ERROR_LABEL: Record<string, string> = {
   ERR_UNDER_LENGTH: 'Bài quá ngắn',
   ERR_UNCLEAR_POSITION: 'Quan điểm chưa rõ ràng',
   ERR_UNDERDEVELOPED: 'Ý chưa được phát triển',
+  ERR_OVERGENERALISE: 'Khái quát quá mức, thiếu dẫn chứng',
   ERR_LINKER_MISUSE: 'Dùng từ nối chưa đúng',
   ERR_LINKER_OVERUSE: 'Lạm dụng từ nối',
   ERR_NO_PARAGRAPH: 'Chưa chia đoạn',
@@ -51,6 +52,7 @@ const ERROR_LABEL: Record<string, string> = {
   ERR_REPETITION: 'Lặp từ',
   ERR_SPELLING: 'Sai chính tả',
   ERR_WORD_FORM: 'Sai dạng từ',
+  ERR_INFORMAL_STYLE: 'Văn phong quá thân mật',
   ERR_ARTICLE: 'Mạo từ',
   ERR_VERB_TENSE: 'Thì của động từ',
   ERR_SVA: 'Hòa hợp chủ ngữ - động từ',
@@ -58,6 +60,8 @@ const ERROR_LABEL: Record<string, string> = {
   ERR_PREP: 'Giới từ',
   ERR_SENT_STRUCTURE: 'Cấu trúc câu',
   ERR_PUNCT: 'Dấu câu',
+  ERR_VERB_FORM: 'Sai dạng động từ',
+  ERR_WORD_ORDER: 'Sai trật tự từ',
 }
 
 /** Unknown codes (the ontology can grow) are shown as they are. */
