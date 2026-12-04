@@ -36,13 +36,18 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class WritingEssayGrader {
 
-    /** v1.3: the essay can no longer close the {@code <essay>} tag (see {@link PromptSanitizer}). */
-    public static final String PROMPT_VERSION = "writing-v1.3";
     /**
-     * Task 1 has its own prompt; it is not calibrated against human scores yet (unlike Task 2, W9). The report is
-     * sanitized the same way as a Task 2 essay.
+     * v1.3: the essay can no longer close the {@code <essay>} tag (see {@link PromptSanitizer}).
+     * v1.4: positive-first scoring, error tolerance and band profiles (less pull toward 5-6); new codes
+     * ERR_OVERGENERALISE, ERR_INFORMAL_STYLE, ERR_VERB_FORM and ERR_WORD_ORDER.
      */
-    public static final String TASK_1_PROMPT_VERSION = "writing-task1-v1.0";
+    public static final String PROMPT_VERSION = "writing-v1.4";
+    /**
+     * Task 1 has its own prompt. v1.1: Task Achievement judged on content only (overview, key features, data
+     * accuracy with a tolerance for figures read by eye), same error tolerance as Task 2. The report is sanitized
+     * the same way as a Task 2 essay.
+     */
+    public static final String TASK_1_PROMPT_VERSION = "writing-task1-v1.1";
     private static final int MAX_RETRIES = 1;
     private static final int TASK_2_MIN_WORDS = 250;
     private static final int TASK_1_MIN_WORDS = 150;
@@ -57,10 +62,25 @@ public class WritingEssayGrader {
 
     private static final Map<String, Set<String>> ALLOWED_ERRORS_BY_CRITERION = Map.of(
             "CRIT_W_TA", Set.of("ERR_NO_OVERVIEW", "ERR_MISSING_KEY_FEATURE", "ERR_DATA_INACCURATE", "ERR_OFF_TOPIC"),
-            "CRIT_W_TR", Set.of("ERR_OFF_TOPIC", "ERR_PARTIAL_ANSWER", "ERR_UNCLEAR_POSITION", "ERR_UNDERDEVELOPED"),
+            "CRIT_W_TR", Set.of("ERR_OFF_TOPIC", "ERR_PARTIAL_ANSWER", "ERR_UNCLEAR_POSITION", "ERR_UNDERDEVELOPED",
+                    "ERR_OVERGENERALISE"),
             "CRIT_W_CC", Set.of("ERR_LINKER_MISUSE", "ERR_LINKER_OVERUSE", "ERR_NO_PARAGRAPH", "ERR_UNCLEAR_REFERENCE"),
-            "CRIT_W_LR", Set.of("ERR_WORD_CHOICE", "ERR_COLLOCATION", "ERR_REPETITION", "ERR_SPELLING", "ERR_WORD_FORM"),
-            "CRIT_W_GRA", Set.of("ERR_ARTICLE", "ERR_VERB_TENSE", "ERR_SVA", "ERR_NOUN_NUM", "ERR_PREP", "ERR_SENT_STRUCTURE", "ERR_PUNCT")
+            "CRIT_W_LR", Set.of("ERR_WORD_CHOICE", "ERR_COLLOCATION", "ERR_REPETITION", "ERR_SPELLING", "ERR_WORD_FORM",
+                    "ERR_INFORMAL_STYLE"),
+            "CRIT_W_GRA", Set.of("ERR_ARTICLE", "ERR_VERB_TENSE", "ERR_SVA", "ERR_NOUN_NUM", "ERR_PREP", "ERR_SENT_STRUCTURE", "ERR_PUNCT",
+                    "ERR_VERB_FORM", "ERR_WORD_ORDER")
+    );
+
+    /**
+     * Evidence of the whole-text criteria is dropped, except for the codes listed here. A manual check of graded
+     * essays found that evidence for Task Response/Achievement and Coherence and Cohesion was right only about a third
+     * of the time (a problem of a whole paragraph pinned on one sentence, correct linkers called wrong), while data
+     * errors in Task 1 were mostly right. The criterion comment still explains the band.
+     */
+    private static final Map<String, Set<String>> WHOLE_TEXT_EVIDENCE_KEPT = Map.of(
+            "CRIT_W_TA", Set.of("ERR_DATA_INACCURATE"),
+            "CRIT_W_TR", Set.of(),
+            "CRIT_W_CC", Set.of()
     );
 
     private final LlmClient llmClient;
@@ -219,6 +239,12 @@ public class WritingEssayGrader {
             rootNode.put("task", expectedTask);
         }
 
+        // 1a. Keys the LLM added on its own inside a criterion or an evidence item are dropped, not fatal
+        int extraKeys = FeedbackKeyFilter.dropUnknownKeys(rootNode);
+        if (extraKeys > 0) {
+            log.warn("Removed {} key(s) the Writing feedback schema does not allow", extraKeys);
+        }
+
         // 1b. overall_band and out_of_calibration_range are derived from the 4 criterion bands, so set them
         //     before validating: a wrong or missing value from the LLM must not fail the whole grading
         List<String> criteriaKeys = criteriaOf(rootNode.path("task").asText(expectedTask));
@@ -256,6 +282,11 @@ public class WritingEssayGrader {
                     // 3a. Kiểm tra error_type có thuộc đúng tiêu chí không
                     if (!allowedErrors.contains(errorType)) {
                         log.warn("Removing evidence in {} due to mismatched error_type '{}'", critKey, errorType);
+                        it.remove();
+                        continue;
+                    }
+                    Set<String> kept = WHOLE_TEXT_EVIDENCE_KEPT.get(critKey);
+                    if (kept != null && !kept.contains(errorType)) {
                         it.remove();
                         continue;
                     }

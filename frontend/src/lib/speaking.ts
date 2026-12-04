@@ -63,9 +63,12 @@ export const SPEAKING_ERROR_LABELS: Record<string, string> = {
   ERR_NOUN_NUM: 'Danh từ số ít/số nhiều',
   ERR_PREP: 'Giới từ',
   ERR_SENT_STRUCTURE: 'Cấu trúc câu',
+  ERR_VERB_FORM: 'Sai dạng động từ',
+  ERR_WORD_ORDER: 'Sai trật tự từ',
   ERR_MISPRONOUNCE: 'Phát âm chưa chuẩn',
   ERR_WORD_STRESS: 'Sai trọng âm từ',
   ERR_MONOTONE: 'Ngữ điệu đều / thiếu nhấn nhá',
+  ERR_FINAL_SOUND: 'Bỏ hoặc đọc sai âm cuối',
 }
 
 export const speakingErrorLabel = (code: string) => SPEAKING_ERROR_LABELS[code] ?? code

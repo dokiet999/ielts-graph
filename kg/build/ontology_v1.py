@@ -27,8 +27,8 @@ PREREQUISITES = [
 ]
 
 # New ErrorTypes: (id, name_vi, name_en, errant_code, affects, source of the AFFECTS link)
-# Not emitted by the AI grader yet (ai_detected = false): adding them to the prompts needs a new evaluation run
-# on essays that were not used before (the W9 held-out set has been looked at).
+# Emitted by the AI grader since writing-v1.4 / speaking-v1.3 (ai_detected = true). ERR_FINAL_SOUND comes from the
+# pronunciation call, which hears the audio, and is shown as a practice hint only.
 ERRORS = [
     ("ERR_FINAL_SOUND", "Bỏ hoặc đọc sai âm cuối", "Dropped or wrong final sound", "", "SUB_SOUND",
      "Final consonant deletion of Vietnamese learners (DOAJ 82714c90; TeachingEnglish MDA 2017)"),

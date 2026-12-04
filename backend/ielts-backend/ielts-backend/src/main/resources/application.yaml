@@ -21,7 +21,7 @@ app:
     provider: ${LLM_PROVIDER:gemini}
     api-key: ${GEMINI_API_KEY:${LLM_API_KEY:}}
     model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
-    temperature: 0.3
+    temperature: 0.1   # lower = the same essay gets the same bands more often
     max-tokens: 8192
     timeout-seconds: 60
   speaking:

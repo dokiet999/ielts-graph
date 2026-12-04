@@ -189,10 +189,27 @@ class SpeakingGraderTest {
     @Test
     void grade_quoteWithOtherPunctuationAndCase_isKept() {
         // the transcript has "the food is, the food was"
-        ((ObjectNode) criterion("CRIT_S_FC").path("evidence").get(1)).put("quote", "The food is the food was");
+        ((ObjectNode) criterion("CRIT_S_GRA").path("evidence").get(0)).put("quote", "The food is the food was");
         when(llmClient.chat(any(), any())).thenReturn(json());
 
-        assertThat(evidenceCount(grader.grade(PART, QUESTION, asr), "CRIT_S_FC")).isEqualTo(2);
+        assertThat(evidenceCount(grader.grade(PART, QUESTION, asr), "CRIT_S_GRA")).isEqualTo(3);
+    }
+
+    @Test
+    void grade_fluencyEvidence_onlyAShortAnswerIsKept() {
+        // the sample has ERR_LONG_PAUSE and ERR_SELF_CORRECTION, both quoted from the transcript
+        ((ArrayNode) criterion("CRIT_S_FC").path("evidence")).addObject()
+                .put("quote", "the food is, the food was")
+                .put("error_type", "ERR_SHORT_ANSWER")
+                .put("suggestion", "Nói dài hơn.");
+        when(llmClient.chat(any(), any())).thenReturn(json());
+
+        SpeakingGradingResult result = grader.grade(PART, QUESTION, asr);
+
+        assertThat(result.getCriteria().get(0).getEvidence())
+                .extracting(SpeakingGradingResult.EvidenceResult::getErrorType)
+                .containsExactly("ERR_SHORT_ANSWER");
+        assertThat(evidenceCount(result, "CRIT_S_GRA")).isEqualTo(3);
     }
 
     @Test
@@ -237,6 +254,56 @@ class SpeakingGraderTest {
         assertThat(p.getEvidence()).isEmpty();
         // the other criteria keep their evidence
         assertThat(evidenceCount(result, "CRIT_S_GRA")).isEqualTo(3);
+    }
+
+    // ---- final sounds heard by the pronunciation call (ERR_FINAL_SOUND) ----
+
+    private SpeakingAsrResult withFinalSoundWords(java.util.List<String> words) {
+        return new SpeakingAsrResult("1.0", "whisper-small", "en", asr.transcript(), asr.features(),
+                new SpeakingAsrResult.Pronunciation(70.0, 65.0, null, 60.0, "gemini", words));
+    }
+
+    @Test
+    void grade_finalSoundWords_becomeEvidenceQuotedAsInTheTranscript() {
+        when(llmClient.chat(any(), any())).thenReturn(json());
+
+        SpeakingGradingResult result = grader.grade(PART, QUESTION,
+                withFinalSoundWords(java.util.List.of("nang", "visit", "zebra", "swim", "stay", "food")));
+
+        java.util.List<SpeakingGradingResult.EvidenceResult> evidence = result.getCriteria().get(3).getEvidence();
+        // "zebra" is not in the transcript; at most 3 items; the quote keeps the transcript's case
+        assertThat(evidence).extracting(SpeakingGradingResult.EvidenceResult::getQuote)
+                .containsExactly("Nang", "visit", "swim");
+        assertThat(evidence).allSatisfy(ev -> {
+            assertThat(ev.getErrorType()).isEqualTo("ERR_FINAL_SOUND");
+            assertThat(ev.getComment()).contains("gợi ý luyện tập");
+        });
+    }
+
+    @Test
+    void grade_finalSoundWordInsideAnotherWord_isNotQuoted() {
+        when(llmClient.chat(any(), any())).thenReturn(json());
+
+        // "ear" occurs only inside other words ("year", "near")
+        SpeakingGradingResult result = grader.grade(PART, QUESTION, withFinalSoundWords(java.util.List.of("ear")));
+
+        assertThat(result.getCriteria().get(3).getEvidence()).isEmpty();
+    }
+
+    @Test
+    void asrResult_readsFinalSoundWordsFromSnakeCaseJson() throws Exception {
+        SpeakingAsrResult parsed = objectMapper.readValue("""
+                {"schema_version": "1.0", "asr_model": "whisper-small", "language": "en", "transcript": "I work",
+                 "features": {"duration_sec": 1, "word_count": 2, "speech_rate_wpm": 120, "pause_count": 0,
+                              "total_pause_sec": 0, "longest_pause_sec": 0},
+                 "pronunciation": {"accuracy": 70, "fluency": 60, "completeness": null, "prosody": 55,
+                                   "source": "gemini", "final_sound_words": ["work"]}}
+                """, SpeakingAsrResult.class);
+
+        assertThat(parsed.pronunciation().finalSoundWords()).containsExactly("work");
+        assertThat(parsed.toPronunciationMap()).containsEntry("final_sound_words", java.util.List.of("work"));
+        assertThat(asr.pronunciation().finalSoundWords()).isNull();
+        assertThat(asr.toPronunciationMap()).doesNotContainKey("final_sound_words");
     }
 
     @Test

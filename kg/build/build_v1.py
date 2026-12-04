@@ -115,7 +115,7 @@ def build_kg(v0_nodes, v0_rels, resources):
     for eid, vi, en, errant, sub, src in onto.ERRORS:
         category, remediable = onto.ERROR_ATTRS[eid]
         nodes.append(node("ErrorType", eid, vi, en, errant_code=errant, category=category,
-                          remediable=str(remediable).lower(), ai_detected="false"))
+                          remediable=str(remediable).lower(), ai_detected="true"))
         rels.append(rel("AFFECTS", eid, sub, src))
     for tid, vi, en, group in onto.TOPICS:
         nodes.append(node("Topic", tid, vi, en, category=group))
