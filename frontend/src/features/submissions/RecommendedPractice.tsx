@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/states'
 import { KIND_LABEL, TRIGGER_NOTE } from '@/lib/personalization'
+import { PRACTICE_PATH } from '@/lib/practice'
 import { useKgRecommendations } from '@/lib/queries'
 import {
   bandParam,
@@ -167,6 +168,13 @@ export function RecommendedPractice({
         <p className="mt-4 text-sm text-muted-foreground">
           Chưa có bài luyện cho: {unmatchedErrors.map(label).join(', ')}.
         </p>
+      )}
+      {matched.length > 0 && (
+        <Button size="sm" variant="link" asChild className="mt-4">
+          <Link to={PRACTICE_PATH}>
+            Xem tất cả trong Bài luyện của tôi <ArrowRight />
+          </Link>
+        </Button>
       )}
     </Section>
   )

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
+  BookmarkCheck,
+  BookmarkPlus,
   BookOpenCheck,
   ChevronRight,
   CircleCheck,
@@ -38,13 +40,20 @@ import {
   TRIGGER_NOTE,
   weaknessMessage,
 } from '@/lib/personalization'
-import { usePersonalization, useSetTargetBand } from '@/lib/queries'
+import { PRACTICE_PATH, savedResourceIds } from '@/lib/practice'
+import {
+  usePersonalization,
+  usePracticeItems,
+  useSavePracticeItem,
+  useSetTargetBand,
+} from '@/lib/queries'
 import type {
   BandPoint,
   CriterionGap,
   CriterionProfile,
   Diagnosis,
   KgNodeRef,
+  KgSkill,
   ProfileSkill,
   Recommendation,
   RecommendationMode,
@@ -165,6 +174,45 @@ function PathChips({ nodes }: { nodes: KgNodeRef[] }) {
   )
 }
 
+/** Saves a suggestion to the "My practice" tab; once saved, links to it. */
+function SaveToPracticeButton({
+  name,
+  input,
+}: {
+  name: string
+  input: {
+    resourceId: string
+    skill: KgSkill
+    mode: RecommendationMode
+    errorType?: string
+    reasonVi?: string
+  }
+}) {
+  const { data: items } = usePracticeItems()
+  const save = useSavePracticeItem()
+  if (savedResourceIds(items).has(input.resourceId)) {
+    return (
+      <Button size="sm" variant="ghost" asChild>
+        <Link to={PRACTICE_PATH} aria-label={`Đã lưu vào Bài luyện của tôi: ${name}`}>
+          <BookmarkCheck /> Đã lưu
+        </Link>
+      </Button>
+    )
+  }
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      disabled={save.isPending}
+      onClick={() => save.mutate(input)}
+      aria-label={`Lưu vào Bài luyện của tôi: ${name}`}
+      title={save.isError ? errorMessage(save.error) : undefined}
+    >
+      <BookmarkPlus /> {save.isError ? 'Lưu lại' : 'Lưu'}
+    </Button>
+  )
+}
+
 function MasteryBar({ mastery }: { mastery: number | null }) {
   const level = masteryLevel(mastery)
   return (
@@ -182,7 +230,7 @@ function MasteryBar({ mastery }: { mastery: number | null }) {
   )
 }
 
-function WeaknessCard({ w }: { w: Weakness }) {
+function WeaknessCard({ w, skill }: { w: Weakness; skill: KgSkill }) {
   const name = nodeName(w.errorType)
   return (
     <li className="card space-y-3 p-5" aria-label={name}>
@@ -221,6 +269,17 @@ function WeaknessCard({ w }: { w: Weakness }) {
                   <Badge tone="neutral">Đã luyện {r.practicedCount} lần</Badge>
                 )}
                 {r.exerciseId && (
+                  <SaveToPracticeButton
+                    name={rname}
+                    input={{
+                      resourceId: r.resourceId,
+                      skill,
+                      mode: 'REPAIR',
+                      errorType: r.fixesError ? w.errorType.id : undefined,
+                    }}
+                  />
+                )}
+                {r.exerciseId && (
                   <Button size="sm" variant="outline" asChild>
                     <Link to={`/run/${r.exerciseId}`} aria-label={`Luyện ngay: ${rname}`}>
                       Luyện ngay <ArrowRight />
@@ -250,7 +309,7 @@ const KIND_TONE: Record<ResourceKind, 'primary' | 'info' | 'warning' | 'success'
 
 const MODES: RecommendationMode[] = ['REPAIR', 'BAND_UP', 'TOPIC']
 
-function RecommendationCard({ rec }: { rec: Recommendation }) {
+function RecommendationCard({ rec, skill }: { rec: Recommendation; skill: KgSkill }) {
   const r = rec.resource
   const name = r.nameVi ?? r.nameEn ?? r.resourceId
   const range = bandRange(r.bands)
@@ -281,6 +340,21 @@ function RecommendationCard({ rec }: { rec: Recommendation }) {
               Luyện ngay <ArrowRight />
             </Link>
           </Button>
+        )}
+        {r.exerciseId && (
+          <SaveToPracticeButton
+            name={name}
+            input={{
+              resourceId: r.resourceId,
+              skill,
+              mode: rec.mode,
+              errorType:
+                rec.mode === 'REPAIR' && rec.path[0]?.id.startsWith('ERR_')
+                  ? rec.path[0].id
+                  : undefined,
+              reasonVi: rec.reasonVi,
+            }}
+          />
         )}
       </div>
       {rec.prompt && (
@@ -351,7 +425,7 @@ function RecommendationsSection({ profile }: { profile: SkillProfile }) {
       {items.length > 0 ? (
         <ol className="space-y-4" aria-label={MODE_LABEL[mode]}>
           {items.map((rec) => (
-            <RecommendationCard key={rec.resource.resourceId} rec={rec} />
+            <RecommendationCard key={rec.resource.resourceId} rec={rec} skill={profile.kgSkill} />
           ))}
         </ol>
       ) : (
@@ -461,7 +535,7 @@ function SkillView({ profile }: { profile: SkillProfile }) {
         {active.length > 0 ? (
           <ol className="space-y-4">
             {active.map((w) => (
-              <WeaknessCard key={w.errorType.id} w={w} />
+              <WeaknessCard key={w.errorType.id} w={w} skill={profile.kgSkill} />
             ))}
           </ol>
         ) : (

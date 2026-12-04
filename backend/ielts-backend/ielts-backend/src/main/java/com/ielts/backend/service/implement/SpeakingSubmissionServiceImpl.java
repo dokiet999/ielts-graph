@@ -28,6 +28,7 @@ import com.ielts.backend.repository.UserSubmissionRepository;
 import com.ielts.backend.security.DbUserDetailsService;
 import com.ielts.backend.service.CourseAccessService;
 import com.ielts.backend.service.LearnerProfileService;
+import com.ielts.backend.service.PracticeItemService;
 import com.ielts.backend.service.SpeakingSubmissionService;
 import com.ielts.backend.service.finaltest.FinalTestGuard;
 import com.ielts.backend.service.grading.SpeakingGrader;
@@ -110,6 +111,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     private final TransactionTemplate transactionTemplate;
     private final EnrollmentProgressSyncService enrollmentProgressSyncService;
     private final LearnerProfileService learnerProfileService;
+    private final PracticeItemService practiceItemService;
     private final FinalTestGuard finalTestGuard;
 
     @Value("${app.speaking.audio-dir:${java.io.tmpdir}/ielts-graph-speaking}")
@@ -200,12 +202,25 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
             throw persistFailure;
         }
         updateLearnerProfile(response.getSubmissionId());
+        recordPracticeSuggestions(response.getSubmissionId());
         try {
             enrollmentProgressSyncService.syncForUserAndExercise(pending.userId(), pending.exerciseId());
         } catch (Exception ex) {
             log.warn("Enrollment progress not synced for submission {}: {}", response.getSubmissionId(), ex.getMessage());
         }
         return response;
+    }
+
+    /**
+     * The "My practice" list is secondary to the grade too: if the Knowledge Graph is down, the attempt is returned
+     * without adding its suggestions (they stay on its result page).
+     */
+    private void recordPracticeSuggestions(UUID submissionId) {
+        try {
+            practiceItemService.recordSubmissionSuggestions(submissionId);
+        } catch (Exception ex) {
+            log.warn("Practice suggestions not recorded for submission {}: {}", submissionId, ex.getMessage());
+        }
     }
 
     /**

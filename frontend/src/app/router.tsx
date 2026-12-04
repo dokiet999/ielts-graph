@@ -42,6 +42,7 @@ import { SectionFlashcardsPage } from '@/features/flashcards/SectionFlashcardsPa
 import { FlashcardStudyPage } from '@/features/flashcards/FlashcardStudyPage'
 import { VocabularyDeckDetailPage } from '@/features/flashcards/VocabularyDeckDetailPage'
 import { PersonalizationPage } from '@/features/personalization/PersonalizationPage'
+import { PracticePage } from '@/features/practice/PracticePage'
 import { NotFoundPage } from '@/features/NotFoundPage'
 import { RouteError } from '@/features/RouteError'
 
@@ -72,6 +73,7 @@ export const router = createBrowserRouter([
                   { path: '/vocabulary', element: <FlashcardsHubPage /> },
                   { path: '/flashcards', element: <Navigate to="/vocabulary" replace /> },
                   { path: '/personalization', element: <PersonalizationPage /> },
+                  { path: '/practice', element: <PracticePage /> },
                   { path: '/profile', element: <ProfilePage /> },
                   { path: '/submissions/:submissionId', element: <ResultPage /> },
                 ],

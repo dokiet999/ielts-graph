@@ -7,7 +7,7 @@ import type { KgNodeRef, KgRecommendation, KgRecommendations, KgSkill } from '@/
 // the real backend would.
 
 /** RFC 4180 CSV: quoted fields may contain commas and "" for a quote. */
-function parseCsv(text: string): Record<string, string>[] {
+export function parseCsv(text: string): Record<string, string>[] {
   const rows: string[][] = []
   let row: string[] = []
   let field = ''

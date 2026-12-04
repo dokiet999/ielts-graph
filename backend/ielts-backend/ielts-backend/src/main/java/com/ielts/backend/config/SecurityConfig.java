@@ -109,6 +109,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/flashcards/cards/*/review").hasRole("STUDENT")
                         .requestMatchers("/api/flashcards/personal/**", "/api/flashcards/hub", "/api/flashcards/due")
                         .hasRole("STUDENT")
+                        // "My practice" tab: learners only
+                        .requestMatchers("/api/practice/**").hasRole("STUDENT")
                         // Must come before the public /api/courses/** rule below
                         .requestMatchers(HttpMethod.GET, "/api/courses/my").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()

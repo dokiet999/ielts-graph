@@ -92,9 +92,13 @@ import type {
   LoginInput,
   PagedResult,
   Personalization,
+  PracticeItem,
+  PracticeItemStatus,
+  PracticeLibraryItem,
   QuickSaveFlashcardInput,
   RegisterInput,
   ReplaceExerciseQuestionsInput,
+  SavePracticeItemInput,
   ReviewQueueItem,
   ScheduleStatus,
   SectionFinalTestProgress,
@@ -766,6 +770,18 @@ export const api = {
   },
   setTargetBand: (skill: TargetSkill, targetBand: number) =>
     data(http.put<Personalization>('/personalization/target-band', { skill, targetBand })),
+
+  // ---------------------------------------------------------------- "My practice" tab (student)
+  /** Practice exercises suggested to the learner, newest first. */
+  practiceItems: () => data(http.get<PracticeItem[]>('/practice/items')),
+  /** Every practice exercise of the Knowledge Graph, with the learner's attempts. */
+  practiceLibrary: () => data(http.get<PracticeLibraryItem[]>('/practice/library')),
+  /** Saves a suggestion of the personalization page; the backend reads it from the Knowledge Graph. */
+  savePracticeItem: (body: SavePracticeItemInput) =>
+    data(http.post<PracticeItem>('/practice/items', body)),
+  /** DISMISSED hides the item, SUGGESTED brings it back. */
+  setPracticeItemStatus: (id: string, status: Exclude<PracticeItemStatus, 'DONE'>) =>
+    data(http.patch<PracticeItem>(`/practice/items/${id}`, { status })),
 
   // ---------------------------------------------------------------- flashcards (student)
   sectionFlashcardDecks: (sectionId: string) =>

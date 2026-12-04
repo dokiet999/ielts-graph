@@ -1172,6 +1172,78 @@ export interface Recommendations {
   topic: Recommendation[]
 }
 
+// ---------------------------------------------------------------- "My practice" tab (GET /api/practice/items)
+
+/** SUBMISSION: from the errors of a graded attempt. PERSONALIZATION: saved by the learner. CHAT: from the chatbot. */
+export type PracticeItemSource = 'SUBMISSION' | 'PERSONALIZATION' | 'CHAT'
+
+/** DONE once the learner has a graded attempt on the exercise; DISMISSED when hidden by the learner. */
+export type PracticeItemStatus = 'SUGGESTED' | 'DONE' | 'DISMISSED'
+
+export interface PracticeItem {
+  id: string
+  resourceId: string
+  exerciseId: string
+  skill: KgSkill
+  mode: RecommendationMode
+  kind: ResourceKind | null
+  nameVi: string | null
+  nameEn: string | null
+  /** REPAIR: the KG path error → SubSkill → criterion; null otherwise. */
+  errorType: KgNodeRef | null
+  subSkill: KgNodeRef | null
+  criterion: KgNodeRef | null
+  reasonVi: string | null
+  source: PracticeItemSource
+  /** The graded attempt (SUBMISSION) or the chat message (CHAT) that suggested it. */
+  sourceRef: string | null
+  status: PracticeItemStatus
+  attemptCount: number
+  lastSubmissionId: string | null
+  /** Score of the last graded attempt, 0-100. */
+  lastPercentage: number | null
+  createdAt: string
+  updatedAt: string
+  completedAt: string | null
+}
+
+/** Skills of the practice library (a few Resources are for Reading). */
+export type LibrarySkill = KgSkill | 'SKILL_R' | 'SKILL_L'
+
+export interface CriterionRef extends KgNodeRef {
+  skill: LibrarySkill | null
+}
+
+/** GET /api/practice/library: every KG Resource the learner can open, with what it trains. */
+export interface PracticeLibraryItem {
+  resourceId: string
+  exerciseId: string
+  nameVi: string | null
+  nameEn: string | null
+  kind: ResourceKind
+  /** Writing and Speaking for grammar and vocabulary shared by both skills. */
+  skills: LibrarySkill[]
+  subSkills: KgNodeRef[]
+  criteria: CriterionRef[]
+  bands: number[]
+  topics: KgNodeRef[]
+  /** Errors it FIXES. */
+  fixes: KgNodeRef[]
+  /** Graded attempts of the learner on the exercise. */
+  practicedCount: number
+  /** The item of "My practice" when it is suggested to the learner (not hidden). */
+  practiceItemId: string | null
+}
+
+/** POST /api/practice/items: name, kind and exercise are read from the Knowledge Graph by the backend. */
+export interface SavePracticeItemInput {
+  resourceId: string
+  skill: KgSkill
+  mode: RecommendationMode
+  errorType?: string
+  reasonVi?: string
+}
+
 /**
  * BELOW_TARGET: under the learner's target. TARGET_REACHED / NO_TARGET: the aim is the next half band.
  * TOP_BAND: band 9, nothing to diagnose.

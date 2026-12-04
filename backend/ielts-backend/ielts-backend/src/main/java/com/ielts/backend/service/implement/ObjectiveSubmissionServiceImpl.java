@@ -25,6 +25,7 @@ import com.ielts.backend.repository.UserSubmissionRepository;
 import com.ielts.backend.security.DbUserDetailsService;
 import com.ielts.backend.service.CourseAccessService;
 import com.ielts.backend.service.ObjectiveSubmissionService;
+import com.ielts.backend.service.PracticeItemService;
 import com.ielts.backend.service.finaltest.FinalTestGuard;
 import com.ielts.backend.service.grading.BandConverter;
 import com.ielts.backend.service.grading.ObjectiveAnswerEvaluator;
@@ -74,6 +75,7 @@ public class ObjectiveSubmissionServiceImpl implements ObjectiveSubmissionServic
     private final BandConverter bandConverter;
     private final EnrollmentProgressSyncService enrollmentProgressSyncService;
     private final FinalTestGuard finalTestGuard;
+    private final PracticeItemService practiceItemService;
 
     @Override
     @Transactional
@@ -213,6 +215,8 @@ public class ObjectiveSubmissionServiceImpl implements ObjectiveSubmissionServic
         questionAnswers.forEach(qa -> qa.setSubmission(submission));
         questionAnswerRepository.saveAll(questionAnswers);
         enrollmentProgressSyncService.syncForUserAndExercise(users.getId(), exercise.getId());
+        // "My practice": a suggested practice exercise is now done
+        practiceItemService.recordAttempt(users.getId(), exercise.getId(), submission.getId(), score, maxScore);
 
         SubmissionResultResponse result = SubmissionResultResponse.builder()
                 .submissionId(submission.getId())

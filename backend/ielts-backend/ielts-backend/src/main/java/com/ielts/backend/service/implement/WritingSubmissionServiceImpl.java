@@ -23,6 +23,7 @@ import com.ielts.backend.repository.UserSubmissionRepository;
 import com.ielts.backend.security.DbUserDetailsService;
 import com.ielts.backend.service.CourseAccessService;
 import com.ielts.backend.service.LearnerProfileService;
+import com.ielts.backend.service.PracticeItemService;
 import com.ielts.backend.service.WritingSubmissionService;
 import com.ielts.backend.service.finaltest.FinalTestGuard;
 import com.ielts.backend.service.grading.WritingEssayGrader;
@@ -77,6 +78,7 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
     private final TransactionTemplate transactionTemplate;
     private final EnrollmentProgressSyncService enrollmentProgressSyncService;
     private final LearnerProfileService learnerProfileService;
+    private final PracticeItemService practiceItemService;
     private final FinalTestGuard finalTestGuard;
 
     /** What step 1 hands over to steps 2 and 3. Ids only, so nothing detached is reused across transactions. */
@@ -130,6 +132,7 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
             throw persistFailure;
         }
         updateLearnerProfile(response.getSubmissionId());
+        recordPracticeSuggestions(response.getSubmissionId());
         try {
             enrollmentProgressSyncService.syncForUserAndExercise(pending.userId(), pending.exerciseId());
         } catch (Exception ex) {
@@ -144,6 +147,18 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
         } catch (RuntimeException ex) {
             log.warn("Could not mark submission {} as FAILED, it is left to StaleGradingJob: {}",
                     submissionId, ex.getMessage());
+        }
+    }
+
+    /**
+     * The "My practice" list is secondary to the grade too: if the Knowledge Graph is down, the attempt is returned
+     * without adding its suggestions (they stay on its result page).
+     */
+    private void recordPracticeSuggestions(UUID submissionId) {
+        try {
+            practiceItemService.recordSubmissionSuggestions(submissionId);
+        } catch (Exception ex) {
+            log.warn("Practice suggestions not recorded for submission {}: {}", submissionId, ex.getMessage());
         }
     }
 

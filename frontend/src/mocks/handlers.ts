@@ -44,7 +44,9 @@ import type {
   DifficultyLevel,
   Exercise,
   ExerciseType,
+  KgSkill,
   QuestionType,
+  SavePracticeItemInput,
   SkillType,
   TargetSkill,
   User,
@@ -62,6 +64,16 @@ import { courses, exercises, type CourseRecord } from './fixtures/courses'
 import { diagnoseMock } from './diagnosis'
 import { personalizationFixture } from './fixtures/personalization'
 import { KgRequestError, recommend } from './kg'
+import {
+  addSubmissionSuggestions,
+  errorsOfFeedback,
+  PracticeRequestError,
+  practiceItemsOf,
+  practiceLibrary,
+  recordPracticeAttempt,
+  savePracticeItem,
+  setPracticeItemStatus,
+} from './practice'
 import {
   fakeSpeakingFeedback,
   SAMPLE_SPEAKING_FEATURES,
@@ -102,6 +114,27 @@ const fail = (status: number, code: string, message: string, details?: unknown) 
   )
 const unauthorized = () => fail(401, 'UNAUTHORIZED', 'Phiên đăng nhập đã hết hạn.')
 const forbidden = () => fail(403, 'FORBIDDEN', 'Bạn không có quyền truy cập chức năng này.')
+
+/**
+ * "My practice": the KG recommendations of a graded Writing/Speaking attempt join the list, like the backend does
+ * after grading. Secondary to the grade: a KG error leaves the list as it is.
+ */
+function recordPracticeSuggestions(
+  userId: string,
+  skill: KgSkill,
+  submissionId: string,
+  feedback: Record<string, unknown>,
+  band: number,
+) {
+  const errors = errorsOfFeedback(feedback)
+  if (!errors.length || localStorage.getItem(MOCK_KG_DOWN_KEY) === '1') return
+  try {
+    const params = new URLSearchParams({ skill, errors: errors.join(','), band: String(Math.floor(band)) })
+    addSubmissionSuggestions(userId, skill, submissionId, recommend(params).recommendations)
+  } catch {
+    // unknown error codes: nothing to add
+  }
+}
 
 const publicUser = ({
   password: _password,
@@ -1481,6 +1514,7 @@ export const handlers = [
     db.submissions.push(stored)
     finalTestSessions.delete(`${user.id}:${ex.id}`)
     persist()
+    recordPracticeAttempt(user.id, ex.id, stored.id, stored.score, stored.maxScore)
     const result: BeSubmitResult = { result: { submissionId: stored.id } }
     return ok(result)
   }),
@@ -1541,6 +1575,7 @@ export const handlers = [
     db.submissions.push(stored)
     finalTestSessions.delete(`${user.id}:${ex.id}`)
     persist()
+    recordPracticeSuggestions(user.id, 'SKILL_W', stored.id, stored.aiStructuredFeedback ?? {}, band)
     const result: BeWritingResult = {
       submissionId: stored.id,
       exerciseId: ex.id,
@@ -1662,6 +1697,7 @@ export const handlers = [
     db.submissions.push(stored)
     finalTestSessions.delete(`${user.id}:${ex.id}`)
     persist()
+    recordPracticeSuggestions(user.id, 'SKILL_S', stored.id, stored.aiStructuredFeedback ?? {}, band)
     const result: BeSpeakingResult = {
       submissionId: stored.id,
       exerciseId: ex.id,
@@ -1742,6 +1778,66 @@ export const handlers = [
     const targets = { ...(targetBands.get(user.id) ?? {}), [skill]: band }
     targetBands.set(user.id, targets)
     return ok(personalizationFixture(targets))
+  }),
+
+  // "My practice" tab: same contract as /api/practice/items (students only).
+  http.get(`${API}/practice/items`, async ({ request }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    if (user.role !== 'STUDENT') return forbidden()
+    return ok(practiceItemsOf(user.id))
+  }),
+
+  http.get(`${API}/practice/library`, async ({ request }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    if (user.role !== 'STUDENT') return forbidden()
+    if (localStorage.getItem(MOCK_KG_DOWN_KEY) === '1') {
+      return fail(
+        503,
+        'KG_UNAVAILABLE',
+        'The knowledge graph is temporarily unavailable. Please try again later',
+      )
+    }
+    const ids = new Set(exercises.map((e) => e.id))
+    const mine = userSubmissions(user.id)
+    return ok(
+      practiceLibrary(
+        user.id,
+        (id) => ids.has(id),
+        (id) => mine.filter((s) => s.exerciseId === id).length,
+      ),
+    )
+  }),
+
+  http.post(`${API}/practice/items`, async ({ request }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    if (user.role !== 'STUDENT') return forbidden()
+    try {
+      const body = (await request.json()) as SavePracticeItemInput
+      return ok(savePracticeItem(user.id, body, personalizationFixture(targetBands.get(user.id) ?? {})))
+    } catch (e) {
+      if (e instanceof PracticeRequestError) return fail(e.status, e.code, e.message)
+      throw e
+    }
+  }),
+
+  http.patch(`${API}/practice/items/:id`, async ({ request, params }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    if (user.role !== 'STUDENT') return forbidden()
+    try {
+      const body = (await request.json()) as { status?: string }
+      return ok(setPracticeItemStatus(user.id, String(params.id), body.status ?? ''))
+    } catch (e) {
+      if (e instanceof PracticeRequestError) return fail(e.status, e.code, e.message)
+      throw e
+    }
   }),
 
   // Same contract as GET /api/personalization/diagnosis/{id}; null for an attempt that cannot be diagnosed.

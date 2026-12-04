@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BookOpen, History, House, Layers, Menu, Sparkles, UserRound, X } from 'lucide-react'
+import {
+  BookOpen,
+  ClipboardList,
+  History,
+  House,
+  Layers,
+  Menu,
+  Sparkles,
+  UserRound,
+  X,
+} from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -12,6 +22,7 @@ const NAV = [
   { to: '/vocabulary', label: 'Vocabulary', icon: Layers },
   { to: '/history', label: 'Lịch sử làm bài', icon: History },
   { to: '/personalization', label: 'Cá nhân hóa', icon: Sparkles },
+  { to: '/practice', label: 'Bài luyện của tôi', icon: ClipboardList },
   { to: '/profile', label: 'Hồ sơ', icon: UserRound },
 ]
 

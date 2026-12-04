@@ -112,6 +112,29 @@ public class KgGraphClient {
             ORDER BY subSkillId, prerequisiteId
             """;
 
+    private static final String QUERY_RESOURCE = """
+            MATCH (r:Resource {id: $id})
+            RETURN r.id AS id, r.name_vi AS nameVi, r.name_en AS nameEn, coalesce(r.kind, 'drill') AS kind,
+                   r.sql_ref AS sqlRef, r.skill AS skill, [(r)-[:FIXES]->(e:ErrorType) | e.id] AS fixes
+            """;
+
+    // Practice library: every Resource with what it trains. The criteria (and their skill) come from the SubSkills it
+    // PRACTICES or TEACHES; a strategy also reaches its skill through the QuestionType it TARGETS.
+    private static final String QUERY_LIBRARY = """
+            MATCH (r:Resource)
+            RETURN r.id AS id, r.name_vi AS nameVi, r.name_en AS nameEn, coalesce(r.kind, 'drill') AS kind,
+                   r.sql_ref AS sqlRef, r.skill AS skill,
+                   [(r)-[:PRACTICES|TEACHES]->(s:SubSkill) | {id: s.id, nameVi: s.name_vi, nameEn: s.name_en}]
+                       AS subSkills,
+                   [(r)-[:PRACTICES|TEACHES]->(:SubSkill)<-[:HAS_SUBSKILL]-(c:Criterion)
+                       | {id: c.id, nameVi: c.name_vi, nameEn: c.name_en, skill: c.skill}] AS criteria,
+                   [(r)-[:TARGETS]->(:QuestionType)<-[:HAS_QUESTION_TYPE]-(k:Skill) | k.id] AS targetSkills,
+                   [(r)-[:SUITABLE_FOR]->(b:BandLevel) | b.value] AS bands,
+                   [(r)-[:ABOUT]->(t:Topic) | {id: t.id, nameVi: t.name_vi, nameEn: t.name_en}] AS topics,
+                   [(r)-[:FIXES]->(e:ErrorType) | {id: e.id, nameVi: e.name_vi, nameEn: e.name_en}] AS fixes
+            ORDER BY id
+            """;
+
     private final Driver driver;
 
     public record ErrorClassification(
@@ -204,6 +227,75 @@ public class KgGraphClient {
     public record TopicResourceRow(String topicId, String topicNameVi, String topicNameEn, String topicCategory,
                                    String resourceId, String nameVi, String nameEn, String kind, String sqlRef,
                                    List<Integer> bands) {}
+
+    /** One Resource node, with the ErrorTypes it FIXES ({@code skill} is null for a Resource of both skills). */
+    public record ResourceRow(String id, String nameVi, String nameEn, String kind, String sqlRef, String skill,
+                              List<String> fixes) {}
+
+    /** A node seen from a Resource (SubSkill, Topic, ErrorType). */
+    public record NodeRow(String id, String nameVi, String nameEn) {}
+
+    /** A Criterion with its skill (SKILL_W, SKILL_S). */
+    public record CriterionRow(String id, String nameVi, String nameEn, String skill) {}
+
+    /** Practice library: a Resource with what it trains (lists may repeat a node, callers deduplicate). */
+    public record LibraryResourceRow(String id, String nameVi, String nameEn, String kind, String sqlRef, String skill,
+                                     List<NodeRow> subSkills, List<CriterionRow> criteria, List<String> targetSkills,
+                                     List<Integer> bands, List<NodeRow> topics, List<NodeRow> fixes) {}
+
+    private static NodeRow nodeRow(Value v) {
+        return new NodeRow(v.get("id").asString(), v.get("nameVi").asString(null), v.get("nameEn").asString(null));
+    }
+
+    /** Every Resource of the KG, for the practice library. */
+    public List<LibraryResourceRow> findLibraryResources() {
+        TransactionConfig txConfig = TransactionConfig.builder().withTimeout(QUERY_TIMEOUT).build();
+        try (Session session = driver.session()) {
+            return session.executeRead(tx -> tx.run(QUERY_LIBRARY).list(record -> new LibraryResourceRow(
+                    record.get("id").asString(),
+                    record.get("nameVi").asString(null),
+                    record.get("nameEn").asString(null),
+                    record.get("kind").asString("drill"),
+                    record.get("sqlRef").asString(null),
+                    record.get("skill").asString(null),
+                    record.get("subSkills").asList(KgGraphClient::nodeRow),
+                    record.get("criteria").asList(v -> new CriterionRow(v.get("id").asString(),
+                            v.get("nameVi").asString(null), v.get("nameEn").asString(null),
+                            v.get("skill").asString(null))),
+                    record.get("targetSkills").asList(Value::asString),
+                    record.get("bands").asList(Value::asInt),
+                    record.get("topics").asList(KgGraphClient::nodeRow),
+                    record.get("fixes").asList(KgGraphClient::nodeRow)
+            )), txConfig);
+        } catch (Exception e) {
+            throw new KgUnavailableException("Knowledge graph query failed", e);
+        }
+    }
+
+    /** The Resource with this id, or null when the KG has no such Resource. */
+    public ResourceRow findResource(String resourceId) {
+        if (resourceId == null || resourceId.isBlank()) {
+            return null;
+        }
+        TransactionConfig txConfig = TransactionConfig.builder().withTimeout(QUERY_TIMEOUT).build();
+        try (Session session = driver.session()) {
+            List<ResourceRow> rows = session.executeRead(tx -> tx.run(
+                    QUERY_RESOURCE,
+                    Values.parameters("id", resourceId)
+            ).list(record -> new ResourceRow(
+                    record.get("id").asString(),
+                    record.get("nameVi").asString(null),
+                    record.get("nameEn").asString(null),
+                    record.get("kind").asString("drill"),
+                    record.get("sqlRef").asString(null),
+                    record.get("skill").asString(null),
+                    record.get("fixes").asList(Value::asString)
+            )), txConfig);
+            return rows.isEmpty() ? null : rows.get(0);
+        } catch (Exception e) {
+            throw new KgUnavailableException("Knowledge graph query failed", e);
+        }
+    }
 
     public List<ErrorClassification> classifyErrors(String skill, List<String> errors) {
         if (errors == null || errors.isEmpty()) {

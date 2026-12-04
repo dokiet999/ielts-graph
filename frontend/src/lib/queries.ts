@@ -10,8 +10,11 @@ import type {
   FlashcardRating,
   FlashcardStudyMode,
   KgRecommendationsRequest,
+  PracticeItem,
+  PracticeItemStatus,
   QuickSaveFlashcardInput,
   ReplaceExerciseQuestionsInput,
+  SavePracticeItemInput,
   SkillType,
   TargetSkill,
   SpeakingSubmissionRequest,
@@ -44,6 +47,8 @@ export const keys = {
   kgRecommendations: (r: KgRecommendationsRequest | null) =>
     ['kg', 'recommendations', r?.skill, r?.errors.join(','), r?.band] as const,
   personalization: ['personalization'] as const,
+  practiceItems: ['practice', 'items'] as const,
+  practiceLibrary: ['practice', 'library'] as const,
   categories: ['categories'] as const,
   adminCategories: (p: { isActive?: boolean; q?: string; page?: number; size?: number }) =>
     ['admin', 'categories', p.isActive ?? 'all', p.q ?? '', p.page ?? 1, p.size ?? 10] as const,
@@ -232,6 +237,55 @@ export function useSetTargetBand() {
   })
 }
 
+// ---------------------------------------------------------------- "My practice" tab
+
+export const usePracticeItems = () =>
+  useQuery({ queryKey: keys.practiceItems, queryFn: api.practiceItems })
+
+/** Not retried: a KG that is down answers 503 again right away. */
+export const usePracticeLibrary = (enabled = true) =>
+  useQuery({
+    queryKey: keys.practiceLibrary,
+    queryFn: api.practiceLibrary,
+    enabled,
+    retry: false,
+    staleTime: 5 * 60_000,
+  })
+
+/**
+ * Replaces the item in place in the cached list (a new one goes first), so the tab needs no refetch. The library
+ * shows which exercises are in the list, so it is fetched again.
+ */
+function useStorePracticeItem() {
+  const qc = useQueryClient()
+  return (item: PracticeItem) => {
+    qc.setQueryData<PracticeItem[]>(keys.practiceItems, (old) => {
+      if (!old) return old
+      return old.some((i) => i.id === item.id)
+        ? old.map((i) => (i.id === item.id ? item : i))
+        : [item, ...old]
+    })
+    qc.invalidateQueries({ queryKey: keys.practiceLibrary })
+  }
+}
+
+export function useSavePracticeItem() {
+  const store = useStorePracticeItem()
+  return useMutation({
+    mutationFn: (body: SavePracticeItemInput) => api.savePracticeItem(body),
+    onSuccess: store,
+  })
+}
+
+export function useSetPracticeItemStatus() {
+  const store = useStorePracticeItem()
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: Exclude<PracticeItemStatus, 'DONE'> }) =>
+      api.setPracticeItemStatus(id, status),
+    onSuccess: store,
+  })
+}
+
 function useInvalidateAfterSubmit() {
   const qc = useQueryClient()
   // Scores, progress and history all depend on submissions.
@@ -242,6 +296,8 @@ function useInvalidateAfterSubmit() {
     qc.invalidateQueries({ queryKey: keys.mySubmissions })
     qc.invalidateQueries({ queryKey: keys.dashboard })
     qc.invalidateQueries({ queryKey: keys.personalization })
+    // A graded attempt adds suggestions (Writing/Speaking) or completes one (practice exercise)
+    qc.invalidateQueries({ queryKey: ['practice'] })
   }
 }
 

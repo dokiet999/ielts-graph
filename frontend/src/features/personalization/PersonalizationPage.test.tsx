@@ -9,7 +9,12 @@ import { PersonalizationPage } from './PersonalizationPage'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
-  api: { personalization: vi.fn(), setTargetBand: vi.fn() },
+  api: {
+    personalization: vi.fn(),
+    setTargetBand: vi.fn(),
+    practiceItems: vi.fn(),
+    savePracticeItem: vi.fn(),
+  },
 }))
 
 function renderPage() {
@@ -27,6 +32,50 @@ describe('PersonalizationPage', () => {
   beforeEach(() => {
     vi.mocked(api.personalization).mockResolvedValue(personalizationFixture({}))
     vi.mocked(api.setTargetBand).mockResolvedValue(personalizationFixture({ WRITING: 7 }))
+    vi.mocked(api.practiceItems).mockResolvedValue([])
+  })
+
+  it('saves a practice resource to "My practice", then links to it', async () => {
+    const user = userEvent.setup()
+    const name = 'Bài tập kết hợp từ (collocation)'
+    vi.mocked(api.savePracticeItem).mockImplementation(async (body) => ({
+      id: 'p1',
+      resourceId: body.resourceId,
+      exerciseId: '60000000-0000-0000-0000-000000000008',
+      skill: body.skill,
+      mode: body.mode,
+      kind: 'drill',
+      nameVi: name,
+      nameEn: null,
+      errorType: null,
+      subSkill: null,
+      criterion: null,
+      reasonVi: null,
+      source: 'PERSONALIZATION',
+      sourceRef: null,
+      status: 'SUGGESTED',
+      attemptCount: 0,
+      lastSubmissionId: null,
+      lastPercentage: null,
+      createdAt: '2026-12-04T00:00:00.000Z',
+      updatedAt: '2026-12-04T00:00:00.000Z',
+      completedAt: null,
+    }))
+    renderPage()
+
+    const card = await screen.findByRole('listitem', { name: 'Kết hợp từ không tự nhiên' })
+    await user.click(
+      within(card).getByRole('button', { name: `Lưu vào Bài luyện của tôi: ${name}` }),
+    )
+
+    expect(vi.mocked(api.savePracticeItem).mock.calls[0][0]).toMatchObject({
+      skill: 'SKILL_W',
+      mode: 'REPAIR',
+      errorType: 'ERR_COLLOCATION',
+    })
+    expect(
+      await within(card).findByRole('link', { name: `Đã lưu vào Bài luyện của tôi: ${name}` }),
+    ).toHaveAttribute('href', '/practice')
   })
 
   it('lists the active errors first with their Knowledge Graph path and practice links', async () => {
