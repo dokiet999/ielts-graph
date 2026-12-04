@@ -141,6 +141,28 @@ export const useCourse = (id: string | undefined) =>
 export const useLesson = (id: string | undefined) =>
   useQuery({ queryKey: keys.lesson(id ?? ''), queryFn: () => api.lesson(id!), enabled: !!id })
 
+export function useCompleteLesson() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.completeLesson(id),
+    onSuccess: (_data, id) => {
+      qc.invalidateQueries({ queryKey: keys.lesson(id) })
+      qc.invalidateQueries({ queryKey: ['courses'] })
+    },
+  })
+}
+
+export function useUncompleteLesson() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.uncompleteLesson(id),
+    onSuccess: (_data, id) => {
+      qc.invalidateQueries({ queryKey: keys.lesson(id) })
+      qc.invalidateQueries({ queryKey: ['courses'] })
+    },
+  })
+}
+
 export const useSectionExercises = (id: string | undefined) =>
   useQuery({
     queryKey: keys.sectionExercises(id ?? ''),

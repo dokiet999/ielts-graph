@@ -465,6 +465,7 @@ const finalTestGrants = new Map<string, MockFinalTestGrant>([
   ],
 ])
 const finalTestSessions = new Map<string, MockFinalTestSession>()
+const completedLessons = new Set<string>()
 
 function buildBeFinalTestStatus(sectionId: string, userId: string): BeFinalTestStatus | null {
   const course = findCourseOf(sectionId)
@@ -555,17 +556,21 @@ function toBeCourseDetail(c: CourseRecord, userId: string): BeCourseDetail {
         ordering: i + 1,
         exerciseCount: sectionExercises.length,
         completedExerciseCount: countDone(sectionExercises, done),
-        lessons: s.lessons.map((l) => ({
-          id: l.id,
-          sectionId: l.sectionId,
-          title: l.title,
-          lessonType: l.lessonType,
-          videoDuration: l.videoDuration ?? null,
-          ordering: l.ordering,
-          isPreview: false,
-          exerciseCount: exercises.filter((e) => e.lessonId === l.id && isPracticeExercise(e))
-            .length,
-        })),
+        lessons: s.lessons.map((l) => {
+          const lessonExs = exercises.filter((e) => e.lessonId === l.id && isPracticeExercise(e))
+          return {
+            id: l.id,
+            sectionId: l.sectionId,
+            title: l.title,
+            lessonType: l.lessonType,
+            videoDuration: l.videoDuration ?? null,
+            ordering: l.ordering,
+            isPreview: false,
+            exerciseCount: lessonExs.length,
+            completed: completedLessons.has(`${userId}:${l.id}`),
+            exercises: lessonExs.map((e) => toBeExerciseSummary(e, userId)),
+          }
+        }),
       }
     }),
   }
@@ -1240,6 +1245,7 @@ export const handlers = [
         documentUrl: lesson.documentUrl ?? null,
         ordering: lesson.ordering,
         isPreview: false,
+        completed: completedLessons.has(`${user.id}:${lesson.id}`),
       },
       courseId: course.id,
       courseTitle: course.title,
@@ -1250,6 +1256,24 @@ export const handlers = [
         .map((e) => toBeExerciseSummary(e, user.id)),
     }
     return ok(body)
+  }),
+
+  http.post(`${API}/lessons/:id/complete`, async ({ request, params }) => {
+    await delay(100)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    const lessonId = String(params.id)
+    completedLessons.add(`${user.id}:${lessonId}`)
+    return ok({ lessonId, completed: true, completedAt: new Date().toISOString() })
+  }),
+
+  http.delete(`${API}/lessons/:id/complete`, async ({ request, params }) => {
+    await delay(100)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    const lessonId = String(params.id)
+    completedLessons.delete(`${user.id}:${lessonId}`)
+    return ok({ lessonId, completed: false, completedAt: null })
   }),
 
   http.get(`${API}/sections/:id/exercises`, async ({ request, params }) => {
@@ -1368,12 +1392,14 @@ export const handlers = [
     return ex ? ok(toBeExercise(ex)) : fail(404, 'NOT_FOUND', 'Exercise not found')
   }),
 
-  // Not on the backend yet (quiz mode). Kept so the quiz keeps working in mock mode.
   http.post(`${API}/exercises/:id/check`, async ({ request, params }) => {
     await delay(150)
     if (!currentUser(request)) return unauthorized()
     const ex = exercises.find((e) => e.id === params.id)
     if (!ex) return fail(404, 'NOT_FOUND', 'Exercise not found')
+    if (ex.exerciseType === 'MOCK_TEST' || ex.exerciseType === 'FINAL_TEST') {
+      return forbidden()
+    }
     const { questionId, answer } = (await request.json()) as {
       questionId: string
       answer: AnswerValue

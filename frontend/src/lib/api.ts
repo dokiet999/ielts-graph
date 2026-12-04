@@ -390,6 +390,10 @@ export const api = {
   enrollCourse: (id: string) => data(http.post<unknown>(`/courses/${id}/enroll`)),
   course: (id: string) => data(http.get<BeCourseDetail>(`/courses/${id}`)).then(toCourseDetail),
   lesson: (id: string) => lessonDetail(id).then(toLesson),
+  completeLesson: (id: string) =>
+    data(http.post<{ lessonId: string; completed: boolean }>(`/lessons/${id}/complete`)),
+  uncompleteLesson: (id: string) =>
+    data(http.delete<{ lessonId: string; completed: boolean }>(`/lessons/${id}/complete`)),
   sectionExercises: (sectionId: string) =>
     data(http.get<BeExerciseSummary[]>(`/sections/${sectionId}/exercises`)).then(
       toExerciseSummaries,
@@ -410,7 +414,6 @@ export const api = {
     lessonDetail(lessonId).then((r) => toExerciseSummaries(r.exercises)),
 
   exercise: (id: string) => data(http.get<BeExercise>(`/exercises/${id}`)).then(toExercise),
-  // Not available on the backend yet (quiz mode only); kept for when POST /exercises/{id}/check lands.
   checkAnswer: (exerciseId: string, questionId: string, answer: AnswerValue) =>
     data(http.post<CheckAnswerResponse>(`/exercises/${exerciseId}/check`, { questionId, answer })),
 

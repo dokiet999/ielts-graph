@@ -86,6 +86,8 @@ function toLessonSummary(l: BeLessonSummary): LessonSummary {
     ordering: l.ordering,
     exerciseCount: l.exerciseCount ?? 0,
     flashcardDeckCount: l.flashcardDeckCount ?? 0,
+    completed: Boolean(l.completed),
+    exercises: l.exercises ? toExerciseSummaries(l.exercises) : [],
   }
 }
 
@@ -223,7 +225,11 @@ export function toFinalTestStatus(r: BeFinalTestStatus): FinalTestStatus {
 export function toLesson(r: BeLessonDetail): Lesson {
   const l = r.lesson
   return {
-    ...toLessonSummary({ ...l, exerciseCount: r.exercises.filter(hasQuestions).length }),
+    ...toLessonSummary({
+      ...l,
+      exerciseCount: r.exercises.filter(hasQuestions).length,
+      exercises: r.exercises,
+    }),
     description: null,
     videoUrl: l.videoUrl,
     documentUrl: l.documentUrl,

@@ -463,6 +463,8 @@ export interface LessonSummary {
   ordering: number
   exerciseCount: number
   flashcardDeckCount?: number
+  completed?: boolean
+  exercises?: ExerciseSummary[]
 }
 
 export interface Section {
