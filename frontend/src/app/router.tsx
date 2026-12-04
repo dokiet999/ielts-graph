@@ -43,6 +43,9 @@ import { FlashcardStudyPage } from '@/features/flashcards/FlashcardStudyPage'
 import { VocabularyDeckDetailPage } from '@/features/flashcards/VocabularyDeckDetailPage'
 import { PersonalizationPage } from '@/features/personalization/PersonalizationPage'
 import { PracticePage } from '@/features/practice/PracticePage'
+import { SpeakingHubPage } from '@/features/conversation/SpeakingHubPage'
+import { ConversationRoomPage } from '@/features/conversation/ConversationRoomPage'
+import { ConversationResultPage } from '@/features/conversation/ConversationResultPage'
 import { NotFoundPage } from '@/features/NotFoundPage'
 import { RouteError } from '@/features/RouteError'
 
@@ -72,6 +75,8 @@ export const router = createBrowserRouter([
                   { path: '/history', element: <HistoryPage /> },
                   { path: '/vocabulary', element: <FlashcardsHubPage /> },
                   { path: '/flashcards', element: <Navigate to="/vocabulary" replace /> },
+                  { path: '/speaking', element: <SpeakingHubPage /> },
+                  { path: '/speaking/sessions/:sessionId', element: <ConversationResultPage /> },
                   { path: '/personalization', element: <PersonalizationPage /> },
                   { path: '/practice', element: <PracticePage /> },
                   { path: '/profile', element: <ProfilePage /> },
@@ -85,7 +90,6 @@ export const router = createBrowserRouter([
                   { index: true, element: <Navigate to="overview" replace /> },
                   { path: 'overview', element: <OverviewPage /> },
                   { path: 'syllabus', element: <SyllabusPage /> },
-                  { path: 'lessons/:lessonId', element: <LessonPage /> },
                   { path: 'exercises', element: <ExercisesPage /> },
                   { path: 'vocabulary', element: <SectionFlashcardsPage /> },
                   { path: 'flashcards', element: <Navigate to="../vocabulary" replace /> },
@@ -95,7 +99,10 @@ export const router = createBrowserRouter([
                 ],
               },
               // Full-screen pages without navigation chrome.
+              { path: '/learn/:courseId/:sectionId/lessons/:lessonId', element: <LessonPage /> },
               { path: '/run/:exerciseId', element: <RunnerPage /> },
+              { path: '/speaking/scenarios/:scenarioId', element: <ConversationRoomPage mode="SCENARIO" /> },
+              { path: '/speaking/free-talk', element: <ConversationRoomPage mode="FREE_TALK" /> },
               { path: '/vocabulary/:deckId', element: <VocabularyDeckDetailPage /> },
               { path: '/flashcards/study/:deckId', element: <FlashcardStudyPage /> },
               { path: '/flashcards/review-due', element: <FlashcardStudyPage dueMode /> },

@@ -23,5 +23,20 @@ services:
       retries: 12
       start_period: 20s
 
+  redis:
+    image: redis:7-alpine
+    container_name: ielts-graph-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - ielts_graph_redis_data:/data
+
 volumes:
   ielts_graph_neo4j_data:
+  ielts_graph_redis_data:

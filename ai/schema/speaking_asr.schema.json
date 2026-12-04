@@ -103,8 +103,8 @@
           "description": "Stress, intonation and rhythm (0-100); null when the service does not provide it."
         },
         "source": {
-          "enum": ["gemini"],
-          "description": "Who produced the scores. gemini: an AI estimate from listening to the audio, not an acoustic measurement, to be presented as such."
+          "enum": ["gemini", "acoustic"],
+          "description": "Who produced the scores. gemini: an AI estimate from listening to the audio; acoustic: acoustic measurement (Praat F0/prosody + Wav2Vec2/Whisper GOP)."
         }
       }
     }

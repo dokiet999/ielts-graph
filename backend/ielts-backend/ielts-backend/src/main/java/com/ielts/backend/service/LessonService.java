@@ -4,6 +4,7 @@ import com.ielts.backend.dto.request.UnlockFinalTestRequest;
 import com.ielts.backend.dto.response.ExerciseSummaryResponse;
 import com.ielts.backend.dto.response.FinalTestSessionDto;
 import com.ielts.backend.dto.response.FinalTestStatusResponse;
+import com.ielts.backend.dto.response.LessonCompletionResponse;
 import com.ielts.backend.dto.response.LessonDetailResponse;
 
 import java.util.List;
@@ -47,4 +48,8 @@ public interface LessonService {
      * Starts or resumes a wall-clock timed session for the section's final test.
      */
     FinalTestSessionDto startSectionFinalTest(UUID sectionId, String username);
+
+    LessonCompletionResponse completeLesson(UUID lessonId, String username);
+
+    LessonCompletionResponse uncompleteLesson(UUID lessonId, String username);
 }

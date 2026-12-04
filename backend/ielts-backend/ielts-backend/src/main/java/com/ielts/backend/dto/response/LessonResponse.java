@@ -18,6 +18,7 @@ public class LessonResponse {
     private String documentUrl;
     private Integer ordering;
     private Boolean isPreview;
+    private Boolean completed;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

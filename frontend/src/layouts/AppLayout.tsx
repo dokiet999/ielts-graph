@@ -7,6 +7,7 @@ import {
   House,
   Layers,
   Menu,
+  Mic,
   Sparkles,
   UserRound,
   X,
@@ -20,6 +21,7 @@ import { ThemeToggle, UserMenu } from './UserMenu'
 const NAV = [
   { to: '/', label: 'Trang chủ', icon: House, end: true },
   { to: '/courses', label: 'Khóa học', icon: BookOpen },
+  { to: '/speaking', label: 'Luyện nói AI', icon: Mic },
   { to: '/vocabulary', label: 'Vocabulary', icon: Layers },
   { to: '/history', label: 'Lịch sử làm bài', icon: History },
   { to: '/personalization', label: 'Cá nhân hóa', icon: Sparkles },

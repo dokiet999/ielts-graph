@@ -30,6 +30,7 @@ data/speaking_v1/audio/
 # ASR service (venv, local models, test audio, scratch output)
 ai/asr_service/.venv/
 ai/asr_service/__pycache__/
+ai/asr_service/models/
 ai/asr_service/tmp/
 
 # KG v1 build script cache

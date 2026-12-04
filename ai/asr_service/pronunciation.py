@@ -38,6 +38,8 @@ from typing import Callable, Optional
 import httpx
 import numpy as np
 
+from acoustic_pronunciation import acoustic_assess
+
 log = logging.getLogger("asr_service.pronunciation")
 
 SAMPLE_RATE = 16000
@@ -128,9 +130,13 @@ class PronConfig:
             return STATUS_DISABLED
         if self.provider == "gemini":
             return STATUS_ENABLED if self.gemini_key else STATUS_MISCONFIGURED
+        if self.provider == "acoustic":
+            return STATUS_ENABLED
         return STATUS_MISCONFIGURED  # unknown provider
 
     def describe(self) -> str:
+        if self.provider == "acoustic":
+            return "acoustic (Praat F0/prosody + Wav2Vec2/Whisper GOP)"
         return f"{self.provider} ({self.gemini_model})"
 
 
@@ -257,7 +263,7 @@ def gemini_assess(config: PronConfig, samples: np.ndarray, transport: Optional[h
 
 # ---------------------------------------------------------------- scorer
 
-PROVIDERS: dict = {"gemini": gemini_assess}
+PROVIDERS: dict = {"gemini": gemini_assess, "acoustic": acoustic_assess}
 
 
 class PronunciationScorer:
@@ -273,14 +279,23 @@ class PronunciationScorer:
     def active(self) -> bool:
         return self.status == STATUS_ENABLED and self._assess is not None
 
-    def score(self, samples: np.ndarray, reference_text: Optional[str] = None) -> tuple:
-        """Returns (scores or None, seconds spent). Never raises. reference_text: read-aloud practice."""
+    def score(self, samples: np.ndarray, reference_text: Optional[str] = None, words=None,
+              duration_sec: Optional[float] = None, transcript: str = "") -> tuple:
+        """Returns (scores or None, seconds spent). Never raises.
+        reference_text: read-aloud practice (gemini only). words/duration_sec/transcript: Whisper output used by
+        the acoustic provider."""
         if not self.active:
             return None, 0.0
         t0 = time.time()
         try:
-            scores = (self._assess(self.config, samples, reference_text=reference_text) if reference_text
-                      else self._assess(self.config, samples))
+            if self._assess is acoustic_assess:
+                scores = self._assess(
+                    self.config, samples, words=words, duration_sec=duration_sec, transcript=transcript
+                )
+            elif reference_text:
+                scores = self._assess(self.config, samples, reference_text=reference_text)
+            else:
+                scores = self._assess(self.config, samples)
             if scores is None:
                 log.info("pronunciation: no speech scored")
             return scores, time.time() - t0

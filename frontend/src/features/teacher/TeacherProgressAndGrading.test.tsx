@@ -471,6 +471,9 @@ describe('LMS course capacity/schedule, progress tracking and teacher grading', 
       lessons: [],
       exerciseCount: 4,
       completedExerciseCount: 2,
+      bandMin: null,
+      bandMax: null,
+      mockTestCount: 0,
     }
     const courseFixture: CourseDetail = {
       id: 'c-1',
@@ -491,6 +494,8 @@ describe('LMS course capacity/schedule, progress tracking and teacher grading', 
       sectionCount: 1,
       exerciseCount: 4,
       completedExerciseCount: 2,
+      learnerBand: null,
+      recommendedSectionId: null,
       sections: [sectionFixture],
     }
 

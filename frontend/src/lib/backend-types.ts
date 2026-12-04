@@ -375,6 +375,8 @@ export interface BeLessonSummary {
   isPreview?: boolean
   exerciseCount?: number
   flashcardDeckCount?: number
+  completed?: boolean | null
+  exercises?: BeExerciseSummary[]
 }
 
 export interface BeSection {
@@ -420,6 +422,7 @@ export interface BeLesson {
   documentUrl: string | null
   ordering: number
   isPreview?: boolean
+  completed?: boolean | null
 }
 
 export interface BeExerciseSummary {

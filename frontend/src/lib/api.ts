@@ -79,6 +79,7 @@ import type {
   CategoryInput,
   CheckAnswerResponse,
   ContentStatus,
+  ConversationSessionDetail,
   CourseProgressOverview,
   CreateTeacherInput,
   ExerciseType,
@@ -103,6 +104,8 @@ import type {
   ReplaceExerciseQuestionsInput,
   SavePracticeItemInput,
   ReviewQueueItem,
+  ScenarioDetail,
+  ScenarioSummary,
   ScheduleStatus,
   SectionFinalTestProgress,
   SkillType,
@@ -128,6 +131,7 @@ import type {
   User,
   UserStatus,
   WritingSubmissionRequest,
+  WsTicketResponse,
 } from './types'
 import { isRetryableSpeakingError, speakingSubmitMessage } from './speaking'
 import { isRetryableWritingError, writingSubmitMessage } from './writing'
@@ -401,6 +405,10 @@ export const api = {
   enrollCourse: (id: string) => data(http.post<unknown>(`/courses/${id}/enroll`)),
   course: (id: string) => data(http.get<BeCourseDetail>(`/courses/${id}`)).then(toCourseDetail),
   lesson: (id: string) => lessonDetail(id).then(toLesson),
+  completeLesson: (id: string) =>
+    data(http.post<{ lessonId: string; completed: boolean }>(`/lessons/${id}/complete`)),
+  uncompleteLesson: (id: string) =>
+    data(http.delete<{ lessonId: string; completed: boolean }>(`/lessons/${id}/complete`)),
   sectionExercises: (sectionId: string) =>
     data(http.get<BeExerciseSummary[]>(`/sections/${sectionId}/exercises`)).then(
       toExerciseSummaries,
@@ -421,7 +429,6 @@ export const api = {
     lessonDetail(lessonId).then((r) => toExerciseSummaries(r.exercises)),
 
   exercise: (id: string) => data(http.get<BeExercise>(`/exercises/${id}`)).then(toExercise),
-  // Not available on the backend yet (quiz mode only); kept for when POST /exercises/{id}/check lands.
   checkAnswer: (exerciseId: string, questionId: string, answer: AnswerValue) =>
     data(http.post<CheckAnswerResponse>(`/exercises/${exerciseId}/check`, { questionId, answer })),
 
@@ -895,4 +902,27 @@ export const api = {
         { timeout: 90_000 },
       ),
     ),
+
+  // ---------------------------------------------------------------- realtime speaking (F2/F3)
+  wsTicket: (): Promise<WsTicketResponse> =>
+    data(http.post<WsTicketResponse>('/ws/ticket')),
+  scenarios: (params?: { topic?: string; difficulty?: string }): Promise<ScenarioSummary[]> =>
+    data(
+      http.get<ScenarioSummary[]>('/scenarios', {
+        params: {
+          ...(params?.topic ? { topic: params.topic } : {}),
+          ...(params?.difficulty ? { difficulty: params.difficulty } : {}),
+        },
+      }),
+    ),
+  scenarioDetail: (id: string): Promise<ScenarioDetail> =>
+    data(http.get<ScenarioDetail>(`/scenarios/${id}`)),
+  conversationHistory: (): Promise<ConversationSessionDetail[]> =>
+    data(http.get<ConversationSessionDetail[]>('/conversations/history')),
+  conversationDetail: (id: string): Promise<ConversationSessionDetail> =>
+    data(http.get<ConversationSessionDetail>(`/conversations/${id}`)),
+  conversationHint: (id: string): Promise<{ hints: string[] }> =>
+    data(http.post<{ hints: string[] }>(`/conversations/${id}/hint`)),
+  finishConversation: (id: string): Promise<ConversationSessionDetail> =>
+    data(http.post<ConversationSessionDetail>(`/conversations/${id}/finish`)),
 }

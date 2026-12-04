@@ -453,8 +453,6 @@ export interface CourseSummary {
   sectionCount: number
   exerciseCount: number
   completedExerciseCount: number
-  /** Mock tests of the section (in the mock-test tab), not counted in exerciseCount. */
-  mockTestCount: number
   flashcardDeckCount?: number
   completedFlashcardDeckCount?: number
 }
@@ -485,6 +483,8 @@ export interface LessonSummary {
   ordering: number
   exerciseCount: number
   flashcardDeckCount?: number
+  completed?: boolean
+  exercises?: ExerciseSummary[]
 }
 
 export interface Section {
@@ -499,6 +499,8 @@ export interface Section {
   lessons: LessonSummary[]
   exerciseCount: number
   completedExerciseCount: number
+  /** Mock tests of the section (in the mock-test tab), not counted in exerciseCount. */
+  mockTestCount: number
   flashcardDeckCount?: number
   completedFlashcardDeckCount?: number
 }
@@ -1559,4 +1561,150 @@ export interface AiExtractFlashcardsResponse {
   deckTitle: string
   topicTag?: string | null
   cards: ExtractedFlashcardDraft[]
+}
+
+// ---------------------------------------------------------------- Realtime Speaking (F2/F3)
+
+export type ConversationMode = 'SCENARIO' | 'FREE_TALK'
+export type VoiceAccent = 'US' | 'UK'
+export type VoiceGender = 'FEMALE' | 'MALE'
+
+export interface ScenarioTaskItem {
+  id: string
+  description: string
+  hintEn?: string | null
+  keywords: string[]
+  ordering: number
+}
+
+export interface ScenarioSummary {
+  id: string
+  title: string
+  topic: string
+  difficultyLevel: string
+  targetBand: number
+  context: string
+  aiPersona: string
+  userRole: string
+  defaultAccent: VoiceAccent
+  defaultGender: VoiceGender
+  targetSubskills: string[]
+  recommended: boolean
+  matchedWeakSubskills: string[]
+  taskCount: number
+}
+
+export interface ScenarioDetail extends ScenarioSummary {
+  aiOpeningLine: string
+  systemPrompt: string
+  suggestedVocab: {
+    term: string
+    definitionVi: string
+    exampleSentence?: string
+  }[]
+  tasks: ScenarioTaskItem[]
+}
+
+export interface AcousticMispronouncedWord {
+  word: string
+  confidence: number
+  start: number
+  end: number
+}
+
+export interface AcousticDetails {
+  engine: string
+  f0_mean_hz: number
+  f0_std_semitones: number
+  energy_std_db: number
+  voiced_ratio: number
+  phonation_ratio: number
+  mispronounced_words: AcousticMispronouncedWord[]
+  detected_errors: string[]
+}
+
+export interface TurnPronunciationScores {
+  accuracy: number
+  fluency: number
+  completeness: number | null
+  prosody: number | null
+  source: 'gemini' | 'acoustic'
+}
+
+export interface TurnGrammarCorrection {
+  original: string
+  corrected: string
+  errorType: string
+  explanationVi: string
+}
+
+export interface TurnVocabularySuggestion {
+  term: string
+  definitionVi: string
+  exampleSentence?: string
+}
+
+export interface ConversationTurnItem {
+  id: string
+  turnIndex: number
+  speaker: 'USER' | 'AI'
+  transcript: string
+  pronunciationScores?: TurnPronunciationScores | null
+  acousticDetails?: AcousticDetails | null
+  grammarFeedback?: {
+    corrections?: TurnGrammarCorrection[]
+    vocabularySuggestions?: TurnVocabularySuggestion[]
+  } | null
+  firstAudioLatencyMs?: number | null
+  createdAt?: string
+}
+
+export interface InjectedFlashcardItem {
+  cardId: string
+  term: string
+  definitionVi: string
+}
+
+export interface ConversationSessionDetail {
+  id: string
+  mode: ConversationMode
+  scenarioId?: string | null
+  scenarioTitle?: string | null
+  topic?: string | null
+  difficultyLevel?: string | null
+  voiceAccent: VoiceAccent
+  voiceGender: VoiceGender
+  status: 'ACTIVE' | 'COMPLETED' | 'ABORTED'
+  completedTaskIds: string[]
+  injectedFlashcards: InjectedFlashcardItem[]
+  matchedFlashcardIds: string[]
+  overallBand?: number | null
+  acousticSummary?: {
+    accuracy?: number
+    fluency?: number
+    prosody?: number
+    f0StdSemitones?: number
+    turnCount?: number
+    totalWords?: number
+    mispronouncedWords?: AcousticMispronouncedWord[]
+    detectedErrors?: string[]
+  } | null
+  structuredFeedback?: {
+    turnCount?: number
+    totalWords?: number
+    criteriaBands?: Record<string, number>
+    detectedErrors?: string[]
+    updatedSubskills?: string[]
+    vocabularySuggestions?: TurnVocabularySuggestion[]
+    summaryVi?: string
+  } | null
+  startedAt: string
+  endedAt?: string | null
+  tasks: ScenarioTaskItem[]
+  turns: ConversationTurnItem[]
+}
+
+export interface WsTicketResponse {
+  ticket: string
+  expiresInSeconds: number
 }

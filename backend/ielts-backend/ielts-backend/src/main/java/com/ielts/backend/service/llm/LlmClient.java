@@ -1,9 +1,16 @@
 package com.ielts.backend.service.llm;
 
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+
 /**
  * Abstraction over LLM providers (Google Gemini, OpenAI, etc.).
  */
 public interface LlmClient {
+
+    record ChatMessage(String role, String text) {
+    }
 
     /**
      * Send a user prompt to the LLM and return raw response text.
@@ -32,6 +39,28 @@ public interface LlmClient {
      */
     default String chat(String systemInstruction, String userPrompt, String model) {
         return chat(systemInstruction, userPrompt);
+    }
+
+    /**
+     * Stream a conversational multi-turn response chunk by chunk. Supports barge-in cancellation via {@code cancelled}.
+     */
+    default String streamChat(
+            String systemInstruction,
+            List<ChatMessage> history,
+            Consumer<String> onDelta,
+            BooleanSupplier cancelled
+    ) {
+        StringBuilder sb = new StringBuilder();
+        if (history != null) {
+            for (ChatMessage msg : history) {
+                sb.append(msg.role()).append(": ").append(msg.text()).append('\n');
+            }
+        }
+        String reply = chat(systemInstruction, sb.toString());
+        if (!cancelled.getAsBoolean() && reply != null && !reply.isBlank()) {
+            onDelta.accept(reply);
+        }
+        return reply;
     }
 
     /**

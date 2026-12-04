@@ -18,11 +18,21 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /**
  * Gemini implementation of {@link LlmClient} using Google Generative Language REST API.
@@ -34,10 +44,13 @@ public class GeminiLlmClient implements LlmClient {
 
     private static final String GEMINI_API_URL_TEMPLATE =
             "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent";
+    private static final String GEMINI_STREAM_URL_TEMPLATE =
+            "https://generativelanguage.googleapis.com/v1beta/models/%s:streamGenerateContent?alt=sse";
 
     private final LlmConfig config;
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
+    private final HttpClient streamingHttpClient;
 
     public GeminiLlmClient(LlmConfig config, ObjectMapper objectMapper, RestClient.Builder restClientBuilder) {
         this.config = config;
@@ -49,6 +62,9 @@ public class GeminiLlmClient implements LlmClient {
         requestFactory.setReadTimeout(Duration.ofSeconds(timeoutSec));
 
         this.restClient = restClientBuilder.requestFactory(requestFactory).build();
+        this.streamingHttpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(10))
+                .build();
     }
 
     @Autowired
@@ -180,6 +196,166 @@ public class GeminiLlmClient implements LlmClient {
         } catch (Exception e) {
             log.error("Failed to parse Gemini response: {}", responseBody, e);
             throw new WritingGradingException("LLM_MALFORMED_RESPONSE", "Failed to parse Gemini response envelope", e);
+        }
+    }
+
+    @Override
+    public String streamChat(
+            String systemInstruction,
+            List<ChatMessage> history,
+            Consumer<String> onDelta,
+            BooleanSupplier cancelled
+    ) {
+        if (config.getApiKey() == null || config.getApiKey().isBlank()) {
+            throw new LlmUnavailableException("Gemini API key is not configured (check GEMINI_API_KEY environment variable)");
+        }
+        String model = getModelName();
+        String url = String.format(GEMINI_STREAM_URL_TEMPLATE, model);
+
+        Map<String, Object> requestPayload = buildNormalizedStreamPayload(model, systemInstruction, history);
+
+        StringBuilder fullReply = new StringBuilder();
+        try {
+            String bodyJson = objectMapper.writeValueAsString(requestPayload);
+            int timeoutSec = config.getTimeoutSeconds() != null ? config.getTimeoutSeconds() : 30;
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(timeoutSec))
+                    .header("x-goog-api-key", config.getApiKey())
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(bodyJson, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<InputStream> response = streamingHttpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                try (InputStream errStream = response.body()) {
+                    String errBody = new String(errStream.readAllBytes(), StandardCharsets.UTF_8);
+                    log.error("Gemini SSE error ({}): {}", response.statusCode(), errBody);
+                }
+                throw new LlmUnavailableException("Gemini streaming error: HTTP " + response.statusCode());
+            }
+
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(response.body(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (cancelled.getAsBoolean()) {
+                        break;
+                    }
+                    if (!line.startsWith("data:")) {
+                        continue;
+                    }
+                    String json = line.substring(5).trim();
+                    if (json.isEmpty() || "[DONE]".equals(json)) {
+                        continue;
+                    }
+                    String delta = extractStreamDelta(json);
+                    if (delta != null && !delta.isEmpty()) {
+                        fullReply.append(delta);
+                        onDelta.accept(delta);
+                    }
+                }
+            }
+            return fullReply.toString();
+        } catch (LlmUnavailableException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            if (cancelled.getAsBoolean()) {
+                return fullReply.toString();
+            }
+            log.error("Gemini streaming failed: {}", ex.getMessage());
+            throw new LlmUnavailableException("Gemini streaming failed", ex);
+        }
+    }
+
+    /**
+     * Gemini requires {@code contents[0].role == "user"} and strictly alternating {@code user} / {@code model} turns.
+     * Leading model messages (e.g. the AI opening greeting) are folded into {@code systemInstruction}, and
+     * consecutive turns with the same role (e.g. after barge-in) are merged.
+     */
+    Map<String, Object> buildNormalizedStreamPayload(
+            String model,
+            String systemInstruction,
+            List<ChatMessage> history
+    ) {
+        StringBuilder sysBuf = new StringBuilder(systemInstruction != null ? systemInstruction.trim() : "");
+        List<ChatMessage> merged = new ArrayList<>();
+
+        if (history != null) {
+            for (ChatMessage msg : history) {
+                if (msg == null || msg.text() == null || msg.text().isBlank()) {
+                    continue;
+                }
+                String role = ("model".equalsIgnoreCase(msg.role()) || "ai".equalsIgnoreCase(msg.role()))
+                        ? "model"
+                        : "user";
+                String text = msg.text().trim();
+
+                if (merged.isEmpty() && "model".equals(role)) {
+                    if (!sysBuf.isEmpty()) {
+                        sysBuf.append('\n');
+                    }
+                    sysBuf.append("Context — you already opened the conversation by saying: ").append(text);
+                    continue;
+                }
+                if (!merged.isEmpty() && merged.get(merged.size() - 1).role().equals(role)) {
+                    ChatMessage prev = merged.remove(merged.size() - 1);
+                    merged.add(new ChatMessage(role, prev.text() + "\n" + text));
+                } else {
+                    merged.add(new ChatMessage(role, text));
+                }
+            }
+        }
+
+        if (merged.isEmpty() || !"user".equals(merged.get(merged.size() - 1).role())) {
+            merged.add(new ChatMessage("user", "Please continue."));
+        }
+
+        List<Map<String, Object>> contents = new ArrayList<>(merged.size());
+        for (ChatMessage m : merged) {
+            contents.add(Map.of(
+                    "role", m.role(),
+                    "parts", List.of(Map.of("text", m.text()))
+            ));
+        }
+
+        Map<String, Object> payload = new HashMap<>();
+        if (!sysBuf.isEmpty()) {
+            payload.put("systemInstruction", Map.of(
+                    "parts", List.of(Map.of("text", sysBuf.toString()))
+            ));
+        }
+        payload.put("contents", contents);
+
+        Map<String, Object> generationConfig = new HashMap<>();
+        generationConfig.put("temperature", 0.6);
+        generationConfig.put("maxOutputTokens", 450);
+        if (model != null && model.contains("2.5-flash")) {
+            generationConfig.put("thinkingConfig", Map.of("thinkingBudget", 0));
+        }
+        payload.put("generationConfig", generationConfig);
+        return payload;
+    }
+
+    private String extractStreamDelta(String json) {
+        try {
+            JsonNode root = objectMapper.readTree(json);
+            JsonNode parts = root.path("candidates").path(0).path("content").path("parts");
+            if (!parts.isArray()) {
+                return null;
+            }
+            StringBuilder sb = new StringBuilder();
+            for (JsonNode part : parts) {
+                if (part.path("thought").asBoolean(false)) {
+                    continue;
+                }
+                String text = part.path("text").asText("");
+                if (!text.isEmpty()) {
+                    sb.append(text);
+                }
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
         }
     }
 

@@ -18,11 +18,14 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from faster_whisper import WhisperModel, decode_audio
+from pydantic import BaseModel, Field
 
 import read_aloud
+from acoustic_pronunciation import compute_acoustic_assessment
 from pronunciation import STATUS_DISABLED, PronConfig, PronunciationScorer
+from tts_engine import TtsConfig, TtsEngine, TtsUnavailableError
 
 MODEL_SIZE = os.getenv("ASR_MODEL_SIZE", "small")
 DEVICE = os.getenv("ASR_DEVICE", "cpu")
@@ -42,6 +45,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 state = {"model": None}
 infer_lock = threading.Lock()
 pron_scorer = PronunciationScorer(PronConfig.from_env())
+tts_engine = TtsEngine(TtsConfig.from_env())
 # Provider calls are network-bound: a small pool lets them overlap with Whisper (and with each other)
 pron_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="pron")
 
@@ -63,6 +67,16 @@ async def lifespan(_: FastAPI):
     else:
         log.warning("pronunciation: %s for provider '%s', scores will be null (see ai/asr_service/README.md)",
                     pron_scorer.status, pron_scorer.config.provider)
+    tts_engine.ensure_models_downloaded()
+    tts_status = tts_engine.status_info()
+    if tts_status["ready"]:
+        try:
+            tts_engine.synthesize("Ready.")
+            log.info("tts: %s warmed up and ready", tts_status["provider"])
+        except Exception as exc:
+            log.warning("tts warm-up failed: %s", exc)
+    else:
+        log.info("tts: unavailable (%s)", tts_status["reason"])
     yield
     pron_executor.shutdown(wait=False, cancel_futures=True)
 
@@ -85,7 +99,7 @@ def health():
     ready = state["model"] is not None
     return JSONResponse(
         {"status": "ok" if ready else "loading", "asr_model": f"whisper-{MODEL_SIZE}", "language": LANGUAGE,
-         "pronunciation": pron_scorer.status},
+         "pronunciation": pron_scorer.status, "tts": tts_engine.status_info()},
         status_code=200 if ready else 503,
     )
 
@@ -137,8 +151,14 @@ async def transcribe(audio: UploadFile = File(...)):
             raise ApiError(400, "BAD_AUDIO", "Audio contains no samples.")
         if duration > MAX_DURATION_SEC:
             raise ApiError(413, "AUDIO_TOO_LONG", f"Audio is longer than {MAX_DURATION_SEC:.0f} s.")
-        # Pronunciation scoring runs while Whisper transcribes; its result is collected after Whisper is done
-        pron_future = pron_executor.submit(pron_scorer.score, samples) if pron_scorer.active else None
+        # Pronunciation scoring runs while Whisper transcribes when using an external provider (gemini);
+        # acoustic scoring uses Whisper word timestamps/probabilities so it runs right after Whisper.
+        use_acoustic = pron_scorer.active and pron_scorer.config.provider == "acoustic"
+        pron_future = (
+            pron_executor.submit(pron_scorer.score, samples)
+            if (pron_scorer.active and not use_acoustic)
+            else None
+        )
         try:
             t0 = time.time()
             with infer_lock:
@@ -160,7 +180,12 @@ async def transcribe(audio: UploadFile = File(...)):
         words = [w for s in segments for w in (s.words or [])]
         transcript = " ".join(s.text.strip() for s in segments).strip()
         log.info("transcribed %.1fs audio in %.1fs (%d words)", duration, elapsed, len(transcript.split()))
-        pronunciation, pron_elapsed = collect_pronunciation(pron_future)
+        if use_acoustic:
+            pronunciation, pron_elapsed = pron_scorer.score(
+                samples, words=words, duration_sec=duration, transcript=transcript
+            )
+        else:
+            pronunciation, pron_elapsed = collect_pronunciation(pron_future)
         return JSONResponse(
             {
                 "schema_version": "1.0",
@@ -248,6 +273,80 @@ def collect_pronunciation(future) -> tuple:
     except Exception as exc:  # score() never raises, but the request must not fail because of it
         log.warning("pronunciation assessment crashed (%s)", type(exc).__name__)
         return None, 0.0
+
+
+class SynthesizeRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2000)
+    accent: str = Field(default="US")
+    gender: str = Field(default="FEMALE")
+    speed: float = Field(default=1.0, ge=0.75, le=1.4)
+
+
+@app.post("/transcribe-turn")
+async def transcribe_turn(audio: UploadFile = File(...)):
+    """Low-latency turn transcription for realtime conversation (without acoustic scoring)."""
+    model = state["model"]
+    if model is None:
+        raise ApiError(503, "MODEL_NOT_READY", "ASR model is still loading.")
+    path = Path(tempfile.gettempdir()) / f"turn_{uuid.uuid4().hex}.bin"
+    t_total = time.time()
+    try:
+        await save_upload(audio, path)
+        try:
+            samples = decode_audio(str(path), sampling_rate=SAMPLE_RATE)
+        except Exception:
+            raise ApiError(400, "BAD_AUDIO", "File is not a readable audio file.")
+        duration = len(samples) / SAMPLE_RATE
+        if duration <= 0:
+            raise ApiError(400, "BAD_AUDIO", "Audio contains no samples.")
+        if duration > 60.0:
+            raise ApiError(413, "AUDIO_TOO_LONG", "Realtime turn audio must be <= 60 s.")
+        try:
+            with infer_lock:
+                segments, _info = model.transcribe(
+                    samples,
+                    language=LANGUAGE,
+                    beam_size=1,
+                    word_timestamps=True,
+                    vad_filter=True,
+                    condition_on_previous_text=False,
+                    initial_prompt=INITIAL_PROMPT,
+                )
+                segments = list(segments)
+        except Exception:
+            log.exception("whisper turn failed")
+            raise ApiError(500, "ASR_FAILED", "Speech recognition failed.")
+        words = [w for s in segments for w in (s.words or [])]
+        transcript = " ".join(s.text.strip() for s in segments).strip()
+        processing_ms = int(round((time.time() - t_total) * 1000))
+        return JSONResponse(
+            {
+                "schema_version": "1.0",
+                "asr_model": f"whisper-{MODEL_SIZE}",
+                "language": LANGUAGE,
+                "transcript": transcript,
+                "features": compute_features(words, duration, transcript),
+                "pronunciation": None,
+                "acoustic_details": None,
+                "processing_ms": processing_ms,
+            }
+        )
+    finally:
+        path.unlink(missing_ok=True)
+
+
+@app.post("/synthesize")
+def synthesize(req: SynthesizeRequest):
+    """Synthesizes English speech (WAV) using local Kokoro or Piper neural TTS."""
+    try:
+        wav_bytes = tts_engine.synthesize(
+            req.text, accent=req.accent, gender=req.gender, speed=req.speed
+        )
+        return Response(content=wav_bytes, media_type="audio/wav")
+    except ValueError as exc:
+        raise ApiError(400, "BAD_REQUEST", str(exc))
+    except TtsUnavailableError as exc:
+        raise ApiError(503, "TTS_UNAVAILABLE", str(exc))
 
 
 if __name__ == "__main__":

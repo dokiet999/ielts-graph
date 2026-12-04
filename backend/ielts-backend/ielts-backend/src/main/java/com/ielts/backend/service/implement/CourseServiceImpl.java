@@ -5,10 +5,13 @@ import com.ielts.backend.dto.response.CourseDetailResponse;
 import com.ielts.backend.dto.response.CourseResponse;
 import com.ielts.backend.dto.response.EnrollmentResponse;
 import com.ielts.backend.dto.response.CourseEnrollmentResponse;
+import com.ielts.backend.dto.response.ExerciseSummaryResponse;
 import com.ielts.backend.dto.response.LessonSummaryResponse;
 import com.ielts.backend.dto.response.MyCourseResponse;
 import com.ielts.backend.dto.response.SectionWithLessonsResponse;
 import com.ielts.backend.entity.*;
+import com.ielts.backend.enums.ContentStatus;
+import com.ielts.backend.enums.ExerciseType;
 import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ResourceNotFoundException;
 import com.ielts.backend.exception.customException.UnauthorizedException;
@@ -20,6 +23,8 @@ import com.ielts.backend.repository.CourseRepository;
 import com.ielts.backend.repository.ExerciseRepository;
 import com.ielts.backend.repository.EnrollmentRepository.CourseEnrollmentCount;
 import com.ielts.backend.repository.EnrollmentRepository;
+import com.ielts.backend.repository.ExerciseRepository;
+import com.ielts.backend.repository.LessonCompletionRepository;
 import com.ielts.backend.repository.LessonRepository;
 import com.ielts.backend.repository.SectionRepository;
 import com.ielts.backend.repository.SectionRepository.CourseSectionCount;
@@ -27,6 +32,7 @@ import com.ielts.backend.repository.UserRepository;
 import com.ielts.backend.security.DbUserDetailsService;
 import com.ielts.backend.service.CourseService;
 import com.ielts.backend.service.progress.ExerciseCounts;
+import com.ielts.backend.service.progress.ExerciseStats;
 import com.ielts.backend.service.progress.LearningProgressReader;
 import com.ielts.backend.service.progress.SkillBandReader;
 import lombok.RequiredArgsConstructor;
@@ -37,10 +43,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -59,13 +69,14 @@ public class CourseServiceImpl implements CourseService {
     private final CourseRepository courseRepository;
     private final SectionRepository sectionRepository;
     private final LessonRepository lessonRepository;
+    private final LessonCompletionRepository lessonCompletionRepository;
+    private final ExerciseRepository exerciseRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final UserRepository userRepository;
     private final CourseMapper courseMapper;
     private final LessonMapper lessonMapper;
     private final LearningProgressReader progressReader;
     private final SkillBandReader skillBandReader;
-    private final ExerciseRepository exerciseRepository;
 
     @Override
     public Page<CourseResponse> getCourses(CourseFilter filter, Pageable pageable) {
@@ -97,9 +108,30 @@ public class CourseServiceImpl implements CourseService {
         ExerciseCounts deckCounts = progressReader.countFlashcardDecks(List.of(courseId), userId);
 
         List<Section> sections = sectionRepository.findByCourseIdOrderByOrderingAsc(courseId);
+        Set<UUID> completedLessonIds = userId == null
+                ? Set.of()
+                : new HashSet<>(lessonCompletionRepository.findCompletedLessonIdsByUserIdAndCourseId(userId, courseId));
+
+        List<Exercise> courseExercises = exerciseRepository.findAllByCourseIdAndLessonStatusExcludingTypes(
+                courseId, ContentStatus.APPROVED, ExerciseType.TEST_TYPES);
+        Map<UUID, ExerciseStats> exStats = courseExercises.isEmpty()
+                ? Map.of()
+                : progressReader.exerciseStats(courseExercises.stream().map(Exercise::getId).toList(), userId);
+        Map<UUID, List<ExerciseSummaryResponse>> exercisesByLesson = new LinkedHashMap<>();
+        for (Exercise ex : courseExercises) {
+            ExerciseSummaryResponse summary = lessonMapper.toExerciseSummary(
+                    ex, exStats.getOrDefault(ex.getId(), ExerciseStats.EMPTY));
+            exercisesByLesson.computeIfAbsent(ex.getLesson().getId(), k -> new ArrayList<>()).add(summary);
+        }
+
         // One query for all approved lessons of the course, then group them by section in memory
         List<LessonSummaryResponse> lessons = lessonRepository.findApprovedByCourseIdOrdered(courseId).stream()
-                .map(l -> lessonMapper.toSummary(l, counts.total(l.getId()), deckCounts.total(l.getId())))
+                .map(l -> lessonMapper.toSummary(
+                        l,
+                        counts.total(l.getId()),
+                        deckCounts.total(l.getId()),
+                        userId != null ? completedLessonIds.contains(l.getId()) : null,
+                        exercisesByLesson.getOrDefault(l.getId(), List.of())))
                 .toList();
         Map<UUID, List<LessonSummaryResponse>> lessonsBySection = lessons.stream()
                 .collect(Collectors.groupingBy(LessonSummaryResponse::getSectionId));

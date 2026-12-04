@@ -142,7 +142,7 @@ export function CourseLayout() {
             ))}
           </nav>
         </aside>
-        <main className="min-w-0 flex-1 px-4 py-6 lg:px-12 lg:py-10">
+        <main className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-10">
           <div className="mx-auto max-w-4xl">
             <Outlet context={{ course, section } satisfies CourseContext} />
           </div>
