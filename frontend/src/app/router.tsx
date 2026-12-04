@@ -92,7 +92,6 @@ export const router = createBrowserRouter([
                   { index: true, element: <Navigate to="overview" replace /> },
                   { path: 'overview', element: <OverviewPage /> },
                   { path: 'syllabus', element: <SyllabusPage /> },
-                  { path: 'lessons/:lessonId', element: <LessonPage /> },
                   { path: 'exercises', element: <ExercisesPage /> },
                   { path: 'vocabulary', element: <SectionFlashcardsPage /> },
                   { path: 'flashcards', element: <Navigate to="../vocabulary" replace /> },
@@ -102,6 +101,7 @@ export const router = createBrowserRouter([
                 ],
               },
               // Full-screen pages without navigation chrome.
+              { path: '/learn/:courseId/:sectionId/lessons/:lessonId', element: <LessonPage /> },
               { path: '/run/:exerciseId', element: <RunnerPage /> },
               { path: '/speaking/scenarios/:scenarioId', element: <ConversationRoomPage mode="SCENARIO" /> },
               { path: '/speaking/free-talk', element: <ConversationRoomPage mode="FREE_TALK" /> },
