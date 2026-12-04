@@ -28,6 +28,13 @@ public interface LlmClient {
     }
 
     /**
+     * Same, with another model than the configured one (a provider that has one model ignores it).
+     */
+    default String chat(String systemInstruction, String userPrompt, String model) {
+        return chat(systemInstruction, userPrompt);
+    }
+
+    /**
      * Returns the name/id of the model used, e.g. "gemini-2.5-flash".
      */
     String getModelName();

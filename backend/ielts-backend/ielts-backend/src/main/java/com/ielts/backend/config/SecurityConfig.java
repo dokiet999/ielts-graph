@@ -111,6 +111,8 @@ public class SecurityConfig {
                         .hasRole("STUDENT")
                         // "My practice" tab: learners only
                         .requestMatchers("/api/practice/**").hasRole("STUDENT")
+                        // Chatbot: learners only
+                        .requestMatchers("/api/chat/**").hasRole("STUDENT")
                         // Must come before the public /api/courses/** rule below
                         .requestMatchers(HttpMethod.GET, "/api/courses/my").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/categories").permitAll()

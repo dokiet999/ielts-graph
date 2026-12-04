@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Low-level Neo4j client for the Knowledge Graph.
- * This is the only class in the backend that runs Cypher queries.
+ * With {@link KgVectorClient} (the chunks of the chatbot knowledge base), the only classes that run Cypher queries.
  */
 @Component
 @RequiredArgsConstructor

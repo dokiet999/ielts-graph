@@ -63,6 +63,7 @@ import {
 import { courses, exercises, type CourseRecord } from './fixtures/courses'
 import { diagnoseMock } from './diagnosis'
 import { personalizationFixture } from './fixtures/personalization'
+import { answer as chatAnswer, conversationOf, openConversation } from './chat'
 import { KgRequestError, recommend } from './kg'
 import {
   addSubmissionSuggestions,
@@ -1787,6 +1788,53 @@ export const handlers = [
     if (!user) return unauthorized()
     if (user.role !== 'STUDENT') return forbidden()
     return ok(practiceItemsOf(user.id))
+  }),
+
+  // Chatbot: same contract as /api/chat (students only), canned answers (mocks/chat.ts).
+  http.post(`${API}/chat/conversations`, async ({ request }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    if (user.role !== 'STUDENT') return forbidden()
+    const body = (await request.json()) as { contextType?: string; contextId?: string | null }
+    const type = (['GENERAL', 'SUBMISSION', 'PERSONALIZATION'] as const).find((t) => t === body.contextType)
+    if (!type) return fail(400, 'VALIDATION_ERROR', 'contextType must be GENERAL, SUBMISSION or PERSONALIZATION')
+    let title: string | null = null
+    if (type === 'SUBMISSION') {
+      const s = db.submissions.find((x) => x.id === body.contextId)
+      if (!s || s.userId !== user.id) return fail(404, 'NOT_FOUND', 'Submission not found')
+      title = `Bài ${exercises.find((e) => e.id === s.exerciseId)?.title ?? ''}`.trim()
+    }
+    return ok(openConversation(user.id, type, type === 'SUBMISSION' ? (body.contextId ?? null) : null, title))
+  }),
+
+  http.get(`${API}/chat/conversations/:id`, async ({ request, params }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    const conversation = conversationOf(user.id, String(params.id))
+    return conversation ? ok(conversation) : fail(404, 'NOT_FOUND', 'Conversation not found')
+  }),
+
+  http.post(`${API}/chat/conversations/:id/messages`, async ({ request, params }) => {
+    await delay(1200)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    if (user.role !== 'STUDENT') return forbidden()
+    const conversation = conversationOf(user.id, String(params.id))
+    if (!conversation) return fail(404, 'NOT_FOUND', 'Conversation not found')
+    const body = (await request.json()) as { text?: string }
+    const text = (body.text ?? '').trim()
+    if (!text || text.length > 1000) {
+      return fail(400, 'CHAT_INVALID_MESSAGE', 'The message must have 1 to 1000 characters')
+    }
+    try {
+      return ok(
+        chatAnswer(user.id, conversation, text, personalizationFixture(targetBands.get(user.id) ?? {})),
+      )
+    } catch {
+      return fail(503, 'LLM_UNAVAILABLE', 'The AI service is temporarily unavailable. Please try again later')
+    }
   }),
 
   http.get(`${API}/practice/library`, async ({ request }) => {

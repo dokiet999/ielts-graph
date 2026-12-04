@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { ProgressBar } from '@/components/ui/progress'
 import { Select } from '@/components/ui/select'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states'
+import { AskAssistantButton } from '@/features/chat/AskAssistantButton'
 import { DiagnosisView } from '@/features/diagnosis/DiagnosisPanel'
 import { TargetsSection } from './TargetsSection'
 import { errorMessage } from '@/lib/api'
@@ -614,6 +615,9 @@ export function PersonalizationPage() {
         title="Cá nhân hóa"
         subtitle="Điểm yếu của bạn qua các lần làm bài Writing và Speaking, xếp hạng bằng Knowledge Graph."
       />
+      <div className="-mt-2 mb-6">
+        <AskAssistantButton type="PERSONALIZATION">Hỏi trợ lý nên luyện gì</AskAssistantButton>
+      </div>
       {data?.targets && <TargetsSection targets={data.targets} />}
       <div className="mb-6 flex gap-2" role="tablist" aria-label="Kỹ năng">
         {(['WRITING', 'SPEAKING'] as const).map((s) => (

@@ -21,4 +21,8 @@ public class LlmConfig {
     private Integer maxTokens = 8192;
     private Integer timeoutSeconds = 60;
     private Integer thinkingBudget = 1024;
+    /** Gemini embedding model of the chatbot knowledge base (RAG). */
+    private String embeddingModel = "gemini-embedding-001";
+    /** Size of the embedding vectors; must match the Neo4j vector index (it is rebuilt when it changes). */
+    private Integer embeddingDimensions = 768;
 }

@@ -244,6 +244,47 @@ public class PracticeItemServiceImpl implements PracticeItemService {
 
     @Override
     @Transactional
+    public PracticeItemResponse recordChatSuggestion(UUID userId, String resourceId, String skill, String errorType,
+                                                     UUID messageId) {
+        ResourceRow resource = kgGraphClient.findResource(resourceId);
+        if (resource == null) {
+            return null;
+        }
+        UUID exerciseId = exerciseIdOf(resource.sqlRef());
+        if (exerciseId == null || !exerciseRepository.existsById(exerciseId)) {
+            return null;
+        }
+        String itemSkill = resource.skill() != null ? resource.skill() : skill;
+        LearnerPracticeItem existing = practiceItemRepository.findByUserIdAndResourceId(userId, resource.id())
+                .orElse(null);
+        if (existing != null) {
+            return toResponse(existing);
+        }
+        ErrorClassification error = null;
+        if (errorType != null && resource.fixes().contains(errorType)) {
+            error = kgGraphClient.classifyErrors(itemSkill, List.of(errorType)).stream().findFirst().orElse(null);
+        }
+        LearnerPracticeItem item = LearnerPracticeItem.builder()
+                .userId(userId)
+                .resourceId(resource.id())
+                .exerciseId(exerciseId)
+                .skill(itemSkill)
+                .mode(error != null ? MODE_REPAIR : "BAND_UP")
+                .kind(resource.kind())
+                .nameVi(resource.nameVi())
+                .nameEn(resource.nameEn())
+                .errorType(error != null ? error.id() : null)
+                .errorNameVi(error != null ? error.nameVi() : null)
+                .errorNameEn(error != null ? error.nameEn() : null)
+                .source(LearnerPracticeItem.SOURCE_CHAT)
+                .sourceRef(messageId)
+                .status(STATUS_SUGGESTED)
+                .build();
+        return toResponse(practiceItemRepository.save(item));
+    }
+
+    @Override
+    @Transactional
     public PracticeItemResponse updateStatus(String username, UUID itemId, UpdatePracticeItemRequest request) {
         Users user = requireStudent(username);
         LearnerPracticeItem item = practiceItemRepository.findByIdAndUserId(itemId, user.getId())

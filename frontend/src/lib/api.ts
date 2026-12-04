@@ -62,6 +62,9 @@ import type {
   BeWritingResult,
 } from './backend-types'
 import type {
+  ChatContextType,
+  ChatConversation,
+  SendChatMessageResult,
   AdminCourseDetail,
   AdminCourseSummary,
   AdminLessonItem,
@@ -774,6 +777,23 @@ export const api = {
   // ---------------------------------------------------------------- "My practice" tab (student)
   /** Practice exercises suggested to the learner, newest first. */
   practiceItems: () => data(http.get<PracticeItem[]>('/practice/items')),
+  // ---------------------------------------------------------------- chatbot (student)
+  /** The conversation of a context (a graded attempt, the personalization page or general), with its messages. */
+  chatOpen: (contextType: ChatContextType, contextId?: string | null) =>
+    data(http.post<ChatConversation>('/chat/conversations', { contextType, contextId: contextId ?? null })),
+  /**
+   * Retrieval plus the Gemini calls: allow more time than the default. Longer than the backend answer deadline
+   * (app.chat.answer-deadline, 80 s), so the backend answers or fails before the page gives up.
+   */
+  chatSend: (conversationId: string, text: string) =>
+    data(
+      http.post<SendChatMessageResult>(
+        `/chat/conversations/${conversationId}/messages`,
+        { text },
+        { timeout: 100_000 },
+      ),
+    ),
+
   /** Every practice exercise of the Knowledge Graph, with the learner's attempts. */
   practiceLibrary: () => data(http.get<PracticeLibraryItem[]>('/practice/library')),
   /** Saves a suggestion of the personalization page; the backend reads it from the Knowledge Graph. */

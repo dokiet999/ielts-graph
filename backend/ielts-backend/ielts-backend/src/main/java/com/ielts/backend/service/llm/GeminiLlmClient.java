@@ -3,6 +3,7 @@ package com.ielts.backend.service.llm;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ielts.backend.config.LlmConfig;
+import com.ielts.backend.exception.customException.LlmBusyException;
 import com.ielts.backend.exception.customException.LlmTimeoutException;
 import com.ielts.backend.exception.customException.LlmUnavailableException;
 import com.ielts.backend.exception.customException.WritingGradingException;
@@ -62,11 +63,16 @@ public class GeminiLlmClient implements LlmClient {
 
     @Override
     public String chat(String systemInstruction, String userPrompt) {
+        return chat(systemInstruction, userPrompt, getModelName());
+    }
+
+    @Override
+    public String chat(String systemInstruction, String userPrompt, String requestedModel) {
         if (config.getApiKey() == null || config.getApiKey().isBlank()) {
             throw new LlmUnavailableException("Gemini API key is not configured (check GEMINI_API_KEY environment variable)");
         }
 
-        String model = getModelName();
+        String model = requestedModel != null && !requestedModel.isBlank() ? requestedModel : getModelName();
         // The key goes in a header, never in the URL: Spring puts the request URL into I/O error messages
         String url = String.format(GEMINI_API_URL_TEMPLATE, model);
 
@@ -112,6 +118,10 @@ public class GeminiLlmClient implements LlmClient {
         } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden ex) {
             log.error("Gemini API authentication failed: {}", ex.getMessage());
             throw new LlmUnavailableException("Gemini API key is invalid or unauthorized", ex);
+        } catch (HttpClientErrorException.TooManyRequests | HttpServerErrorException.ServiceUnavailable ex) {
+            // Rate limit or "model is experiencing high demand": a caller may try again or use another model
+            log.warn("Gemini model {} busy ({}): {}", model, ex.getStatusCode(), ex.getResponseBodyAsString());
+            throw new LlmBusyException("Gemini API error: " + ex.getStatusCode() + " (" + model + ")", ex);
         } catch (HttpClientErrorException | HttpServerErrorException ex) {
             log.error("Gemini API error ({}): {}", ex.getStatusCode(), ex.getResponseBodyAsString());
             throw new LlmUnavailableException("Gemini API error: " + ex.getStatusCode(), ex);

@@ -26,6 +26,14 @@ public interface PracticeItemService {
     /** Saves a suggestion of the personalization page (source PERSONALIZATION), read from the Knowledge Graph. */
     PracticeItemResponse save(String username, SavePracticeItemRequest request);
 
+    /**
+     * A practice exercise suggested by the chatbot (source CHAT, {@code messageId} as reference): added to the list,
+     * or kept as it is when already there (a hidden one stays hidden). Returns null when the Resource has no
+     * exercise. Reads the Knowledge Graph.
+     */
+    PracticeItemResponse recordChatSuggestion(UUID userId, String resourceId, String skill, String errorType,
+                                              UUID messageId);
+
     /** Hides an item (DISMISSED) or brings it back. */
     PracticeItemResponse updateStatus(String username, UUID itemId, UpdatePracticeItemRequest request);
 

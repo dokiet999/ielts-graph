@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { AskAssistantButton } from '@/features/chat/AskAssistantButton'
 import { AttemptDiagnosis } from '@/features/diagnosis/DiagnosisPanel'
 import { formatBand } from '@/lib/band'
 import { segmentText } from '@/lib/highlight'
@@ -294,6 +295,15 @@ export function SpeakingResultPage({ sub }: { sub: SubmissionDetail }) {
       </p>
 
       <TeacherFeedbackCard sub={sub} />
+
+      {sub.status === 'GRADED' && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary-soft/50 px-4 py-3">
+          <p className="text-sm">
+            Chưa rõ vì sao được band này, hay nên sửa gì trước? Hỏi trợ lý về bài này.
+          </p>
+          <AskAssistantButton type="SUBMISSION" id={sub.id} label={sub.exerciseTitle} />
+        </div>
+      )}
 
       <AttemptDiagnosis submissionId={sub.id} />
 

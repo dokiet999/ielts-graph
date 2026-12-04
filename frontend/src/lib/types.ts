@@ -1207,6 +1207,62 @@ export interface PracticeItem {
   completedAt: string | null
 }
 
+// ---------------------------------------------------------------- chatbot (/api/chat)
+
+/** SUBMISSION: opened from one graded attempt; PERSONALIZATION: from the personalization page. */
+export type ChatContextType = 'GENERAL' | 'SUBMISSION' | 'PERSONALIZATION'
+
+export type ChatIntent =
+  'MY_SUBMISSION' | 'KNOWLEDGE' | 'WHAT_TO_PRACTICE' | 'OUT_OF_SCOPE' | 'REFUSED'
+
+export type ChatSourceType =
+  'LESSON' | 'TOPIC_LESSON' | 'MODEL_ANSWER' | 'BAND_DESCRIPTOR' | 'RUBRIC'
+
+/** A passage of the knowledge base the answer used. */
+export interface ChatCitation {
+  id: string
+  title: string | null
+  sourceType: ChatSourceType | null
+  sourceId: string | null
+}
+
+/** A practice exercise the answer suggests (already added to "My practice" when practiceItemId is set). */
+export interface ChatSuggestedPractice {
+  resourceId: string
+  nameVi: string | null
+  nameEn: string | null
+  kind: ResourceKind | null
+  exerciseId: string
+  practiceItemId: string | null
+  errorType: string | null
+  errorName: string | null
+}
+
+export interface ChatMessage {
+  id: string
+  role: 'USER' | 'ASSISTANT'
+  content: string
+  intent: ChatIntent | null
+  citations: ChatCitation[]
+  resources: ChatSuggestedPractice[]
+  createdAt: string
+}
+
+export interface ChatConversation {
+  id: string
+  contextType: ChatContextType
+  contextId: string | null
+  title: string | null
+  messages: ChatMessage[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SendChatMessageResult {
+  userMessage: ChatMessage
+  assistantMessage: ChatMessage
+}
+
 /** Skills of the practice library (a few Resources are for Reading). */
 export type LibrarySkill = KgSkill | 'SKILL_R' | 'SKILL_L'
 

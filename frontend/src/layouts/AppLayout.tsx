@@ -14,6 +14,7 @@ import {
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { ChatWidget } from '@/features/chat/ChatWidget'
 import { ThemeToggle, UserMenu } from './UserMenu'
 
 const NAV = [
@@ -100,6 +101,8 @@ export function AppLayout() {
           <Outlet />
         </div>
       </main>
+
+      <ChatWidget />
     </div>
   )
 }

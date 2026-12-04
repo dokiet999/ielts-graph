@@ -9,6 +9,8 @@ import type {
   FlashcardInput,
   FlashcardRating,
   FlashcardStudyMode,
+  ChatContextType,
+  ChatConversation,
   KgRecommendationsRequest,
   PracticeItem,
   PracticeItemStatus,
@@ -49,6 +51,7 @@ export const keys = {
   personalization: ['personalization'] as const,
   practiceItems: ['practice', 'items'] as const,
   practiceLibrary: ['practice', 'library'] as const,
+  chat: (type: ChatContextType, id: string | null) => ['chat', type, id ?? ''] as const,
   categories: ['categories'] as const,
   adminCategories: (p: { isActive?: boolean; q?: string; page?: number; size?: number }) =>
     ['admin', 'categories', p.isActive ?? 'all', p.q ?? '', p.page ?? 1, p.size ?? 10] as const,
@@ -241,6 +244,39 @@ export function useSetTargetBand() {
 
 export const usePracticeItems = () =>
   useQuery({ queryKey: keys.practiceItems, queryFn: api.practiceItems })
+
+// ---------------------------------------------------------------- chatbot
+
+/** The conversation of a context; opened (or reopened) on the backend when the panel shows it. */
+export const useChatConversation = (type: ChatContextType, id: string | null, enabled = true) =>
+  useQuery({
+    queryKey: keys.chat(type, id),
+    queryFn: () => api.chatOpen(type, id),
+    enabled,
+    staleTime: Infinity,
+  })
+
+/**
+ * Appends the question and the answer to the conversation they were sent to, found by its id: the panel may show
+ * another conversation by the time the answer comes. The answer may add practice to the list.
+ */
+export function useSendChatMessage() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ conversationId, text }: { conversationId: string; text: string }) =>
+      api.chatSend(conversationId, text),
+    onSuccess: (result, { conversationId }) => {
+      qc.setQueriesData<ChatConversation>({ queryKey: ['chat'] }, (old) =>
+        old && old.id === conversationId
+          ? { ...old, messages: [...old.messages, result.userMessage, result.assistantMessage] }
+          : old,
+      )
+      if (result.assistantMessage.resources.length > 0) {
+        qc.invalidateQueries({ queryKey: ['practice'] })
+      }
+    },
+  })
+}
 
 /** Not retried: a KG that is down answers 503 again right away. */
 export const usePracticeLibrary = (enabled = true) =>

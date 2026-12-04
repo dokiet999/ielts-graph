@@ -39,6 +39,25 @@ app:
     temperature: 0.3
     max-tokens: 8192
     timeout-seconds: 60
+    # Chatbot knowledge base (RAG): chunks are embedded with this model and searched in a Neo4j vector index
+    embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+    embedding-dimensions: ${GEMINI_EMBEDDING_DIMENSIONS:768}
+  # Chatbot (GraphRAG): vector search + graph expansion in Neo4j, answer by the Gemini model above
+  chat:
+    top-k: 8
+    context-chunks: 5
+    min-score: ${CHAT_MIN_SCORE:0.70}
+    graph-bonus: 0.05
+    history-turns: 4
+    max-question-chars: 1000
+    rate-limit-messages: ${CHAT_RATE_LIMIT_MESSAGES:20}
+    rate-limit-window: ${CHAT_RATE_LIMIT_WINDOW:PT10M}
+    # Blank: the grading model above. A busy model (429/503) is retried once, then the fallbacks are tried in order
+    model: ${CHAT_MODEL:}
+    fallback-models: ${CHAT_FALLBACK_MODELS:gemini-2.5-flash-lite,gemini-2.5-flash}
+    busy-retry-delay: PT2S
+    # Longest time of one message: above app.llm.timeout-seconds, below the frontend timeout (100 s)
+    answer-deadline: ${CHAT_ANSWER_DEADLINE:PT80S}
   speaking:
     audio-dir: ${SPEAKING_AUDIO_DIR:${java.io.tmpdir}/ielts-graph-speaking}
     max-file-size-bytes: ${SPEAKING_MAX_FILE_SIZE_BYTES:31457280}
