@@ -123,7 +123,8 @@ export function AdminStudentsPage() {
                         </Badge>
                       </div>
                       <p className="truncate text-sm text-muted-foreground">
-                        @{student.username} · {student.email}
+                        @{student.username}
+                        {student.email ? ` · ${student.email}` : ''}
                         {student.phone ? ` · ${student.phone}` : ''}
                       </p>
                       <p className="text-xs text-muted-foreground">

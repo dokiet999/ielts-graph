@@ -17,6 +17,21 @@ server:
   port: ${SERVER_PORT:8081}
 
 app:
+  security:
+    jwt:
+      # HS256 key, at least 32 bytes (NFR-02: set it in the environment, never in the code).
+      # Required: the app stops at startup without it, unless allow-random-secret is on.
+      secret: ${JWT_SECRET:}
+      # Only for a throwaway local run: a random key, every token is lost on restart
+      allow-random-secret: ${JWT_ALLOW_RANDOM_SECRET:false}
+      ttl: ${JWT_TTL:PT8H}
+    login:
+      # Wrong passwords allowed per username and IP before login is refused for the window
+      max-failures: ${LOGIN_MAX_FAILURES:5}
+      window: ${LOGIN_FAILURE_WINDOW:PT15M}
+    http-basic:
+      # Off: requests use the Bearer token from POST /api/auth/login. The tests turn it on
+      enabled: ${HTTP_BASIC_ENABLED:false}
   llm:
     provider: ${LLM_PROVIDER:gemini}
     api-key: ${GEMINI_API_KEY:${LLM_API_KEY:}}

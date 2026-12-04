@@ -17,7 +17,7 @@ export type ScheduleStatus = 'COMPLETED' | 'PRE_ENROLLED' | 'BEHIND' | 'INACTIVE
 export interface User {
   id: string
   username?: string
-  email: string
+  email: string | null
   fullName: string
   avatarUrl?: string | null
   bio?: string | null
@@ -37,7 +37,7 @@ export interface PagedResult<T> {
 export interface TeacherAccount {
   id: string
   username: string
-  email: string
+  email: string | null
   fullName: string
   phone?: string | null
   bio?: string | null
@@ -93,7 +93,7 @@ export interface CategoryInput {
 export interface StudentAccount {
   id: string
   username: string
-  email: string
+  email: string | null
   fullName: string
   phone?: string | null
   role: Role
@@ -400,9 +400,29 @@ export interface ReplaceExerciseQuestionsInput {
   }>
 }
 
+/** `accessToken` is null right after a teacher registers: the account waits for admin approval. */
 export interface AuthResponse {
-  accessToken: string
+  accessToken: string | null
   user: User
+}
+
+/** Login is by username only (no email login). */
+export interface LoginInput {
+  username: string
+  password: string
+}
+
+export interface RegisterInput {
+  username: string
+  password: string
+  fullName: string
+  email: string
+  role: 'STUDENT' | 'TEACHER'
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string
+  newPassword: string
 }
 
 export interface Teacher {
@@ -844,7 +864,7 @@ export interface CourseStudentProgressItem {
   studentId: string
   fullName: string
   username: string
-  email: string
+  email: string | null
   enrolledAt: string
   completedAt: string | null
   completedExercises: number
@@ -969,7 +989,7 @@ export interface StudentCourseProgressDetail {
   studentId: string
   fullName: string
   username: string
-  email: string
+  email: string | null
   enrolledAt: string
   completedAt: string | null
   completedExercises: number

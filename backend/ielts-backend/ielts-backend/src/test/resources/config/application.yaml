@@ -1,0 +1,9 @@
+# Test-only overrides, loaded on top of src/main/resources/application.yaml.
+app:
+  security:
+    # The integration tests authenticate with httpBasic(...); production only accepts Bearer JWTs
+    http-basic:
+      enabled: true
+    # No JWT_SECRET in the test environment: each run signs with its own random key
+    jwt:
+      allow-random-secret: true

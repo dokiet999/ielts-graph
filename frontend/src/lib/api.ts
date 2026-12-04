@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { demoAuthHeader, DEMO_MODE } from './demo'
 import { useAuthStore } from '@/stores/auth'
 import {
   toBackendAnswers,
@@ -58,6 +57,7 @@ import type {
   BeTeacherLessonExercises,
   BeTeacherLessonFlashcards,
   BeAiExtractFlashcardsResponse,
+  BeAuthResponse,
   BeUser,
   BeWritingResult,
 } from './backend-types'
@@ -70,6 +70,7 @@ import type {
   AiExtractFlashcardsResponse,
   AnswerValue,
   AuthResponse,
+  ChangePasswordInput,
   CatalogCourse,
   Category,
   CategoryInput,
@@ -88,9 +89,11 @@ import type {
   Diagnosis,
   KgRecommendations,
   KgRecommendationsRequest,
+  LoginInput,
   PagedResult,
   Personalization,
   QuickSaveFlashcardInput,
+  RegisterInput,
   ReplaceExerciseQuestionsInput,
   ReviewQueueItem,
   ScheduleStatus,
@@ -126,18 +129,15 @@ export const http = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? '/api',
 })
 
-function encodeBasicToken(username: string, password: string): string {
-  const bytes = new TextEncoder().encode(`${username}:${password}`)
-  let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  return `Basic ${btoa(binary)}`
+function mapAuthResponse(r: BeAuthResponse): AuthResponse {
+  return { accessToken: r.accessToken ?? null, user: mapBeUser(r.user) }
 }
 
 function mapBeUser(u: BeUser): User {
   return {
     id: u.id,
     username: u.username ?? undefined,
-    email: u.email,
+    email: u.email ?? null,
     fullName: u.fullName,
     avatarUrl: u.avatarUrl ?? null,
     bio: u.bio ?? null,
@@ -235,15 +235,9 @@ function mapStudentCourseProgressDetail(
 }
 
 http.interceptors.request.use((config) => {
-  if (demoAuthHeader) {
-    config.headers.Authorization = demoAuthHeader
-    return config
-  }
-  if (!config.headers.Authorization) {
-    const token = useAuthStore.getState().token
-    if (token) {
-      config.headers.Authorization = token.startsWith('Basic ') ? token : `Bearer ${token}`
-    }
+  const token = useAuthStore.getState().token
+  if (token && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${token}`
   }
   return config
 })
@@ -251,14 +245,25 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (res) => res,
   (error) => {
-    // In demo mode there is nothing to log out of (and logging out would loop), so only
-    // real sessions are cleared on 401.
-    if (!DEMO_MODE && axios.isAxiosError(error) && error.response?.status === 401) {
+    // Expired, revoked (password changed) or locked: drop the session so the guards show the login page.
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
       useAuthStore.getState().logout()
     }
     return Promise.reject(error)
   },
 )
+
+/** Vietnamese text for the account error codes of /auth/* and /users/me/password. */
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  USERNAME_TAKEN: 'Tên đăng nhập này đã có người dùng.',
+  EMAIL_TAKEN: 'Email này đã được đăng ký.',
+  INVALID_USERNAME: 'Tên đăng nhập gồm 3–50 ký tự: chữ thường, số, dấu "_" hoặc ".".',
+  INVALID_PASSWORD: 'Mật khẩu cần 8–72 ký tự, có ít nhất một chữ cái và một chữ số.',
+  INVALID_ROLE: 'Chỉ có thể đăng ký tài khoản học viên hoặc giảng viên.',
+  WRONG_CURRENT_PASSWORD: 'Mật khẩu hiện tại không đúng.',
+  SAME_PASSWORD: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
+  TOO_MANY_LOGIN_ATTEMPTS: 'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.',
+}
 
 export function errorMessage(error: unknown, fallback = 'Đã có lỗi xảy ra, vui lòng thử lại.') {
   if (axios.isAxiosError(error)) {
@@ -268,6 +273,11 @@ export function errorMessage(error: unknown, fallback = 'Đã có lỗi xảy ra
     }
     if (data?.code === 'ACCOUNT_LOCKED') {
       return 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.'
+    }
+    const authMessage = data?.code ? AUTH_ERROR_MESSAGES[data.code] : undefined
+    if (authMessage) return authMessage
+    if (error.response?.status === 429) {
+      return 'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.'
     }
     return data?.message ?? fallback
   }
@@ -352,18 +362,14 @@ const mySubmissions = () =>
   data(http.get<BeSubmissionSummary[]>('/submissions/me')).then((list) => list.map(toSubmission))
 
 export const api = {
-  login: async (body: { email: string; password: string }): Promise<AuthResponse> => {
-    if (import.meta.env.VITE_USE_MOCK === 'false') {
-      const basicToken = encodeBasicToken(body.email.trim(), body.password)
-      const user = await data(
-        http.get<BeUser>('/users/me', { headers: { Authorization: basicToken } }),
-      ).then(mapBeUser)
-      return { accessToken: basicToken, user }
-    }
-    return data(http.post<AuthResponse>('/auth/login', body))
-  },
-  register: (body: { fullName: string; email: string; password: string }) =>
-    data(http.post<AuthResponse>('/auth/register', body)),
+  login: (body: LoginInput): Promise<AuthResponse> =>
+    data(http.post<BeAuthResponse>('/auth/login', body)).then(mapAuthResponse),
+  /** A teacher gets no token: the account waits for admin approval (FR-1.02). */
+  register: (body: RegisterInput): Promise<AuthResponse> =>
+    data(http.post<BeAuthResponse>('/auth/register', body)).then(mapAuthResponse),
+  /** Older tokens stop working; the response carries the new one for this device. */
+  changePassword: (body: ChangePasswordInput): Promise<AuthResponse> =>
+    data(http.put<BeAuthResponse>('/users/me/password', body)).then(mapAuthResponse),
   me: () => data(http.get<BeUser>('/users/me')).then(mapBeUser),
   updateMe: (body: Partial<Pick<User, 'fullName' | 'phone' | 'bio' | 'avatarUrl'>>) =>
     data(http.put<BeUser>('/users/me', body)).then(mapBeUser),

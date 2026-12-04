@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
 import { LogOut, Moon, Sun, UserRound } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -11,7 +10,6 @@ import {
   DropdownMenuTrigger,
   Tooltip,
 } from '@/components/ui/menu'
-import { DEMO_MODE } from '@/lib/demo'
 import { ROLE_LABEL } from '@/lib/moderation'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
@@ -37,18 +35,7 @@ export function UserMenu() {
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
   const navigate = useNavigate()
-  const qc = useQueryClient()
   if (!user) return null
-
-  // Demo mode has no profile page or logout: just show who is signed in.
-  if (DEMO_MODE) {
-    return (
-      <div className="flex items-center gap-2" title="Chế độ demo">
-        <Avatar name={user.fullName} src={user.avatarUrl} />
-        <span className="hidden text-sm font-medium sm:inline">{user.fullName}</span>
-      </div>
-    )
-  }
 
   return (
     <DropdownMenu>
@@ -79,8 +66,8 @@ export function UserMenu() {
         <DropdownMenuItem
           className="text-danger"
           onSelect={() => {
+            // The query cache is cleared by clearQueriesOnUserChange (stores/auth.ts)
             logout()
-            qc.clear()
             navigate('/login')
           }}
         >

@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
+import axios from 'axios'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/input'
@@ -11,30 +12,26 @@ import { useAuthStore } from '@/stores/auth'
 import { AuthShell } from './AuthShell'
 
 const schema = z.object({
-  email: z.string().trim().min(1, 'Vui lòng nhập email hoặc tên đăng nhập'),
+  username: z.string().trim().min(1, 'Vui lòng nhập tên đăng nhập'),
   password: z.string().min(1, 'Vui lòng nhập mật khẩu'),
 })
 type FormValues = z.infer<typeof schema>
 
-const isMockMode = import.meta.env.VITE_USE_MOCK !== 'false'
-
+// Seeded accounts (migration V4 and the mock API use the same ones). Only offered in dev builds.
+const DEMO_PASSWORD = 'Demo@123'
 const DEMO_ACCOUNTS = [
-  {
-    label: 'Học viên',
-    account: isMockMode ? 'demo@ielts.dev' : 'student_enrolled',
-    password: isMockMode ? '123456' : 'Demo@123',
-  },
-  {
-    label: 'Giảng viên',
-    account: 'teacher_demo',
-    password: 'Demo@123',
-  },
-  {
-    label: 'Quản trị viên',
-    account: 'admin_demo',
-    password: 'Demo@123',
-  },
+  { label: 'Học viên', username: 'student_enrolled' },
+  { label: 'Giảng viên', username: 'teacher_demo' },
+  { label: 'Quản trị viên', username: 'admin_demo' },
 ] as const
+
+function loginErrorMessage(error: unknown) {
+  if (axios.isAxiosError(error)) {
+    const code = (error.response?.data as { code?: string } | undefined)?.code
+    if (code === 'UNAUTHORIZED') return 'Tên đăng nhập hoặc mật khẩu không đúng.'
+  }
+  return errorMessage(error)
+}
 
 export function LoginPage() {
   const setAuth = useAuthStore((s) => s.setAuth)
@@ -50,6 +47,7 @@ export function LoginPage() {
   const login = useMutation({
     mutationFn: api.login,
     onSuccess: ({ accessToken, user }) => {
+      if (!accessToken) return
       setAuth(accessToken, user)
       const roleHome = homePathForRole(user.role)
       const canUseFrom =
@@ -69,15 +67,21 @@ export function LoginPage() {
       title="Đăng nhập"
       subtitle="Chào mừng bạn quay lại! Tiếp tục hành trình IELTS của bạn."
     >
-      <form onSubmit={handleSubmit((v) => login.mutate(v))} className="space-y-4" noValidate>
-        <Field label="Email hoặc tên đăng nhập" htmlFor="email" error={errors.email?.message}>
+      <form
+        onSubmit={handleSubmit((v) => login.mutate({ username: v.username, password: v.password }))}
+        className="space-y-4"
+        noValidate
+      >
+        <Field label="Tên đăng nhập" htmlFor="username" error={errors.username?.message}>
           <Input
-            id="email"
+            id="username"
             type="text"
             autoComplete="username"
-            placeholder="admin_demo hoặc ban@example.com"
-            aria-invalid={!!errors.email}
-            {...register('email')}
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="vd: student_enrolled"
+            aria-invalid={!!errors.username}
+            {...register('username')}
           />
         </Field>
         <Field label="Mật khẩu" htmlFor="password" error={errors.password?.message}>
@@ -85,14 +89,14 @@ export function LoginPage() {
             id="password"
             type="password"
             autoComplete="current-password"
-            placeholder="••••••"
+            placeholder="••••••••"
             aria-invalid={!!errors.password}
             {...register('password')}
           />
         </Field>
         {login.error && (
-          <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">
-            {errorMessage(login.error)}
+          <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">
+            {loginErrorMessage(login.error)}
           </p>
         )}
         <Button type="submit" className="w-full" loading={login.isPending}>
@@ -100,25 +104,27 @@ export function LoginPage() {
         </Button>
       </form>
 
-      <div className="mt-4 space-y-2">
-        <p className="text-xs font-medium text-muted-foreground">Tài khoản demo (bấm để điền):</p>
-        <div className="grid grid-cols-3 gap-2">
-          {DEMO_ACCOUNTS.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              className="rounded-xl border border-dashed px-2.5 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              onClick={() => {
-                setValue('email', item.account)
-                setValue('password', item.password)
-              }}
-            >
-              <span className="block font-semibold text-foreground">{item.label}</span>
-              <span className="mt-0.5 block truncate">{item.account}</span>
-            </button>
-          ))}
+      {import.meta.env.DEV && (
+        <div className="mt-4 space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">Tài khoản demo (bấm để điền):</p>
+          <div className="grid grid-cols-3 gap-2">
+            {DEMO_ACCOUNTS.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                className="rounded-xl border border-dashed px-2.5 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                onClick={() => {
+                  setValue('username', item.username)
+                  setValue('password', DEMO_PASSWORD)
+                }}
+              >
+                <span className="block font-semibold text-foreground">{item.label}</span>
+                <span className="mt-0.5 block truncate">{item.username}</span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Chưa có tài khoản?{' '}

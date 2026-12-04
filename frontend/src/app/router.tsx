@@ -44,7 +44,6 @@ import { VocabularyDeckDetailPage } from '@/features/flashcards/VocabularyDeckDe
 import { PersonalizationPage } from '@/features/personalization/PersonalizationPage'
 import { NotFoundPage } from '@/features/NotFoundPage'
 import { RouteError } from '@/features/RouteError'
-import { DEMO_MODE } from '@/lib/demo'
 
 export const router = createBrowserRouter([
   {
@@ -73,10 +72,7 @@ export const router = createBrowserRouter([
                   { path: '/vocabulary', element: <FlashcardsHubPage /> },
                   { path: '/flashcards', element: <Navigate to="/vocabulary" replace /> },
                   { path: '/personalization', element: <PersonalizationPage /> },
-                  {
-                    path: '/profile',
-                    element: DEMO_MODE ? <Navigate to="/" replace /> : <ProfilePage />,
-                  },
+                  { path: '/profile', element: <ProfilePage /> },
                   { path: '/submissions/:submissionId', element: <ResultPage /> },
                 ],
               },

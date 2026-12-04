@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function login(page: Page) {
   await page.goto('/login')
-  await page.getByLabel('Email').fill('demo@ielts.dev')
-  await page.getByLabel('Mật khẩu').fill('123456')
+  await page.getByLabel('Tên đăng nhập').fill('student_enrolled')
+  await page.getByLabel('Mật khẩu').fill('Demo@123')
   await page.getByRole('button', { name: 'Đăng nhập' }).click()
   await expect(page.getByRole('heading', { name: /Xin chào/ })).toBeVisible()
 }
@@ -105,4 +105,72 @@ test('quiz checks each answer and keeps progress after a reload', async ({ page 
 
   await page.reload()
   await expect(page.getByText(/^Câu 3\/13/)).toBeVisible()
+})
+
+test('login sends a Bearer token and never stores the password', async ({ page }) => {
+  const authHeaders: string[] = []
+  page.on('request', (req) => {
+    if (req.url().includes('/api/')) authHeaders.push(req.headers()['authorization'] ?? '')
+  })
+  await login(page)
+
+  const sent = authHeaders.filter(Boolean)
+  expect(sent.length).toBeGreaterThan(0)
+  expect(sent.every((h) => h.startsWith('Bearer '))).toBe(true)
+  const stored = await page.evaluate(() => JSON.stringify(localStorage))
+  expect(stored).not.toContain('Demo@123')
+  expect(stored).not.toContain('Basic ')
+})
+
+test('wrong password shows an error and stays on the login page', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByLabel('Tên đăng nhập').fill('student_enrolled')
+  await page.getByLabel('Mật khẩu').fill('Wrong@123')
+  await page.getByRole('button', { name: 'Đăng nhập' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Tên đăng nhập hoặc mật khẩu không đúng.')
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test('register a learner, then log out and back in', async ({ page }) => {
+  await page.goto('/register')
+  await page.getByLabel('Họ và tên').fill('Nguyễn Văn An')
+  await page.getByLabel('Tên đăng nhập').fill('Nguyen_An')
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('Passw0rd!')
+  await page.getByLabel('Nhập lại mật khẩu').fill('Passw0rd!')
+  // Email is required
+  await page.getByRole('button', { name: 'Đăng ký' }).click()
+  await expect(page.getByText('Vui lòng nhập email')).toBeVisible()
+  await page.getByLabel('Email').fill('nguyen.an@example.com')
+  await page.getByRole('button', { name: 'Đăng ký' }).click()
+  await expect(page.getByRole('heading', { name: /Xin chào/ })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Tài khoản' }).click()
+  await expect(page.getByText('nguyen.an@example.com')).toBeVisible()
+  await page.getByRole('menuitem', { name: 'Đăng xuất' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+
+  await page.getByLabel('Tên đăng nhập').fill('nguyen_an')
+  await page.getByLabel('Mật khẩu').fill('Passw0rd!')
+  await page.getByRole('button', { name: 'Đăng nhập' }).click()
+  await expect(page.getByRole('heading', { name: /Xin chào/ })).toBeVisible()
+})
+
+test('a registered teacher waits for admin approval', async ({ page }) => {
+  await page.goto('/register')
+  await page.getByText('Giảng viên', { exact: true }).click()
+  await page.getByLabel('Họ và tên').fill('Trần Thu Hà')
+  await page.getByLabel('Tên đăng nhập').fill('tran_ha')
+  await page.getByLabel('Email').fill('tran.ha@example.com')
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('Passw0rd!')
+  await page.getByLabel('Nhập lại mật khẩu').fill('Passw0rd!')
+  await page.getByRole('button', { name: 'Đăng ký' }).click()
+  await expect(page.getByText('@tran_ha')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Về trang đăng nhập' }).click()
+  await page.getByLabel('Tên đăng nhập').fill('tran_ha')
+  await page.getByLabel('Mật khẩu').fill('Passw0rd!')
+  await page.getByRole('button', { name: 'Đăng nhập' }).click()
+  await expect(page.getByRole('alert')).toHaveText(
+    'Tài khoản giảng viên đang chờ quản trị viên phê duyệt.',
+  )
 })

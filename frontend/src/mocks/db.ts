@@ -10,10 +10,11 @@ import { DEMO_PASSWORD, exercises, seedAttempts, seedUsers } from './fixtures/co
 // In-browser stand-in for the backend database. Persisted to localStorage so registrations,
 // profile edits, moderation decisions and submissions survive reloads. Bump VERSION when the shape changes.
 const KEY = 'ielts-mock-db'
-const VERSION = 6
+// 7: login by username, demo password Demo@123, optional email
+const VERSION = 7
 
 export interface StoredUser extends User {
-  /** Backend accounts log in by username (HTTP Basic). */
+  /** Accounts log in by username (no email login). */
   username: string
   password: string
   status: UserStatus

@@ -21,7 +21,7 @@ export interface BeBaseResponse<T> {
 export interface BeUser {
   id: Id
   username?: string | null
-  email: string
+  email: string | null
   fullName: string
   avatarUrl?: string | null
   role: 'STUDENT' | 'TEACHER' | 'ADMIN'
@@ -32,10 +32,18 @@ export interface BeUser {
   lockReason?: string | null
 }
 
+/** POST /auth/login, POST /auth/register, PUT /users/me/password. */
+export interface BeAuthResponse {
+  accessToken?: string | null
+  tokenType?: string | null
+  expiresIn?: number | null
+  user: BeUser
+}
+
 export interface BeTeacherAccount {
   id: Id
   username: string
-  email: string
+  email: string | null
   fullName: string
   phone?: string | null
   bio?: string | null
@@ -66,7 +74,7 @@ export interface BeCategory {
 export interface BeStudentAccount {
   id: Id
   username: string
-  email: string
+  email: string | null
   fullName: string
   phone?: string | null
   role: 'STUDENT' | 'TEACHER' | 'ADMIN'
@@ -652,7 +660,7 @@ export interface BeCourseStudentProgressItem {
   studentId: Id
   fullName: string
   username: string
-  email: string
+  email: string | null
   enrolledAt: string
   completedAt: string | null
   completedExercises: number
@@ -777,7 +785,7 @@ export interface BeStudentCourseProgressDetail {
   studentId: Id
   fullName: string
   username: string
-  email: string
+  email: string | null
   enrolledAt: string
   completedAt: string | null
   completedExercises: number

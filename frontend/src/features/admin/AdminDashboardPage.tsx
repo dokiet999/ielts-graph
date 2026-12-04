@@ -262,7 +262,8 @@ export function AdminDashboardPage() {
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{teacher.fullName}</p>
                       <p className="truncate text-xs text-muted-foreground">
-                        @{teacher.username} · {teacher.email}
+                        @{teacher.username}
+                        {teacher.email ? ` · ${teacher.email}` : ''}
                       </p>
                     </div>
                   </div>

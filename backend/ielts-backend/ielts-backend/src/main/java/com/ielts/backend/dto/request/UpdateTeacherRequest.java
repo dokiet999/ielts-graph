@@ -8,6 +8,7 @@ import lombok.Data;
 @Data
 public class UpdateTeacherRequest {
 
+    /** Required contact address; login is still by username only. */
     @NotBlank
     @Email
     @Size(max = 255)

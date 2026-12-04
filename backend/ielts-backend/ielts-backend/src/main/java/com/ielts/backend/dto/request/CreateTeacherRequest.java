@@ -3,20 +3,17 @@ package com.ielts.backend.dto.request;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
-@Builder
 @NoArgsConstructor
-@AllArgsConstructor
 public class CreateTeacherRequest {
 
     @NotBlank
     private String username;
 
+    /** Required contact address; login is still by username only. */
     @NotBlank
     @Email
     @Size(max = 255)
@@ -34,4 +31,3 @@ public class CreateTeacherRequest {
 
     private String password;
 }
-
