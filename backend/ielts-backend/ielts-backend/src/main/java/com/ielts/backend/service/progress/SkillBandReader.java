@@ -7,6 +7,7 @@ import com.ielts.backend.enums.SkillType;
 import com.ielts.backend.enums.SubmissionStatus;
 import com.ielts.backend.repository.UserSubmissionRepository;
 import com.ielts.backend.service.grading.BandConverter;
+import com.ielts.backend.service.grading.WritingEssayGrader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -22,7 +23,8 @@ import java.util.UUID;
  * Current band of a learner in each skill: the mean band of the last {@value #RECENT} graded attempts.
  * Writing and Speaking use the AI band; Reading and Listening convert the score of exercises that belong to a
  * course (the KG practice drills have no lesson and are left out, as they are not IELTS passages), capped by the band
- * range of the section the passage is in.
+ * range of the section the passage is in. Writing keeps Task 1 and Task 2 apart and weights them as IELTS does
+ * ({@link #writingBand}).
  */
 @Component
 @RequiredArgsConstructor
@@ -36,21 +38,49 @@ public class SkillBandReader {
     /** Skills without a graded attempt are absent. */
     public Map<SkillType, Double> currentBands(UUID userId) {
         Map<SkillType, List<Double>> recent = new EnumMap<>(SkillType.class);
+        List<Double> writingTask1 = new ArrayList<>();
+        List<Double> writingTask2 = new ArrayList<>();
         // Newest first
         for (UserSubmission s : userSubmissionRepository.findByUserIdWithExercise(userId)) {
             Double band = bandOf(s);
             if (band == null) {
                 continue;
             }
-            List<Double> bands = recent.computeIfAbsent(s.getExercise().getSkillType(), k -> new ArrayList<>());
+            SkillType skill = s.getExercise().getSkillType();
+            List<Double> bands = skill != SkillType.WRITING
+                    ? recent.computeIfAbsent(skill, k -> new ArrayList<>())
+                    : isTask1(s.getExercise()) ? writingTask1 : writingTask2;
             if (bands.size() < RECENT) {
                 bands.add(band);
             }
         }
         Map<SkillType, Double> out = new EnumMap<>(SkillType.class);
-        recent.forEach((skill, bands) -> out.put(skill,
-                round2(bands.stream().mapToDouble(Double::doubleValue).average().orElseThrow())));
+        recent.forEach((skill, bands) -> out.put(skill, round2(mean(bands))));
+        Double writing = writingBand(mean(writingTask1), mean(writingTask2));
+        if (writing != null) {
+            out.put(SkillType.WRITING, round2(writing));
+        }
         return out;
+    }
+
+    /**
+     * Writing band from the band of each task: IELTS counts Task 2 twice as much as Task 1. With one task only,
+     * the band of that task. Null when neither has a band.
+     */
+    public static Double writingBand(Double task1, Double task2) {
+        if (task1 == null || task2 == null) {
+            return task1 != null ? task1 : task2;
+        }
+        return (task1 + 2 * task2) / 3;
+    }
+
+    private static boolean isTask1(Exercise exercise) {
+        Map<String, Object> content = exercise.getContent();
+        return content != null && content.get("task") instanceof String task && WritingEssayGrader.isTask1(task);
+    }
+
+    private static Double mean(List<Double> bands) {
+        return bands.isEmpty() ? null : bands.stream().mapToDouble(Double::doubleValue).average().orElseThrow();
     }
 
     private Double bandOf(UserSubmission s) {

@@ -12,6 +12,7 @@ import com.ielts.backend.service.kg.KgGraphClient.PrerequisiteRow;
 import com.ielts.backend.service.kg.KgGraphClient.SkillStructureRow;
 import com.ielts.backend.service.kg.KgGraphClient.SubSkillResourceRow;
 import com.ielts.backend.service.profile.RecommendationPlanner.KgV1;
+import com.ielts.backend.service.progress.SkillBandReader;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -54,6 +55,8 @@ public final class PersonalizationAssembler {
             "CRIT_W_TA", "CRIT_W_TR", "CRIT_W_CC", "CRIT_W_LR", "CRIT_W_GRA",
             "CRIT_S_FC", "CRIT_S_LR", "CRIT_S_GRA", "CRIT_S_P");
     private static final String PRONUNCIATION_CRITERION = "CRIT_S_P";
+    /** Only Writing Task 1 is graded on Task Achievement. */
+    private static final String TASK_1_CRITERION = "CRIT_W_TA";
 
     /** One graded Writing or Speaking attempt as the tab needs it; {@code topicId} is the KG Topic of the prompt. */
     public record GradedAttempt(UUID submissionId, LocalDateTime gradedAt, Double overallBand,
@@ -135,12 +138,19 @@ public final class PersonalizationAssembler {
 
         // Bands: overall and per criterion, over the last attempts
         List<BandPoint> bandHistory = new ArrayList<>();
+        List<BandPoint> task1History = new ArrayList<>();
+        List<BandPoint> otherHistory = new ArrayList<>();
         for (GradedAttempt a : attempts) {
             if (a.overallBand() != null) {
-                bandHistory.add(point(a, a.overallBand()));
+                BandPoint p = point(a, a.overallBand());
+                bandHistory.add(p);
+                (a.criterionBands().containsKey(TASK_1_CRITERION) ? task1History : otherHistory).add(p);
             }
         }
-        Double currentBand = recentMean(bandHistory);
+        // Writing Task 1 (graded on Task Achievement) and Task 2 are averaged apart, Task 2 counting double;
+        // without a Task 1 attempt (Speaking, or Task 2 only) this is the mean of the recent attempts
+        Double overall = SkillBandReader.writingBand(recentMean(task1History), recentMean(otherHistory));
+        Double currentBand = overall == null ? null : round(overall, 2);
 
         Map<String, Double> criterionCurrent = new HashMap<>();
         List<CriterionProfile> criteria = new ArrayList<>();

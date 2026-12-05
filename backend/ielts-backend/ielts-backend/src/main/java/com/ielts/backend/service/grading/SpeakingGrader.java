@@ -50,7 +50,7 @@ public class SpeakingGrader {
      * of the pronunciation call; new codes ERR_VERB_FORM and ERR_WORD_ORDER (ERR_FINAL_SOUND comes from the
      * pronunciation call, see {@link #addFinalSoundEvidence}).
      */
-    public static final String PROMPT_VERSION = "speaking-v1.3";
+    public static final String PROMPT_VERSION = "speaking-v1.4";
     private static final int MAX_RETRIES = 1;
     private static final int MAX_IMPROVEMENTS = 5;
     private static final String INDIRECT_PRONUNCIATION_NOTE =

@@ -41,13 +41,13 @@ public class WritingEssayGrader {
      * v1.4: positive-first scoring, error tolerance and band profiles (less pull toward 5-6); new codes
      * ERR_OVERGENERALISE, ERR_INFORMAL_STYLE, ERR_VERB_FORM and ERR_WORD_ORDER.
      */
-    public static final String PROMPT_VERSION = "writing-v1.4";
+    public static final String PROMPT_VERSION = "writing-v1.5";
     /**
      * Task 1 has its own prompt. v1.1: Task Achievement judged on content only (overview, key features, data
      * accuracy with a tolerance for figures read by eye), same error tolerance as Task 2. The report is sanitized
      * the same way as a Task 2 essay.
      */
-    public static final String TASK_1_PROMPT_VERSION = "writing-task1-v1.1";
+    public static final String TASK_1_PROMPT_VERSION = "writing-task1-v1.2";
     private static final int MAX_RETRIES = 1;
     private static final int TASK_2_MIN_WORDS = 250;
     private static final int TASK_1_MIN_WORDS = 150;

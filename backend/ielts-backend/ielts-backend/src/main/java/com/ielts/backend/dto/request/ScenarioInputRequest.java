@@ -53,8 +53,7 @@ public class ScenarioInputRequest {
     private List<String> targetSubskills;
     private List<Map<String, Object>> suggestedVocab;
 
-    @Valid
-    private List<TaskInput> tasks;
+    private List<@Valid TaskInput> tasks;
 
     @Getter
     @Setter

@@ -30,7 +30,6 @@ public class FlashcardDeckRequest {
 
     private Boolean isActive;
 
-    @Valid
-    private List<FlashcardInputRequest> cards;
+    private List<@Valid FlashcardInputRequest> cards;
 }
 

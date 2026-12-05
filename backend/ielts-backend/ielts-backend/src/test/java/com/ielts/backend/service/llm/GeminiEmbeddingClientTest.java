@@ -28,6 +28,7 @@ class GeminiEmbeddingClientTest {
             "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents";
 
     private LlmConfig config;
+    private RestClient.Builder restClientBuilder;
     private MockRestServiceServer server;
     private GeminiEmbeddingClient client;
     private final List<Long> waits = new java.util.ArrayList<>();
@@ -38,9 +39,9 @@ class GeminiEmbeddingClientTest {
         config.setApiKey("test-key");
         config.setEmbeddingModel("gemini-embedding-001");
         config.setEmbeddingDimensions(3);
-        RestClient.Builder builder = RestClient.builder();
-        server = MockRestServiceServer.bindTo(builder).build();
-        client = new GeminiEmbeddingClient(config, new ObjectMapper(), builder.build(), waits::add);
+        restClientBuilder = RestClient.builder();
+        server = MockRestServiceServer.bindTo(restClientBuilder).build();
+        client = new GeminiEmbeddingClient(config, new ObjectMapper(), restClientBuilder.build(), waits::add);
     }
 
     @Test
@@ -95,6 +96,33 @@ class GeminiEmbeddingClientTest {
         assertThat(client.embedDocuments(List.of(new EmbeddingClient.Document(null, "x"))).get(0))
                 .containsExactly(0f, 0f, 1f);
         assertThat(waits).containsExactly(38_000L);
+        server.verify();
+    }
+
+    @Test
+    void knowledgeBatches_waitWhenTheNextOneWouldGoOverTheTextsPerMinute() {
+        long[] now = {0};
+        client = new GeminiEmbeddingClient(config, new ObjectMapper(), restClientBuilder.build(),
+                ms -> { waits.add(ms); now[0] += ms; }, () -> now[0]);
+        int batch = 20;  // KnowledgeIngestor.EMBED_BATCH
+        String response = "{\"embeddings\":[" + "{\"values\":[1,0,0]},".repeat(batch - 1) + "{\"values\":[1,0,0]}]}";
+        List<EmbeddingClient.Document> docs = new java.util.ArrayList<>();
+        for (int i = 0; i < batch; i++) {
+            docs.add(new EmbeddingClient.Document(null, "text " + i));
+        }
+        int fit = GeminiEmbeddingClient.TEXTS_PER_MINUTE / batch;
+        for (int i = 0; i <= fit; i++) {
+            server.expect(requestTo(URL)).andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
+        }
+
+        for (int i = 0; i < fit; i++) {
+            client.embedDocuments(docs);
+            now[0] += 1_000;
+        }
+        // The first batches fit in the minute and go at once; the next waits until the first leaves the window
+        assertThat(waits).isEmpty();
+        client.embedDocuments(docs);
+        assertThat(waits).containsExactly(GeminiEmbeddingClient.WINDOW_MS - fit * 1_000L);
         server.verify();
     }
 

@@ -123,6 +123,26 @@ class PersonalizationAssemblerTest {
     }
 
     @Test
+    void assemble_writingBand_averagesEachTaskApart_andCountsTask2Double() {
+        List<GradedAttempt> attempts = List.of(
+                attempt(1, 4.0, Map.of("CRIT_W_TA", 4.0, "CRIT_W_LR", 4.0)),
+                attempt(3, 7.0, bands(7, 7, 7)),
+                attempt(5, 5.0, Map.of("CRIT_W_TA", 5.0, "CRIT_W_LR", 5.0)));
+
+        SkillProfile profile = PersonalizationAssembler.assemble("WRITING", "SKILL_W", null, attempts, Map.of(),
+                WRITING, RESOURCES, List.of(), Map.of());
+
+        // Task 1 mean 4.5, Task 2 7.0: (4.5 + 2 x 7.0) / 3 = 6.17, not the plain mean 5.33
+        assertThat(profile.getCurrentBand()).isEqualTo(6.17);
+        assertThat(profile.getBandHistory()).hasSize(3);
+
+        SkillProfile task2Only = PersonalizationAssembler.assemble("WRITING", "SKILL_W", null,
+                List.of(attempt(1, 7.0, bands(7, 7, 7)), attempt(5, 6.0, bands(6, 6, 6))), Map.of(),
+                WRITING, RESOURCES, List.of(), Map.of());
+        assertThat(task2Only.getCurrentBand()).isEqualTo(6.5);
+    }
+
+    @Test
     void assemble_criterionBelowTargetWithoutErrors_isAGapWithNoActiveError() {
         List<GradedAttempt> attempts = List.of(
                 attempt(1, 6.0, bands(6, 6, 6)),

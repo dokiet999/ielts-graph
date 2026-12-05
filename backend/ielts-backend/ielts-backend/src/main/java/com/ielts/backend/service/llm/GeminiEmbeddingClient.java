@@ -17,10 +17,13 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.LongSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -30,6 +33,8 @@ import java.util.regex.Pattern;
  *
  * <p>A rate limit (429, common on a free key) or a busy server (503) is retried after the delay Gemini asks for
  * ({@code RetryInfo.retryDelay} or {@code Retry-After}), else after a growing pause, up to {@link #MAX_ATTEMPTS}.
+ * Texts of the knowledge base are sent at most {@link #TEXTS_PER_MINUTE} per minute, over all calls (the ingest
+ * sends small batches one after another).
  */
 @Slf4j
 @Component
@@ -45,6 +50,12 @@ public class GeminiEmbeddingClient implements EmbeddingClient {
     /** Attempts of a chatbot question. */
     static final int QUERY_ATTEMPTS = 1;
     static final long MAX_WAIT_MS = 65_000;
+    /**
+     * Knowledge base texts embedded per minute at most. Each text of a batch counts as one request towards the free
+     * tier's limit, so a batch that would go over it waits instead of running into a 429.
+     */
+    static final int TEXTS_PER_MINUTE = 100;
+    static final long WINDOW_MS = 60_000;
     private static final Pattern RETRY_DELAY = Pattern.compile("\"retryDelay\"\\s*:\\s*\"(\\d+)(?:\\.\\d+)?s\"");
 
     /** Waits between attempts; replaced in tests. */
@@ -56,13 +67,22 @@ public class GeminiEmbeddingClient implements EmbeddingClient {
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
     private final Sleeper sleeper;
+    private final LongSupplier clock;
+    /** Knowledge base batches sent in the last {@link #WINDOW_MS}: {sent at (ms), number of texts}. */
+    private final Deque<long[]> sentBatches = new ArrayDeque<>();
 
     /** With a ready client (tests bind a mock server to it and do not wait). */
     GeminiEmbeddingClient(LlmConfig config, ObjectMapper objectMapper, RestClient restClient, Sleeper sleeper) {
+        this(config, objectMapper, restClient, sleeper, System::currentTimeMillis);
+    }
+
+    GeminiEmbeddingClient(LlmConfig config, ObjectMapper objectMapper, RestClient restClient, Sleeper sleeper,
+                          LongSupplier clock) {
         this.config = config;
         this.objectMapper = objectMapper;
         this.restClient = restClient;
         this.sleeper = sleeper;
+        this.clock = clock;
     }
 
     @Autowired
@@ -91,9 +111,28 @@ public class GeminiEmbeddingClient implements EmbeddingClient {
                 }
                 requests.add(request);
             }
+            awaitRateBudget(requests.size());
             vectors.addAll(call(requests, MAX_ATTEMPTS));
         }
         return vectors;
+    }
+
+    /** Waits until {@code texts} more fit in the last minute's budget, then counts them as sent. */
+    private synchronized void awaitRateBudget(int texts) {
+        while (true) {
+            long now = clock.getAsLong();
+            while (!sentBatches.isEmpty() && sentBatches.peekFirst()[0] <= now - WINDOW_MS) {
+                sentBatches.pollFirst();
+            }
+            long used = sentBatches.stream().mapToLong(b -> b[1]).sum();
+            if (sentBatches.isEmpty() || used + texts <= TEXTS_PER_MINUTE) {
+                sentBatches.addLast(new long[] {now, texts});
+                return;
+            }
+            long waitMs = sentBatches.peekFirst()[0] + WINDOW_MS - now;
+            log.info("Gemini embedding: {} texts sent in the last minute, waiting {} s", used, (waitMs + 999) / 1000);
+            pause(waitMs);
+        }
     }
 
     /**
@@ -167,13 +206,17 @@ public class GeminiEmbeddingClient implements EmbeddingClient {
                         ? ex.getResponseHeaders().getFirst("Retry-After") : null, ex.getResponseBodyAsString(), attempt);
                 log.warn("Gemini embedding {} (attempt {}/{}), retrying in {} s", ex.getStatusCode(), attempt,
                         maxAttempts, waitMs / 1000);
-                try {
-                    sleeper.sleep(waitMs);
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
-                    throw new LlmUnavailableException("Interrupted while waiting for the Gemini rate limit", ie);
-                }
+                pause(waitMs);
             }
+        }
+    }
+
+    private void pause(long millis) {
+        try {
+            sleeper.sleep(millis);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new LlmUnavailableException("Interrupted while waiting for the Gemini rate limit", ie);
         }
     }
 

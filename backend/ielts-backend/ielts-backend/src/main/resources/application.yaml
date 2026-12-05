@@ -19,6 +19,11 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+  # Spring's default, kept so lazy relations can still be read while a response is built; set explicitly to
+  # silence the startup warning
+  jpa:
+    open-in-view: true
+
   servlet:
     multipart:
       max-file-size: ${SPEAKING_MAX_FILE_SIZE:30MB}
@@ -26,6 +31,14 @@ spring:
 
 server:
   port: ${SERVER_PORT:8081}
+
+# Swagger UI and /v3/api-docs: on for development, API_DOCS_ENABLED=false in production
+# (springdoc logs a reminder at startup while they are on)
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
 
 app:
   security:

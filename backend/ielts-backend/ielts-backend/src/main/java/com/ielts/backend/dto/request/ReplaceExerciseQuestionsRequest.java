@@ -17,8 +17,7 @@ import java.util.List;
 public class ReplaceExerciseQuestionsRequest {
 
     @NotNull
-    @Valid
-    private List<QuestionGroupInput> questionGroups;
+    private List<@Valid QuestionGroupInput> questionGroups;
 
     @Data
     public static class QuestionGroupInput {
@@ -42,8 +41,7 @@ public class ReplaceExerciseQuestionsRequest {
         private Integer ordering;
 
         @NotEmpty
-        @Valid
-        private List<QuestionInput> questions;
+        private List<@Valid QuestionInput> questions;
     }
 
     @Data
@@ -71,8 +69,7 @@ public class ReplaceExerciseQuestionsRequest {
         @PositiveOrZero
         private Integer ordering;
 
-        @Valid
-        private List<QuestionOptionInput> options;
+        private List<@Valid QuestionOptionInput> options;
     }
 
     @Data

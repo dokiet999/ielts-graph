@@ -30,6 +30,14 @@ class SkillBandReaderTest {
     }
 
     @Test
+    void writingBand_countsTask2Double_andUsesTheOnlyTaskThereIs() {
+        assertThat(SkillBandReader.writingBand(4.5, 7.0)).isEqualTo((4.5 + 14.0) / 3);
+        assertThat(SkillBandReader.writingBand(null, 7.0)).isEqualTo(7.0);
+        assertThat(SkillBandReader.writingBand(5.0, null)).isEqualTo(5.0);
+        assertThat(SkillBandReader.writingBand(null, null)).isNull();
+    }
+
+    @Test
     void sectionFor_findsTheSectionThatHoldsTheRoundedBand() {
         Section low = section("4.0", "5.0");
         Section mid = section("5.5", "6.0");

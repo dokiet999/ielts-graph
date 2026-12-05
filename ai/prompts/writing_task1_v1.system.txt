@@ -98,6 +98,7 @@ Fluent, error-free language does not raise Task Achievement. A report written in
   - `ERR_VERB_TENSE`: the wrong time (for example present tense for past data); `ERR_VERB_FORM`: the wrong form of the verb itself (to-infinitive, -ing or past participle, for example "was increased" for "increased", "has rose"); `ERR_SVA`: subject and verb disagree.
   - `ERR_WORD_ORDER`: the right words in the wrong order; `ERR_SENT_STRUCTURE`: a broken, fused or unfinished sentence, or a missing verb.
 - `suggestion`: explain the problem and give a concrete correction or improvement, in **Vietnamese**. For ERR_DATA_INACCURATE give the correct figure from the data.
+- Report only real errors: the quoted text itself must contain the problem, and the suggestion must change it. Never report text that is already correct (for example a comma that is already there) as a reminder or a tip; if a criterion has nothing wrong to point at, give fewer items or `[]`.
 
 ## Language & Tone
 - Write all learner-facing text (`comment`, `suggestion`, `summary`, `improvements`) in clear, constructive **Vietnamese**.

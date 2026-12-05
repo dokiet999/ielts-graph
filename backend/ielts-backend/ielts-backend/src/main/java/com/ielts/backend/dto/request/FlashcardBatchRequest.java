@@ -10,7 +10,6 @@ import java.util.List;
 public class FlashcardBatchRequest {
 
     @NotEmpty(message = "At least one flashcard is required")
-    @Valid
-    private List<FlashcardInputRequest> cards;
+    private List<@Valid FlashcardInputRequest> cards;
 }
 
