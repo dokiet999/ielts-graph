@@ -1,0 +1,121 @@
+{
+  "issue": "W10: agreement of the AI grader with human scores, and grading time, on the current system",
+  "generated_at": "2026-12-06T13:26:39Z",
+  "git_commit": "382fc198168c64d125c02516e3c4a90d05af01a0",
+  "git_dirty": true,
+  "settings": {
+    "issue": "W10: agreement of the AI grader with human scores, and grading time, on the current system",
+    "writing": "writing_v1, 40 essays: dev (16) = calibration, test (24) = held-out; reference bands of the source (community scores, 4 criteria and overall); grader prompt as in the repo, gemini-3.5-flash-lite",
+    "speaking": "30 Speak & Improve 2025 dev Part 3 answers (select_speaking.py, seed 9: 8 calibration, 22 held-out), graded as QT_S_PART3; Whisper small, pronunciation by Gemini, grader prompt as in the repo",
+    "speaking_scale": "human mark 0-6 (3 = B1, 4 = B2, 5 = C1) vs AI band through mark = (band - 4.5) / 1.5 + 3",
+    "pronunciation": "speechocean762 test, 49 adult sentences stratified by expert total score (seed 9), scored by the pronunciation scorer of the repo (gemini-3.5-flash-lite, no reference text) against 5 experts",
+    "latency": "aiLatencyMs logged by the backend per graded answer (latency.csv); answers that failed are not timed",
+    "retries": "Writing: 6 of 40 essays got Gemini HTTP 503 at the first pass and were submitted again (46 submissions); Speaking: 30 submissions, no failure",
+    "caveat": "the held-out items were looked at while the grading prompts were developed, so they are not fully unseen; one run per item (LLM scores can differ a little between runs)",
+    "not_in_git": "corpus audio, essays text and transcripts (licences), only ids and scores are kept"
+  },
+  "data": [
+    {
+      "path": "data/writing_v1/essays.json",
+      "sha256": "60b8072c5ccb87c489791000b2f1826f3e132846fb520b950a5659bc9439b4bf"
+    },
+    {
+      "path": "Evidence/W10/speaking_sample.csv",
+      "sha256": "31028e3ff7d3ccc63878797f95a791e74340459063ab7b44d4a5c815810f9aa5"
+    },
+    {
+      "path": "ai/prompts/writing_v1.system.txt",
+      "sha256": "8093334c11794bbf94eab0d12aa1c944c69bdc255cce0ab9d3041b8e45273763"
+    },
+    {
+      "path": "ai/prompts/speaking_v1.system.txt",
+      "sha256": "61335d18b7d1a52421e232e76e9aafa967c7ebe9960db67ba63836da7c3d83d0"
+    },
+    {
+      "path": "ai/rubric/writing_rubric.json",
+      "sha256": "3370686054406cb769e4d846e2238e1958036e8187d0ed5fc30e42f210ca211a"
+    },
+    {
+      "path": "ai/rubric/speaking_rubric.json",
+      "sha256": "0dbe9eebd316e5cf001d70463f31c668c736a940aa62365871a9df2213eec02c"
+    }
+  ],
+  "files": [
+    {
+      "path": "Evidence/W10/.gitignore",
+      "sha256": "6d38a31f6f3562e1f4588c43838d05cbfecf0dfb900696356889cd843ce55bdc"
+    },
+    {
+      "path": "Evidence/W10/analyze.py",
+      "sha256": "7647c913178a939b9c3781f8b95d3ad9f02b834a8b96295b9fb265036f8c5f49"
+    },
+    {
+      "path": "Evidence/W10/calibration.json",
+      "sha256": "283bedfec7beecd41d782ac3e788afbd31872848f638c14eb2e411018a00560d"
+    },
+    {
+      "path": "Evidence/W10/errors.csv",
+      "sha256": "b25fec73d0f81031b627feb9ebb3f44843c96e22635eb60a55862e1f64c73350"
+    },
+    {
+      "path": "Evidence/W10/eval_exercises.sql",
+      "sha256": "f17d425ae931ce4291c1a110077f12e3ee0b97df81965419362f2850d3f0b5a4"
+    },
+    {
+      "path": "Evidence/W10/eval_pron_speechocean.py",
+      "sha256": "f7fe6bbf3fde9b391d5aa3246b75f49e618e9c9c08628259afae644ad66aeb95"
+    },
+    {
+      "path": "Evidence/W10/figures/agreement.png",
+      "sha256": "f31a72e7299ba98d3fbe98b2d7065a02ac5af58e995a87640c436d32a08f10fa"
+    },
+    {
+      "path": "Evidence/W10/latency.csv",
+      "sha256": "9d893183ea6596b679c8d025ea8fc38e96cc56cb7fa4f95a595c2d4c5a37949c"
+    },
+    {
+      "path": "Evidence/W10/make_figures.py",
+      "sha256": "117c904a36c3ed3bef9de4a44344e8f8e9d8dd958318421ad867392a79baf0fb"
+    },
+    {
+      "path": "Evidence/W10/make_manifest.py",
+      "sha256": "223c0e876ac93a4b8cbc84b74eedbf2c33d985eb51e202dc8331315657c20d21"
+    },
+    {
+      "path": "Evidence/W10/metrics.csv",
+      "sha256": "9a7afa980665674b11df82311ac0792c4cf487f924f770c1400caeb8cf911ff2"
+    },
+    {
+      "path": "Evidence/W10/pron_speechocean.csv",
+      "sha256": "90bc8707e2d312dc12fce9f0a3d87dc3d1bf41e7383600dc25150faec315f277"
+    },
+    {
+      "path": "Evidence/W10/results/speaking.jsonl",
+      "sha256": "aea52383a74fddbb24cc97120961c106ecccce365279b1e37ec0904152d5adb0"
+    },
+    {
+      "path": "Evidence/W10/results/writing.jsonl",
+      "sha256": "08f1c2701f1beb6a553ac7973a05400b7de69c099ff5bc053f388699e1411081"
+    },
+    {
+      "path": "Evidence/W10/run.sh",
+      "sha256": "f31fc467db5f24e0d3942867dbf93ca503c80d60ffb38b75e19a681467279211"
+    },
+    {
+      "path": "Evidence/W10/run_eval.py",
+      "sha256": "446733713e96c6e21b665e3de7976ba270645208385843f16368084005a353d5"
+    },
+    {
+      "path": "Evidence/W10/select_speaking.py",
+      "sha256": "08214a3ab7e87011d69c92710f18d573143ef7c793d1c6c6467c0218a1856d94"
+    },
+    {
+      "path": "Evidence/W10/speaking_sample.csv",
+      "sha256": "31028e3ff7d3ccc63878797f95a791e74340459063ab7b44d4a5c815810f9aa5"
+    },
+    {
+      "path": "Evidence/W10/test-results.txt",
+      "sha256": "39a04aa2b5d23bf3da2db133a3616455fd060722490ea85e5e1b34d648133aa2"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "issue": "#42 W8: End-to-end demo of Writing/Speaking -> KG -> recommendation",
-  "generated_at": "2026-11-21T10:51:08Z",
-  "git_commit": "3a11d08e364b5d4aff48df8fb0f67ce24886d847",
+  "generated_at": "2026-12-06T11:29:57Z",
+  "git_commit": "382fc198168c64d125c02516e3c4a90d05af01a0",
   "git_dirty": true,
   "settings": {
     "issue": "#42 W8: End-to-end demo of Writing/Speaking -> KG -> recommendation",
@@ -20,25 +20,25 @@
     },
     {
       "path": "kg/data/nodes.csv",
-      "sha256": "618cf95530978a519a88eed333d6ca810ea0ed2493b39f1ec4dc22f1b092f9b3"
+      "sha256": "8311b51cb02df505d17f8cf70919c276c440ecda417126667221b617a0fb05e9"
     },
     {
       "path": "kg/data/relationships.csv",
-      "sha256": "61e1141a4d44291c780e7c945ac46a302f8ef4351cd95cdabaed6e198c6ae4e4"
+      "sha256": "056023a578d0ee670bfc40f4b3d90459cf5ddcedfd217b3a9c9dd45b33f300fc"
     },
     {
       "path": "ai/prompts/writing_v1.system.txt",
-      "sha256": "5ac96bc7740010d08507cc03c970c7a8fa961d99ad522160f748a42f3b57cc81"
+      "sha256": "8093334c11794bbf94eab0d12aa1c944c69bdc255cce0ab9d3041b8e45273763"
     },
     {
       "path": "ai/prompts/speaking_v1.system.txt",
-      "sha256": "894075bfffb2b404f8ec55a97e2d14732ce70ed71df44efb80d1a47c6a7b601a"
+      "sha256": "61335d18b7d1a52421e232e76e9aafa967c7ebe9960db67ba63836da7c3d83d0"
     }
   ],
   "files": [
     {
       "path": "Evidence/W08/.gitignore",
-      "sha256": "a0ec1704cd0b93763aa84ba3d56ceb4c4ab7ee0448794f524bd61f8553639808"
+      "sha256": "1a0d458056a8eda3792d432b3b773d6ddda1e71d302964edadc1e2f3f5ebc905"
     },
     {
       "path": "Evidence/W08/cases.json",
@@ -46,11 +46,11 @@
     },
     {
       "path": "Evidence/W08/figures/bands_by_attempt.png",
-      "sha256": "1258a521fe1752726b3bedd97462bcc692a70e5db7ce86848aea52b7adca3ea2"
+      "sha256": "98d5e64553cc0ca06836e2da759a8ae848cf2318d4731a00a3fe02c2b143fa8a"
     },
     {
       "path": "Evidence/W08/make_figures.py",
-      "sha256": "41e50f01406410106b21e9935e8305f0487a1fda3edbddd346bb11763afb83f4"
+      "sha256": "47cb0445423deeec2b02a43398b4285628ae31c77c0c22d133d4af7d0d2c671b"
     },
     {
       "path": "Evidence/W08/make_manifest.py",
@@ -62,19 +62,19 @@
     },
     {
       "path": "Evidence/W08/results/case_a_weak_writer.json",
-      "sha256": "826319c05cd1dabcdbffdc7946658f09a281443468c76aadea47ef562bb88f20"
+      "sha256": "b5be04fb607b9eacd3c6e9d4b688bd9a2b6a59e142573e46afd3d37ae9fe221c"
     },
     {
       "path": "Evidence/W08/results/case_b_high_band_writer.json",
-      "sha256": "8e1f33424a82ef0a71b3e4a80d38629a95718f3965a0ebaefb8cd5e32fa2ca7d"
+      "sha256": "091eec5dd4a7357e51c77e309a06f1e70339aaa52346edd0ce47f36488ac0222"
     },
     {
       "path": "Evidence/W08/results/case_c_speaker.json",
-      "sha256": "8573174b7f21d1968d073b8edd8e1890a2212403f7c20a8751ef6a1664c03b85"
+      "sha256": "a8c2446e3f6e46dc4588be498628ea7256f84e48a41f5d28c3f78e4f5e7637be"
     },
     {
       "path": "Evidence/W08/run.sh",
-      "sha256": "aa01b7b6d51650be82b92374465ffc170a4fed26821ed236254f74fc6a1d97f3"
+      "sha256": "e95ced0a0908ca6686795f3bec7ff14c90fb5e8c08a01f364fc335ce36c899c1"
     },
     {
       "path": "Evidence/W08/run_cases.py",
@@ -82,23 +82,23 @@
     },
     {
       "path": "Evidence/W08/speech/c1_attempt1.ssml",
-      "sha256": "66965a46de50e10c482bcf5fbb66707e39d872bfee1e751bada95a6e09c7f9c5"
+      "sha256": "b3de39cb6073219f4b298e15d2f59aa393e7c3af584d673132e0c7202919f805"
     },
     {
       "path": "Evidence/W08/speech/c1_attempt2.ssml",
-      "sha256": "5b0621eb39fe3219dbe7410daef791f81d1732150af45240b9047cbb61f1cda8"
+      "sha256": "ed508d84954148b37c4d9dc45bf48c832a4afd11dbfda72be1a7ad8041cb98da"
     },
     {
       "path": "Evidence/W08/speech/make_speech.ps1",
-      "sha256": "05b92fdfc8685bac743733d11075cfa29a4d2ae3ac544d4a1d2c6c902d5e08fc"
+      "sha256": "de01327478e0c3deac9e1d9a735e0491beb77a356ff36952dacf971d911417a6"
     },
     {
       "path": "Evidence/W08/summary.csv",
-      "sha256": "cd05fddf366160b5cb23047cea2d8885debc69fc11e4b1c8a19d9071999f4558"
+      "sha256": "795f251eba3d34b89494fb69427a6773e4d286401b66bff179be0080240b0ca7"
     },
     {
       "path": "Evidence/W08/test-results.txt",
-      "sha256": "d10023c0cc4f62a697c368fab26a4ecefad6c8b5210ee84bb75e4c50634927b2"
+      "sha256": "2f618ba82163dab4a5d5a5e677ce75ab7e3d611003ef3303d76c15827cdc0f48"
     }
   ]
 }

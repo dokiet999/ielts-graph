@@ -1,0 +1,16 @@
+{
+  "writing_overall": {
+    "offset": 0.0938,
+    "linear": {
+      "a": 1.2143,
+      "b": -1.192
+    }
+  },
+  "speaking_overall": {
+    "offset": 0.3125,
+    "linear": {
+      "a": 1.8316,
+      "b": -4.1053
+    }
+  }
+}

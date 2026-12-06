@@ -1,0 +1,4 @@
+eval_exercises.sql
+__pycache__/
+# S&I question texts (corpus licence: no redistribution); select_speaking.py makes them again from the corpus
+speaking_sample.csv

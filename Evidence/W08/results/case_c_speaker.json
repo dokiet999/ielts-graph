@@ -50,15 +50,18 @@
       }
     ],
     "mastery": {
-      "SUB_ANSWER_EXTEND": 0.371,
-      "SUB_DISCOURSE_MARKER": 0.773,
+      "SUB_ANSWER_EXTEND": 0.264,
+      "SUB_DISCOURSE_MARKER": 0.445,
       "SUB_FLUENCY": 0.125,
       "SUB_COLLOCATION": 0.405,
+      "SUB_LESS_COMMON_VOCAB": 0.868,
       "SUB_PARAPHRASE": 0.77,
+      "SUB_REGISTER": 0.868,
       "SUB_WORD_CHOICE": 0.681,
       "SUB_AGREEMENT": 0.423,
       "SUB_ARTICLE": 0.534,
       "SUB_COMPLEX_SENTENCE": 0.682,
+      "SUB_GRAMMAR_RANGE": 0.868,
       "SUB_PREPOSITION": 0.868,
       "SUB_VERB_TENSE": 0.256
     },
@@ -70,7 +73,11 @@
         "occurrences": 6,
         "mastery": 0.125,
         "priority": 0.788,
-        "resources": []
+        "resources": [
+          "RES_S_PAUSE_STRAT_01",
+          "RES_S_SELFCORR_STRAT_01",
+          "RES_LESSON_FLUENCY_01"
+        ]
       },
       {
         "error": "ERR_VERB_TENSE",
@@ -80,7 +87,9 @@
         "mastery": 0.256,
         "priority": 0.622,
         "resources": [
-          "RES_G_VERB_TENSE_01"
+          "RES_G_VERB_TENSE_01",
+          "RES_B4_PRESENT_PAST_01",
+          "RES_LESSON_VERB_TENSE_01"
         ]
       },
       {
@@ -91,7 +100,8 @@
         "mastery": 0.681,
         "priority": 0.276,
         "resources": [
-          "RES_L_WORD_CHOICE_01"
+          "RES_L_WORD_CHOICE_01",
+          "RES_LESSON_WORD_CHOICE_01"
         ]
       },
       {
@@ -99,10 +109,12 @@
         "subSkill": "SUB_ANSWER_EXTEND",
         "status": "RESOLVED",
         "occurrences": 3,
-        "mastery": 0.371,
-        "priority": 0.364,
+        "mastery": 0.264,
+        "priority": 0.418,
         "resources": [
-          "RES_S_PART2_01"
+          "RES_S_PART2_01",
+          "RES_LESSON_ANSWER_EXTEND_01",
+          "RES_STRAT_S_PART3_01"
         ]
       },
       {
@@ -113,7 +125,9 @@
         "mastery": 0.423,
         "priority": 0.339,
         "resources": [
-          "RES_G_AGREEMENT_01"
+          "RES_G_AGREEMENT_01",
+          "RES_LESSON_AGREEMENT_01",
+          "RES_B4_NOUNS_01"
         ]
       }
     ]
@@ -124,27 +138,33 @@
       "input": "audio speech/c1_attempt1.wav",
       "http": 200,
       "result": {
-        "submissionId": "cac19768-51aa-4009-a607-1ec167b4e931",
-        "attempt": 5,
-        "overallBand": 5.0,
+        "submissionId": "9b900f83-b69e-4a99-9a1f-d2f20e260f6c",
+        "attempt": 3,
+        "overallBand": 5.5,
         "criteriaBands": {
           "CRIT_S_FC": 5,
           "CRIT_S_LR": 5,
-          "CRIT_S_GRA": 4,
+          "CRIT_S_GRA": 5,
           "CRIT_S_P": 6
         },
         "errorCodes": [
-          "ERR_SELF_CORRECTION",
-          "ERR_WORD_CHOICE",
-          "ERR_VERB_TENSE",
-          "ERR_SVA"
+          "ERR_SVA",
+          "ERR_SVA",
+          "ERR_FINAL_SOUND",
+          "ERR_FINAL_SOUND",
+          "ERR_FINAL_SOUND"
         ],
         "pronunciation": {
-          "accuracy": 70.0,
-          "fluency": 65.0,
+          "accuracy": 62.0,
+          "fluency": 58.0,
           "completeness": null,
-          "prosody": 68.0,
-          "source": "gemini"
+          "prosody": 60.0,
+          "source": "gemini",
+          "final_sound_words": [
+            "have",
+            "mountain",
+            "people"
+          ]
         },
         "features": {
           "duration_sec": 19.2,
@@ -156,8 +176,8 @@
         },
         "transcript": "Um, my hometown is, uh, it is in the north of Vietnam. It have many mountain and the weather is cold in the winter. I like it because, um, people is very friendly. And food is delicious.",
         "aiModel": "gemini-3.5-flash-lite",
-        "promptVersion": "speaking-v1.2",
-        "latencyMs": 16813
+        "promptVersion": "speaking-v1.4",
+        "latencyMs": 10656
       },
       "rawFeedback": {
         "schema_version": "1.0",
@@ -165,84 +185,88 @@
         "criteria": {
           "CRIT_S_FC": {
             "band": 5,
-            "comment": "Thí sinh có thể duy trì câu trả lời nhưng ngắt quãng và lặp từ khá nhiều khi tìm ý.",
-            "evidence": [
-              {
-                "quote": "Um, my hometown is, uh, it is",
-                "error_type": "ERR_SELF_CORRECTION",
-                "suggestion": "Tránh lặp từ hoặc dùng các từ đệm quá nhiều khi bắt đầu câu."
-              }
-            ]
+            "comment": "Thí sinh trả lời được câu hỏi nhưng còn ngập ngừng, lặp từ và tự sửa cấu trúc câu trong lúc nói.",
+            "evidence": []
           },
           "CRIT_S_LR": {
             "band": 5,
-            "comment": "Vựng từ dùng ở mức cơ bản, đủ để trả lời nhưng ít sự linh hoạt hay từ vựng nâng cao.",
-            "evidence": [
-              {
-                "quote": "food is delicious",
-                "error_type": "ERR_WORD_CHOICE",
-                "suggestion": "Có thể dùng các tính từ phong phú hơn như 'local cuisine is mouth-watering'."
-              }
-            ]
+            "comment": "Vốn từ vựng đủ để nói về chủ đề quen thuộc nhưng còn đơn giản, chưa có sự linh hoạt hay dùng từ nâng cao.",
+            "evidence": []
           },
           "CRIT_S_GRA": {
-            "band": 4,
-            "comment": "Các cấu trúc câu cơ bản nhưng xuất hiện lỗi ngữ pháp về số ít/số nhiều và chia động từ.",
+            "band": 5,
+            "comment": "Sử dụng các cấu trúc câu đơn cơ bản, xuất hiện lỗi về sự hòa hợp giữa chủ ngữ và động từ cũng như số ít/số nhiều.",
             "evidence": [
               {
                 "quote": "It have many mountain",
-                "error_type": "ERR_VERB_TENSE",
-                "suggestion": "Dùng 'It has' (số ít) và 'mountains' (số nhiều) cho đúng ngữ pháp."
+                "error_type": "ERR_SVA",
+                "suggestion": "Chủ ngữ ngôi thứ ba số ít 'It' đi với động từ số ít 'has', và 'mountain' cần ở dạng số nhiều 'mountains'."
               },
               {
-                "quote": "people is very friendly",
+                "quote": "people is",
                 "error_type": "ERR_SVA",
-                "suggestion": "'People' là danh từ số nhiều nên phải dùng 'people are'."
+                "suggestion": "Từ 'people' là danh từ số nhiều, nên dùng động từ 'are' thay vì 'is'."
               }
             ]
           },
           "CRIT_S_P": {
             "band": 6,
-            "comment": "Theo điểm phát âm do AI nghe bản ghi âm và ước lượng, phát âm ở mức trung bình, người nghe có thể hiểu được nhưng ngữ điệu chưa thực sự tự nhiên.",
-            "evidence": []
+            "comment": "Dựa trên điểm phát âm do AI nghe bản ghi âm và ước lượng, người nói có nhịp điệu và ngữ điệu ở mức trung bình, có thể hiểu được nhưng chưa thực sự trôi chảy.",
+            "evidence": [
+              {
+                "quote": "have",
+                "error_type": "ERR_FINAL_SOUND",
+                "suggestion": "AI nghe bản ghi âm và cho rằng âm cuối của từ \"have\" bị bỏ hoặc đọc chưa rõ. Hãy đọc chậm từ này và bật rõ phụ âm cuối. Đây chỉ là gợi ý luyện tập, AI có thể nghe nhầm."
+              },
+              {
+                "quote": "mountain",
+                "error_type": "ERR_FINAL_SOUND",
+                "suggestion": "AI nghe bản ghi âm và cho rằng âm cuối của từ \"mountain\" bị bỏ hoặc đọc chưa rõ. Hãy đọc chậm từ này và bật rõ phụ âm cuối. Đây chỉ là gợi ý luyện tập, AI có thể nghe nhầm."
+              },
+              {
+                "quote": "people",
+                "error_type": "ERR_FINAL_SOUND",
+                "suggestion": "AI nghe bản ghi âm và cho rằng âm cuối của từ \"people\" bị bỏ hoặc đọc chưa rõ. Hãy đọc chậm từ này và bật rõ phụ âm cuối. Đây chỉ là gợi ý luyện tập, AI có thể nghe nhầm."
+              }
+            ]
           }
         },
-        "overall_band": 5.0,
+        "overall_band": 5.5,
         "out_of_calibration_range": false,
-        "summary": "Thí sinh trả lời được câu hỏi ở Part 1 nhưng độ dài còn ngắn. Điểm yếu lớn nhất nằm ở lỗi ngữ pháp cơ bản (chia động từ, danh từ số ít/số nhiều) và sự ngắt quãng khi nói.",
+        "summary": "Thí sinh đã trả lời đúng trọng tâm câu hỏi về quê hương nhưng thời gian nói còn ngắn, xuất hiện các khoảng ngập ngừng và lỗi ngữ pháp cơ bản như chia động từ hoặc số nhiều. Vốn từ vựng ở mức cơ bản.",
         "improvements": [
-          "Ôn tập lại cách chia động từ với chủ ngữ số ít và số nhiều (ví dụ: it has, people are).",
-          "Thực hành nói các câu liền mạch hơn, hạn chế các từ đệm và khoảng dừng kéo dài.",
-          "Mở rộng vốn từ vựng miêu tả phong cảnh và ẩm thực địa phương."
+          "Luyện tập cấu trúc ngữ pháp cơ bản về sự hòa hợp giữa chủ ngữ và động từ.",
+          "Mở rộng vốn từ vựng về chủ đề mô tả quê hương và thời tiết.",
+          "Giảm bớt các từ đệm và hiện tượng tự sửa lỗi để câu nói liền mạch hơn."
         ]
       },
       "after": {
         "attemptCount": 7,
-        "currentBand": 5.83,
+        "currentBand": 6.0,
         "targetBand": 6.5,
         "criteriaBands": {
           "CRIT_S_FC": 5.67,
           "CRIT_S_LR": 6.0,
-          "CRIT_S_GRA": 5.33,
+          "CRIT_S_GRA": 5.67,
           "CRIT_S_P": 6.0
         },
         "gaps": [
           {
             "criterion": {
-              "id": "CRIT_S_GRA",
-              "nameVi": "Phạm vi và độ chính xác ngữ pháp",
-              "nameEn": "Grammatical Range & Accuracy"
-            },
-            "currentBand": 5.33,
-            "targetBand": 6.5,
-            "gap": 1.17,
-            "activeErrorCount": 2
-          },
-          {
-            "criterion": {
               "id": "CRIT_S_FC",
               "nameVi": "Độ trôi chảy và mạch lạc",
               "nameEn": "Fluency & Coherence"
+            },
+            "currentBand": 5.67,
+            "targetBand": 6.5,
+            "gap": 0.83,
+            "activeErrorCount": 1
+          },
+          {
+            "criterion": {
+              "id": "CRIT_S_GRA",
+              "nameVi": "Phạm vi và độ chính xác ngữ pháp",
+              "nameEn": "Grammatical Range & Accuracy"
             },
             "currentBand": 5.67,
             "targetBand": 6.5,
@@ -269,66 +293,54 @@
             "currentBand": 6.0,
             "targetBand": 6.5,
             "gap": 0.5,
-            "activeErrorCount": 0
+            "activeErrorCount": 1
           }
         ],
         "mastery": {
-          "SUB_ANSWER_EXTEND": 0.413,
-          "SUB_DISCOURSE_MARKER": 0.792,
-          "SUB_FLUENCY": 0.111,
+          "SUB_ANSWER_EXTEND": 0.267,
+          "SUB_DISCOURSE_MARKER": 0.433,
+          "SUB_FLUENCY": 0.135,
           "SUB_COLLOCATION": 0.435,
+          "SUB_LESS_COMMON_VOCAB": 0.875,
           "SUB_PARAPHRASE": 0.781,
-          "SUB_WORD_CHOICE": 0.613,
+          "SUB_REGISTER": 0.875,
+          "SUB_WORD_CHOICE": 0.697,
           "SUB_AGREEMENT": 0.38,
           "SUB_ARTICLE": 0.558,
           "SUB_COMPLEX_SENTENCE": 0.698,
+          "SUB_GRAMMAR_RANGE": 0.875,
           "SUB_PREPOSITION": 0.875,
-          "SUB_VERB_TENSE": 0.23,
+          "SUB_VERB_TENSE": 0.293,
+          "SUB_CONNECTED_SPEECH": 0.583,
           "SUB_INTONATION": 0.583,
-          "SUB_SOUND": 0.583,
+          "SUB_SOUND": 0.333,
           "SUB_WORD_STRESS": 0.583
         },
         "weaknesses": [
-          {
-            "error": "ERR_VERB_TENSE",
-            "subSkill": "SUB_VERB_TENSE",
-            "status": "WEAK",
-            "occurrences": 5,
-            "mastery": 0.23,
-            "priority": 0.702,
-            "resources": [
-              "RES_G_VERB_TENSE_01"
-            ]
-          },
-          {
-            "error": "ERR_SELF_CORRECTION",
-            "subSkill": "SUB_FLUENCY",
-            "status": "WEAK",
-            "occurrences": 1,
-            "mastery": 0.111,
-            "priority": 0.627,
-            "resources": []
-          },
           {
             "error": "ERR_SVA",
             "subSkill": "SUB_AGREEMENT",
             "status": "WEAK",
             "occurrences": 2,
             "mastery": 0.38,
-            "priority": 0.527,
+            "priority": 0.493,
             "resources": [
-              "RES_G_AGREEMENT_01"
+              "RES_G_AGREEMENT_01",
+              "RES_LESSON_AGREEMENT_01",
+              "RES_B4_NOUNS_01"
             ]
           },
           {
-            "error": "ERR_WORD_CHOICE",
-            "subSkill": "SUB_WORD_CHOICE",
+            "error": "ERR_FINAL_SOUND",
+            "subSkill": "SUB_SOUND",
             "status": "WEAK",
-            "occurrences": 3,
-            "mastery": 0.613,
-            "priority": 0.443,
+            "occurrences": 1,
+            "mastery": 0.333,
+            "priority": 0.483,
             "resources": [
-              "RES_L_WORD_CHOICE_01"
+              "RES_P_FINAL_SOUND_01",
+              "RES_LESSON_SOUND_01",
+              "RES_P_SOUNDS_01"
             ]
           },
           {
@@ -336,19 +348,50 @@
             "subSkill": "SUB_FLUENCY",
             "status": "IMPROVING",
             "occurrences": 6,
-            "mastery": 0.111,
-            "priority": 0.727,
-            "resources": []
+            "mastery": 0.135,
+            "priority": 0.716,
+            "resources": [
+              "RES_S_PAUSE_STRAT_01",
+              "RES_S_SELFCORR_STRAT_01",
+              "RES_LESSON_FLUENCY_01"
+            ]
+          },
+          {
+            "error": "ERR_VERB_TENSE",
+            "subSkill": "SUB_VERB_TENSE",
+            "status": "IMPROVING",
+            "occurrences": 4,
+            "mastery": 0.293,
+            "priority": 0.537,
+            "resources": [
+              "RES_G_VERB_TENSE_01",
+              "RES_B4_PRESENT_PAST_01",
+              "RES_LESSON_VERB_TENSE_01"
+            ]
+          },
+          {
+            "error": "ERR_WORD_CHOICE",
+            "subSkill": "SUB_WORD_CHOICE",
+            "status": "IMPROVING",
+            "occurrences": 2,
+            "mastery": 0.697,
+            "priority": 0.301,
+            "resources": [
+              "RES_L_WORD_CHOICE_01",
+              "RES_LESSON_WORD_CHOICE_01"
+            ]
           },
           {
             "error": "ERR_SHORT_ANSWER",
             "subSkill": "SUB_ANSWER_EXTEND",
             "status": "RESOLVED",
             "occurrences": 3,
-            "mastery": 0.413,
-            "priority": 0.376,
+            "mastery": 0.267,
+            "priority": 0.45,
             "resources": [
-              "RES_S_PART2_01"
+              "RES_S_PART2_01",
+              "RES_LESSON_ANSWER_EXTEND_01",
+              "RES_STRAT_S_PART3_01"
             ]
           }
         ]
@@ -359,22 +402,23 @@
       "input": "audio speech/c1_attempt2.wav",
       "http": 200,
       "result": {
-        "submissionId": "fe172d30-cd2d-49fc-9a29-834e1956c4a1",
-        "attempt": 6,
-        "overallBand": 8.0,
+        "submissionId": "050d73fd-2dd9-441a-ab1f-dc460785801d",
+        "attempt": 4,
+        "overallBand": 7.5,
         "criteriaBands": {
-          "CRIT_S_FC": 8,
+          "CRIT_S_FC": 7,
           "CRIT_S_LR": 7,
           "CRIT_S_GRA": 8,
           "CRIT_S_P": 8
         },
         "errorCodes": [],
         "pronunciation": {
-          "accuracy": 92.0,
-          "fluency": 90.0,
+          "accuracy": 85.0,
+          "fluency": 85.0,
           "completeness": null,
-          "prosody": 88.0,
-          "source": "gemini"
+          "prosody": 80.0,
+          "source": "gemini",
+          "final_sound_words": []
         },
         "features": {
           "duration_sec": 23.59,
@@ -386,40 +430,40 @@
         },
         "transcript": "My home town is a small coastal town in central Vietnam, and what I like most about living there is the relaxed pace of life. Everyone knows each other, and the streets are quiet in the evening, so I can walk along the beach after work without feeling stressed. Although the town is not very modern, the fresh seafood and the friendly neighbors make it a place where I feel completely at home.",
         "aiModel": "gemini-3.5-flash-lite",
-        "promptVersion": "speaking-v1.2",
-        "latencyMs": 21102
+        "promptVersion": "speaking-v1.4",
+        "latencyMs": 10877
       },
       "rawFeedback": {
         "schema_version": "1.0",
         "part": "QT_S_PART1",
         "criteria": {
           "CRIT_S_FC": {
-            "band": 8,
-            "comment": "Thí sinh nói trôi chảy, các ý tưởng phát triển mạch lạc và logic mà không có sự ngập ngừng hay lặp từ đáng kể.",
+            "band": 7,
+            "comment": "Thí sinh trả lời trôi chảy, bố cục mạch lạc với các liên từ tốt và phát triển ý đầy đủ, tự nhiên cho phần 1.",
             "evidence": []
           },
           "CRIT_S_LR": {
             "band": 7,
-            "comment": "Vốn từ vựng linh hoạt và phù hợp với chủ đề, sử dụng tốt các cụm từ miêu tả tự nhiên.",
+            "comment": "Vốn từ vựng linh hoạt và phù hợp với chủ đề miêu tả quê hương, sử dụng tốt các cụm từ mô tả tự nhiên.",
             "evidence": []
           },
           "CRIT_S_GRA": {
             "band": 8,
-            "comment": "Sử dụng linh hoạt cả câu đơn và câu phức với độ chính xác cao, hầu như không có lỗi ngữ pháp.",
+            "comment": "Sử dụng đa dạng các cấu trúc câu phức và câu ghép một cách chính xác, hầu như không có lỗi ngữ pháp.",
             "evidence": []
           },
           "CRIT_S_P": {
             "band": 8,
-            "comment": "Theo điểm phát âm do AI nghe bản ghi âm và ước lượng, phát âm rõ ràng, nhịp điệu và ngữ điệu tự nhiên, rất dễ hiểu.",
+            "comment": "Theo điểm phát âm do AI nghe bản ghi âm và ước lượng, thí sinh phát âm rõ ràng, nhịp điệu và ngữ điệu tốt, dễ hiểu.",
             "evidence": []
           }
         },
-        "overall_band": 8.0,
+        "overall_band": 7.5,
         "out_of_calibration_range": false,
-        "summary": "Bài nói rất xuất sắc cho Phần 1 với độ trôi chảy cao, cấu trúc ngữ pháp chính xác và phát âm rõ ràng, tự nhiên.",
+        "summary": "Thí sinh hoàn thành xuất sắc câu hỏi Phần 1 với độ trôi chảy cao, ngữ pháp chính xác và vốn từ vựng phong phú, tự nhiên. Phát âm rõ ràng và có ngữ điệu tốt.",
         "improvements": [
-          "Tiếp tục duy trì tốc độ nói và sự tự nhiên như hiện tại.",
-          "Thử áp dụng thêm một số thành ngữ hoặc từ vựng nâng cao hơn để làm phong phú thêm bài nói."
+          "Tiếp tục duy trì tốc độ và sự tự nhiên khi trả lời các câu hỏi mở rộng.",
+          "Thử nghiệm sử dụng thêm một số thành ngữ hoặc từ vựng học thuật ít phổ biến hơn để nâng cao độ tinh tế."
         ]
       },
       "after": {
@@ -427,33 +471,22 @@
         "currentBand": 6.5,
         "targetBand": 6.5,
         "criteriaBands": {
-          "CRIT_S_FC": 6.33,
+          "CRIT_S_FC": 6.0,
           "CRIT_S_LR": 6.33,
-          "CRIT_S_GRA": 6.0,
+          "CRIT_S_GRA": 6.33,
           "CRIT_S_P": 7.0
         },
         "gaps": [
-          {
-            "criterion": {
-              "id": "CRIT_S_GRA",
-              "nameVi": "Phạm vi và độ chính xác ngữ pháp",
-              "nameEn": "Grammatical Range & Accuracy"
-            },
-            "currentBand": 6.0,
-            "targetBand": 6.5,
-            "gap": 0.5,
-            "activeErrorCount": 2
-          },
           {
             "criterion": {
               "id": "CRIT_S_FC",
               "nameVi": "Độ trôi chảy và mạch lạc",
               "nameEn": "Fluency & Coherence"
             },
-            "currentBand": 6.33,
+            "currentBand": 6.0,
             "targetBand": 6.5,
-            "gap": 0.17,
-            "activeErrorCount": 2
+            "gap": 0.5,
+            "activeErrorCount": 1
           },
           {
             "criterion": {
@@ -464,54 +497,66 @@
             "currentBand": 6.33,
             "targetBand": 6.5,
             "gap": 0.17,
-            "activeErrorCount": 1
+            "activeErrorCount": 0
+          },
+          {
+            "criterion": {
+              "id": "CRIT_S_GRA",
+              "nameVi": "Phạm vi và độ chính xác ngữ pháp",
+              "nameEn": "Grammatical Range & Accuracy"
+            },
+            "currentBand": 6.33,
+            "targetBand": 6.5,
+            "gap": 0.17,
+            "activeErrorCount": 2
           }
         ],
         "mastery": {
-          "SUB_ANSWER_EXTEND": 0.45,
-          "SUB_DISCOURSE_MARKER": 0.808,
-          "SUB_FLUENCY": 0.156,
+          "SUB_ANSWER_EXTEND": 0.294,
+          "SUB_DISCOURSE_MARKER": 0.454,
+          "SUB_FLUENCY": 0.164,
           "SUB_COLLOCATION": 0.463,
+          "SUB_LESS_COMMON_VOCAB": 0.881,
           "SUB_PARAPHRASE": 0.792,
-          "SUB_WORD_CHOICE": 0.633,
+          "SUB_REGISTER": 0.881,
+          "SUB_WORD_CHOICE": 0.712,
           "SUB_AGREEMENT": 0.411,
           "SUB_ARTICLE": 0.58,
           "SUB_COMPLEX_SENTENCE": 0.713,
+          "SUB_GRAMMAR_RANGE": 0.881,
           "SUB_PREPOSITION": 0.881,
-          "SUB_VERB_TENSE": 0.269,
+          "SUB_VERB_TENSE": 0.328,
+          "SUB_CONNECTED_SPEECH": 0.643,
           "SUB_INTONATION": 0.643,
-          "SUB_SOUND": 0.643,
+          "SUB_SOUND": 0.417,
           "SUB_WORD_STRESS": 0.643
         },
         "weaknesses": [
-          {
-            "error": "ERR_VERB_TENSE",
-            "subSkill": "SUB_VERB_TENSE",
-            "status": "IMPROVING",
-            "occurrences": 5,
-            "mastery": 0.269,
-            "priority": 0.616,
-            "resources": [
-              "RES_G_VERB_TENSE_01"
-            ]
-          },
           {
             "error": "ERR_LONG_PAUSE",
             "subSkill": "SUB_FLUENCY",
             "status": "IMPROVING",
             "occurrences": 6,
-            "mastery": 0.156,
-            "priority": 0.539,
-            "resources": []
+            "mastery": 0.164,
+            "priority": 0.568,
+            "resources": [
+              "RES_S_PAUSE_STRAT_01",
+              "RES_S_SELFCORR_STRAT_01",
+              "RES_LESSON_FLUENCY_01"
+            ]
           },
           {
-            "error": "ERR_SELF_CORRECTION",
-            "subSkill": "SUB_FLUENCY",
+            "error": "ERR_VERB_TENSE",
+            "subSkill": "SUB_VERB_TENSE",
             "status": "IMPROVING",
-            "occurrences": 1,
-            "mastery": 0.156,
-            "priority": 0.539,
-            "resources": []
+            "occurrences": 4,
+            "mastery": 0.328,
+            "priority": 0.453,
+            "resources": [
+              "RES_G_VERB_TENSE_01",
+              "RES_B4_PRESENT_PAST_01",
+              "RES_LESSON_VERB_TENSE_01"
+            ]
           },
           {
             "error": "ERR_SVA",
@@ -519,20 +564,24 @@
             "status": "IMPROVING",
             "occurrences": 2,
             "mastery": 0.411,
-            "priority": 0.444,
+            "priority": 0.411,
             "resources": [
-              "RES_G_AGREEMENT_01"
+              "RES_G_AGREEMENT_01",
+              "RES_LESSON_AGREEMENT_01",
+              "RES_B4_NOUNS_01"
             ]
           },
           {
-            "error": "ERR_WORD_CHOICE",
-            "subSkill": "SUB_WORD_CHOICE",
+            "error": "ERR_FINAL_SOUND",
+            "subSkill": "SUB_SOUND",
             "status": "IMPROVING",
-            "occurrences": 3,
-            "mastery": 0.633,
-            "priority": 0.301,
+            "occurrences": 1,
+            "mastery": 0.417,
+            "priority": 0.392,
             "resources": [
-              "RES_L_WORD_CHOICE_01"
+              "RES_P_FINAL_SOUND_01",
+              "RES_LESSON_SOUND_01",
+              "RES_P_SOUNDS_01"
             ]
           },
           {
@@ -540,10 +589,24 @@
             "subSkill": "SUB_ANSWER_EXTEND",
             "status": "RESOLVED",
             "occurrences": 3,
-            "mastery": 0.45,
-            "priority": 0.292,
+            "mastery": 0.294,
+            "priority": 0.403,
             "resources": [
-              "RES_S_PART2_01"
+              "RES_S_PART2_01",
+              "RES_LESSON_ANSWER_EXTEND_01",
+              "RES_STRAT_S_PART3_01"
+            ]
+          },
+          {
+            "error": "ERR_WORD_CHOICE",
+            "subSkill": "SUB_WORD_CHOICE",
+            "status": "RESOLVED",
+            "occurrences": 2,
+            "mastery": 0.712,
+            "priority": 0.161,
+            "resources": [
+              "RES_L_WORD_CHOICE_01",
+              "RES_LESSON_WORD_CHOICE_01"
             ]
           }
         ]
