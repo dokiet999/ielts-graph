@@ -79,8 +79,11 @@ public class SpeakingGrader {
      * Fluency and Coherence evidence is dropped, except for these codes. The grader reads a transcript that the
      * recogniser has cleaned of fillers and pauses, and a manual check found its Fluency evidence right only about a
      * third of the time (ordinary sentences and answers cut off by the time limit tagged as self-corrections). A short
-     * answer is visible in the transcript itself. The criterion comment still explains the band.
+     * answer is visible in the transcript itself. At band {@link #WHOLE_TEXT_EVIDENCE_ALL_CODES_MAX_BAND} or less
+     * the problems are plain and the evidence was right in most cases, so it is all kept. The criterion comment still
+     * explains the band.
      */
+    static final int WHOLE_TEXT_EVIDENCE_ALL_CODES_MAX_BAND = 4;
     private static final Map<String, Set<String>> WHOLE_TEXT_EVIDENCE_KEPT = Map.of(
             "CRIT_S_FC", Set.of("ERR_SHORT_ANSWER")
     );
@@ -289,7 +292,8 @@ public class SpeakingGrader {
             return;
         }
         Set<String> allowedErrors = ALLOWED_ERRORS_BY_CRITERION.getOrDefault(critKey, Set.of());
-        Set<String> kept = WHOLE_TEXT_EVIDENCE_KEPT.get(critKey);
+        Set<String> kept = crit.path("band").asInt() > WHOLE_TEXT_EVIDENCE_ALL_CODES_MAX_BAND
+                ? WHOLE_TEXT_EVIDENCE_KEPT.get(critKey) : null;
         int removed = 0;
         Iterator<JsonNode> it = evidenceArray.elements();
         while (it.hasNext()) {

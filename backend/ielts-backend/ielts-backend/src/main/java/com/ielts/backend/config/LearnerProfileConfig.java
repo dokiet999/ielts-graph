@@ -29,6 +29,9 @@ public class LearnerProfileConfig {
     /** Weight of a CLEAN event (default 0.3). */
     private double weightClean = 0.3;
 
+    /** Weight of a BAND event: the band of a whole-answer criterion (default 0.5). */
+    private double weightBand = 0.5;
+
     /** Weight of a DRILL event (default 1.0). */
     private double weightDrill = 1.0;
 }

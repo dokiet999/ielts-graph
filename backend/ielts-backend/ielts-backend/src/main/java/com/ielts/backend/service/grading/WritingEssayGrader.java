@@ -75,8 +75,11 @@ public class WritingEssayGrader {
      * Evidence of the whole-text criteria is dropped, except for the codes listed here. A manual check of graded
      * essays found that evidence for Task Response/Achievement and Coherence and Cohesion was right only about a third
      * of the time (a problem of a whole paragraph pinned on one sentence, correct linkers called wrong), while data
-     * errors in Task 1 were mostly right. The criterion comment still explains the band.
+     * errors in Task 1 were mostly right. At band {@link #WHOLE_TEXT_EVIDENCE_ALL_CODES_MAX_BAND} or less the
+     * problems are plain and the evidence was right in most cases, so it is all kept. The criterion comment still
+     * explains the band.
      */
+    static final int WHOLE_TEXT_EVIDENCE_ALL_CODES_MAX_BAND = 4;
     private static final Map<String, Set<String>> WHOLE_TEXT_EVIDENCE_KEPT = Map.of(
             "CRIT_W_TA", Set.of("ERR_DATA_INACCURATE"),
             "CRIT_W_TR", Set.of(),
@@ -286,7 +289,7 @@ public class WritingEssayGrader {
                         continue;
                     }
                     Set<String> kept = WHOLE_TEXT_EVIDENCE_KEPT.get(critKey);
-                    if (kept != null && !kept.contains(errorType)) {
+                    if (kept != null && !kept.contains(errorType) && bandInt > WHOLE_TEXT_EVIDENCE_ALL_CODES_MAX_BAND) {
                         it.remove();
                         continue;
                     }

@@ -2,6 +2,7 @@ package com.ielts.backend.controller;
 
 import com.ielts.backend.common.BaseResponse;
 import com.ielts.backend.dto.request.ChangePasswordRequest;
+import com.ielts.backend.dto.request.UpdateProfileRequest;
 import com.ielts.backend.dto.response.AuthResponse;
 import com.ielts.backend.dto.response.UserResponse;
 import com.ielts.backend.entity.Users;
@@ -38,6 +39,24 @@ public class UserController {
         Users user = userRepository.findByUsername(DbUserDetailsService.normalize(principal.getUsername()))
                 .orElseThrow(() -> new UnauthorizedException("Unknown user"));
         return BaseResponse.ofSuccess(userMapper.toResponse(user));
+    }
+
+    @PutMapping("/me")
+    @Operation(summary = "Update the profile of the signed-in account (UC03)",
+            description = "Full name, phone, avatar URL and bio. Username, email and role cannot be changed here.")
+    public BaseResponse<UserResponse> updateMe(@AuthenticationPrincipal UserDetails principal,
+                                               @Valid @RequestBody UpdateProfileRequest request) {
+        Users user = userRepository.findByUsername(DbUserDetailsService.normalize(principal.getUsername()))
+                .orElseThrow(() -> new UnauthorizedException("Unknown user"));
+        user.setFullName(request.getFullName().strip());
+        user.setPhone(blankToNull(request.getPhone()));
+        user.setAvatarUrl(blankToNull(request.getAvatarUrl()));
+        user.setBio(blankToNull(request.getBio()));
+        return BaseResponse.ofSuccess(userMapper.toResponse(userRepository.save(user)));
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     @PutMapping("/me/password")

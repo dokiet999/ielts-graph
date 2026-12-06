@@ -439,13 +439,16 @@ export const api = {
         timeSpent: Math.round(body.timeSpent),
       }),
     ).then((r) => ({ id: r.result.submissionId })),
-  /** The AI call takes several seconds: the backend's own limit is 60s, so wait a little longer. */
+  /**
+   * Graded while the request is open: up to 2 Gemini calls of at most 60 s each (one retry on a malformed answer),
+   * so wait longer than 120 s; otherwise the page reports an error while the backend still saves the grade.
+   */
   submitWriting: (body: WritingSubmissionRequest) =>
     data(
       http.post<BeWritingResult>(
         `/exercises/${body.exerciseId}/submit/writing`,
         { essayText: body.essayText, timeSpent: Math.round(body.timeSpent) },
-        { timeout: 90_000 },
+        { timeout: 150_000 },
       ),
     ).then(toWritingResult),
   submitSpeaking: (body: SpeakingSubmissionRequest) => {
@@ -457,8 +460,9 @@ export const api = {
     if (body.durationSec !== undefined)
       form.append('timeSpent', String(Math.round(body.durationSec)))
     return data(
+      // Longer than the backend's worst case: ASR 180 s (app.speaking.asr.timeout-seconds) + 2 Gemini calls of 60 s
       http.post<BeSpeakingResult>(`/exercises/${body.exerciseId}/submit/speaking`, form, {
-        timeout: 180_000,
+        timeout: 330_000,
       }),
     ).then(toSpeakingResult)
   },
@@ -775,7 +779,8 @@ export const api = {
     form.append('item', item)
     form.append('audio', audio, filename)
     return data(
-      http.post<ReadAloudResult>(`/exercises/${exerciseId}/read-aloud`, form, { timeout: 120_000 }),
+      // Longer than the backend's ASR limit (180 s)
+      http.post<ReadAloudResult>(`/exercises/${exerciseId}/read-aloud`, form, { timeout: 200_000 }),
     )
   },
   setTargetBand: (skill: TargetSkill, targetBand: number) =>

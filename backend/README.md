@@ -18,7 +18,7 @@ Spring Boot (Java 21+), PostgreSQL, Flyway. Source: `ielts-backend/ielts-backend
 | `DB_PASSWORD` | yes | – |
 | `KG_NEO4J_URI` | no | `bolt://localhost:7687` |
 | `KG_NEO4J_USERNAME` | no | `neo4j` |
-| `KG_NEO4J_PASSWORD` | no | `""` (same as `NEO4J_PASSWORD` in `.env`) |
+| `KG_NEO4J_PASSWORD` | no | `NEO4J_PASSWORD`, the variable `docker-compose.yml` gives Neo4j, else `""` |
 | `JWT_SECRET` | yes | – At least 32 bytes. Without it the app stops at startup |
 | `JWT_ALLOW_RANDOM_SECRET` | no | `false`. `true` = random key when `JWT_SECRET` is empty, every token lost on restart (throwaway local runs; the tests turn it on) |
 | `JWT_TTL` | no | `PT8H` (token lifetime) |

@@ -262,6 +262,45 @@ class AuthControllerTest {
     // ------------------------------------------------------------------ helpers
 
     /** Registers with a valid email derived from the username. */
+    // ------------------------------------------------------------------ profile
+
+    @Test
+    void updateMe_changesTheEditableFields_only() throws Exception {
+        String token = readToken(register("Profile_Learner", "Passw0rd!", "STUDENT").andExpect(status().isCreated()));
+        String json = "{\"fullName\":\"  Nguyen Van A \",\"phone\":\"+84 912345678\","
+                + "\"avatarUrl\":\"https://example.com/a.png\",\"bio\":\"IELTS 6.5\",\"role\":\"ADMIN\"}";
+
+        mockMvc.perform(put("/api/users/me").header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fullName").value("Nguyen Van A"))
+                .andExpect(jsonPath("$.data.phone").value("+84 912345678"))
+                .andExpect(jsonPath("$.data.avatarUrl").value("https://example.com/a.png"))
+                .andExpect(jsonPath("$.data.role").value("STUDENT"));
+
+        // A null optional field clears it
+        mockMvc.perform(put("/api/users/me").header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\"Nguyen Van A\",\"bio\":null}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.bio").value(nullValue()))
+                .andExpect(jsonPath("$.data.phone").value(nullValue()));
+    }
+
+    @Test
+    void updateMe_rejectsAScriptAvatarUrl_andAMissingName() throws Exception {
+        String token = readToken(register("Profile_Learner2", "Passw0rd!", "STUDENT").andExpect(status().isCreated()));
+
+        mockMvc.perform(put("/api/users/me").header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Learner\",\"avatarUrl\":\"javascript:alert(1)\"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/users/me").header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\" \"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/users/me").contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\"X Y\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
     private ResultActions register(String username, String password, String role) throws Exception {
         return register(username, password, role, username.replaceAll("[^A-Za-z0-9]", "") + "@test.local");
     }

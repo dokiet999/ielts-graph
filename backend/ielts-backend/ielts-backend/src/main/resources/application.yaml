@@ -97,7 +97,8 @@ app:
     neo4j:
       uri: ${KG_NEO4J_URI:bolt://localhost:7687}
       username: ${KG_NEO4J_USERNAME:neo4j}
-      password: ${KG_NEO4J_PASSWORD:}
+      # The variable docker-compose.yml gives Neo4j (NEO4J_PASSWORD) works too, so one value sets both
+      password: ${KG_NEO4J_PASSWORD:${NEO4J_PASSWORD:}}
   profile:
     initial-mastery: ${PROFILE_INITIAL_MASTERY:0.5}
     eta-min: ${PROFILE_ETA_MIN:0.10}
@@ -106,6 +107,8 @@ app:
     # 0.5 instead of the 0.3 of the rules draft: drills no longer update the profile, and on the synthetic
     # learners without drill events 0.5 gives the lowest MAE (0.126 vs 0.142 at week 8) and faster recovery.
     weight-clean: ${PROFILE_WEIGHT_CLEAN:0.5}
+    # SubSkills of TR, TA, CC and FC follow the criterion band (their error codes are shown only at band 4 or less)
+    weight-band: ${PROFILE_WEIGHT_BAND:0.5}
     # Only used to replay the synthetic logs; real drills create no profile events.
     weight-drill: ${PROFILE_WEIGHT_DRILL:1.0}
     # Graded Writing/Speaking submissions missed by the profile (KG down) are applied by ProfileBackfillJob
