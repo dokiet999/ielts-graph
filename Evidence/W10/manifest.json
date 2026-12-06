@@ -1,8 +1,8 @@
 {
   "issue": "W10: agreement of the AI grader with human scores, and grading time, on the current system",
-  "generated_at": "2026-12-06T13:26:39Z",
-  "git_commit": "382fc198168c64d125c02516e3c4a90d05af01a0",
-  "git_dirty": true,
+  "generated_at": "2026-12-06T13:34:30Z",
+  "git_commit": "16ffb938ae15b592c5ed256062eac8ae09a8031e",
+  "git_dirty": false,
   "settings": {
     "issue": "W10: agreement of the AI grader with human scores, and grading time, on the current system",
     "writing": "writing_v1, 40 essays: dev (16) = calibration, test (24) = held-out; reference bands of the source (community scores, 4 criteria and overall); grader prompt as in the repo, gemini-3.5-flash-lite",
