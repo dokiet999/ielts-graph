@@ -24,6 +24,9 @@ desktop.ini
 # Generated listening audio (shared via Drive, see data/manifest.csv)
 data/audio/
 
+# Writing set v1 essays: third-party texts with an unknown licence, kept locally only (see data/writing_v1/DATASET_CARD.md)
+data/writing_v1/essays.json
+
 # Speaking audio samples are shared via Drive (see data/speaking_v1/manifest.csv), never committed
 data/speaking_v1/audio/
 

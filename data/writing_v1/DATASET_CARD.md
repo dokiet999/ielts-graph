@@ -20,8 +20,8 @@
 - Số từ: 250–450.
 
 ## File
-- `essays.json`: mảng 40 bản ghi `{id, source_id, task, prompt, essay, word_count, source, license, reference_bands, reference_feedback, split}`.
-- `manifest.csv`: `id, source_id, source, license, sha256, split, task, word_count, overall_band`.
+- `essays.json` (**không đưa lên Git**, license nguồn chưa rõ; mỗi thành viên giữ bản local): mảng 40 bản ghi `{id, source_id, task, prompt, essay, word_count, source, license, reference_bands, reference_feedback, split}`.
+- `manifest.csv`: `id, source_id, source, license, sha256, split, task, word_count, overall_band`. Đây là phần duy nhất trên Git: lấy lại bài theo `source_id` từ Hugging Face `ndtran0101/writing9-ielts-essays` (nguồn writing9.com) và so `sha256` để chắc là đúng bài.
 
 ## Cách dùng
 - `dev`: chạy prompt, so band, sửa prompt.
