@@ -15,6 +15,7 @@ import { Logo } from '@/components/Logo'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { ThemeToggle, UserMenu } from './UserMenu'
 
 export interface RoleNavItem {
@@ -84,6 +85,7 @@ export function RoleShellLayout({
           </Badge>
         </div>
         <div className="flex items-center gap-3">
+          <NotificationBell />
           <ThemeToggle />
           <UserMenu />
         </div>

@@ -24,6 +24,7 @@ import { useCourse } from '@/lib/queries'
 import type { Section } from '@/lib/types'
 import { useCourseContext, type CourseContext } from './courseContext'
 import { cn } from '@/lib/utils'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { ThemeToggle } from './UserMenu'
 
 const GROUPS = [
@@ -101,7 +102,10 @@ export function CourseLayout() {
             {stageLabel(section)} - {section.title}
           </p>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <NotificationBell />
+          <ThemeToggle />
+        </div>
       </header>
 
       <div className="mx-auto flex max-w-7xl flex-col lg:flex-row">
