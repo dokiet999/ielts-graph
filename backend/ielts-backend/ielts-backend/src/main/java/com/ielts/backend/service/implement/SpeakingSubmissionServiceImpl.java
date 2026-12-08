@@ -1,6 +1,7 @@
 package com.ielts.backend.service.implement;
 
 import com.ielts.backend.dto.response.SpeakingSubmissionResultResponse;
+import com.ielts.backend.entity.Course;
 import com.ielts.backend.entity.Exercise;
 import com.ielts.backend.entity.FinalTestSession;
 import com.ielts.backend.entity.Question;
@@ -20,6 +21,9 @@ import com.ielts.backend.exception.customException.ResourceNotFoundException;
 import com.ielts.backend.exception.customException.SpeakingAsrException;
 import com.ielts.backend.exception.customException.SpeakingGradingException;
 import com.ielts.backend.exception.customException.UnauthorizedException;
+import com.ielts.backend.notification.event.GradingFailedEvent;
+import com.ielts.backend.notification.event.SubmissionCreatedEvent;
+import com.ielts.backend.notification.event.SubmissionGradedEvent;
 import com.ielts.backend.repository.ExerciseRepository;
 import com.ielts.backend.repository.QuestionAnswerRepository;
 import com.ielts.backend.repository.QuestionRepository;
@@ -40,6 +44,7 @@ import com.ielts.backend.service.speaking.SpeakingAsrResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -113,6 +118,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     private final LearnerProfileService learnerProfileService;
     private final PracticeItemService practiceItemService;
     private final FinalTestGuard finalTestGuard;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${app.speaking.audio-dir:${java.io.tmpdir}/ielts-graph-speaking}")
     private String audioStorageDir;
@@ -129,9 +135,10 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     @Value("${app.speaking.min-transcript-words:10}")
     private int minTranscriptWords = 10;
 
-    private record PendingGrading(UUID submissionId, UUID userId, UUID exerciseId, String exerciseTitle, int attemptNumber,
-                                  String part, String questionPrompt, UUID questionId, String audioFilename,
-                                  Integer timeSpent) {
+    private record PendingGrading(UUID submissionId, UUID userId, String studentName, UUID exerciseId,
+                                  String exerciseTitle, int attemptNumber, String part, String questionPrompt,
+                                  UUID questionId, String audioFilename, Integer timeSpent,
+                                  UUID courseId, String courseTitle, UUID teacherId) {
     }
 
     @Override
@@ -407,22 +414,39 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
                 .build());
         finalTestGuard.closeSession(finalTestSession, submission.getId());
 
-        return new PendingGrading(submission.getId(), users.getId(), exercise.getId(), exercise.getTitle(), attemptNumber,
-                partOf(exercise), questionPrompt, question != null ? question.getId() : null, audioFilename, timeSpent);
+        Course course = exercise.getLesson() != null ? exercise.getLesson().getSection().getCourse() : null;
+        UUID courseId = course != null ? course.getId() : null;
+        String courseTitle = course != null ? course.getTitle() : null;
+        UUID teacherId = course != null && course.getTeacher() != null ? course.getTeacher().getId() : null;
+
+        return new PendingGrading(submission.getId(), users.getId(), users.getFullName(), exercise.getId(),
+                exercise.getTitle(), attemptNumber, partOf(exercise), questionPrompt,
+                question != null ? question.getId() : null, audioFilename, timeSpent,
+                courseId, courseTitle, teacherId);
     }
 
     private void markFailed(UUID submissionId, String audioFilename, SpeakingAsrResult asr, Exception failure, int latencyMs) {
-        UserSubmission submission = userSubmissionRepository.findById(submissionId)
+        UserSubmission submission = userSubmissionRepository.findByIdWithExerciseAndUser(submissionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Submission", submissionId));
         if (asr != null) {
             submission.setAnswers(buildAnswersMap(audioFilename, asr));
         }
+        String errorCode = failureCode(failure);
         submission.setStatus(SubmissionStatus.FAILED);
-        submission.setAiFeedback(failureCode(failure));
+        submission.setAiFeedback(errorCode);
         submission.setAiLatencyMs(latencyMs);
         userSubmissionRepository.saveAndFlush(submission);
         // A failed final test attempt gives its session back, so the learner can try again in the same session
         finalTestGuard.reopenAfterFailure(submissionId);
+        if (!(failure instanceof BadRequestException)) {
+            eventPublisher.publishEvent(new GradingFailedEvent(
+                    submission.getId(),
+                    submission.getUser().getId(),
+                    submission.getExercise().getId(),
+                    submission.getExercise().getTitle(),
+                    SkillType.SPEAKING,
+                    errorCode));
+        }
     }
 
     private SpeakingSubmissionResultResponse markGraded(
@@ -457,6 +481,26 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
                             .aiFeedback(result.getSummary())
                             .pointsEarned(result.getOverallBand())
                             .build()));
+        }
+
+        eventPublisher.publishEvent(new SubmissionGradedEvent(
+                submission.getId(),
+                pending.userId(),
+                pending.exerciseId(),
+                pending.exerciseTitle(),
+                SkillType.SPEAKING,
+                result.getOverallBand()));
+        if (pending.teacherId() != null) {
+            eventPublisher.publishEvent(new SubmissionCreatedEvent(
+                    submission.getId(),
+                    pending.userId(),
+                    pending.studentName(),
+                    pending.exerciseId(),
+                    pending.exerciseTitle(),
+                    SkillType.SPEAKING,
+                    pending.courseId(),
+                    pending.courseTitle(),
+                    pending.teacherId()));
         }
 
         return SpeakingSubmissionResultResponse.builder()

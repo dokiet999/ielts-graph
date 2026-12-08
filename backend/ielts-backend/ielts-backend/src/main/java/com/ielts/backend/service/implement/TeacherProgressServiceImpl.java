@@ -34,6 +34,8 @@ import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ForbiddenException;
 import com.ielts.backend.exception.customException.ResourceNotFoundException;
 import com.ielts.backend.exception.customException.UnauthorizedException;
+import com.ielts.backend.notification.event.FinalTestAccessEvent;
+import com.ielts.backend.notification.event.TeacherFeedbackEvent;
 import com.ielts.backend.repository.CourseRepository;
 import com.ielts.backend.repository.EnrollmentRepository;
 import com.ielts.backend.repository.ExerciseRepository;
@@ -58,6 +60,7 @@ import com.ielts.backend.service.SubmissionService;
 import com.ielts.backend.service.TeacherProgressService;
 import com.ielts.backend.service.progress.EnrollmentProgressSyncService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -101,6 +104,7 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
     private final UserRepository userRepository;
     private final SubmissionService submissionService;
     private final EnrollmentProgressSyncService enrollmentProgressSyncService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public CourseProgressOverviewResponse getCourseStudentsForTeacher(
@@ -145,8 +149,9 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
     @Transactional
     public SectionFinalTestProgress lockStudentFinalTest(
             UUID courseId, UUID sectionId, UUID studentId, String teacherUsername) {
+        Users teacher = findUserOrUnauthorized(teacherUsername);
         Course course = findOwnedCourse(courseId, teacherUsername);
-        return revokeStudentFinalTestGrant(course, sectionId, studentId);
+        return revokeStudentFinalTestGrant(course, sectionId, studentId, teacher);
     }
 
     @Override
@@ -163,10 +168,10 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
     @Transactional
     public SectionFinalTestProgress lockStudentFinalTestForAdmin(
             UUID courseId, UUID sectionId, UUID studentId, String adminUsername) {
-        findUserOrUnauthorized(adminUsername);
+        Users admin = findUserOrUnauthorized(adminUsername);
         Course course = courseRepository.findWithDetailsById(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course", courseId));
-        return revokeStudentFinalTestGrant(course, sectionId, studentId);
+        return revokeStudentFinalTestGrant(course, sectionId, studentId, admin);
     }
 
     private SectionFinalTestProgress saveStudentFinalTestGrant(
@@ -191,17 +196,40 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
         grant.setExpiresAt(now.plusDays(days));
         finalTestGrantRepository.saveAndFlush(grant);
 
+        eventPublisher.publishEvent(new FinalTestAccessEvent(
+                courseId,
+                course.getTitle(),
+                sectionId,
+                section.getTitle(),
+                studentId,
+                actor.getId(),
+                actor.getFullName(),
+                true,
+                days));
+
         return buildSectionFinalTestProgress(course, section, studentId, grant,
                 userSubmissionRepository.findByCourseIdAndUserIdDetailed(courseId, studentId), now);
     }
 
-    private SectionFinalTestProgress revokeStudentFinalTestGrant(Course course, UUID sectionId, UUID studentId) {
+    private SectionFinalTestProgress revokeStudentFinalTestGrant(
+            Course course, UUID sectionId, UUID studentId, Users actor) {
         UUID courseId = course.getId();
         Section section = findCourseSection(courseId, sectionId);
         ensureStudentEnrolled(courseId, studentId);
 
         finalTestGrantRepository.deleteByUserIdAndSectionId(studentId, sectionId);
         finalTestGrantRepository.flush();
+
+        eventPublisher.publishEvent(new FinalTestAccessEvent(
+                courseId,
+                course.getTitle(),
+                sectionId,
+                section.getTitle(),
+                studentId,
+                actor.getId(),
+                actor.getFullName(),
+                false,
+                null));
 
         return buildSectionFinalTestProgress(course, section, studentId, null,
                 userSubmissionRepository.findByCourseIdAndUserIdDetailed(courseId, studentId), LocalDateTime.now());
@@ -268,6 +296,15 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
         }
 
         enrollmentProgressSyncService.syncForUserAndExercise(submission.getUser().getId(), exercise.getId());
+        eventPublisher.publishEvent(new TeacherFeedbackEvent(
+                submission.getId(),
+                submission.getUser().getId(),
+                teacher.getId(),
+                teacher.getFullName(),
+                exercise.getId(),
+                exercise.getTitle(),
+                exercise.getSkillType(),
+                submission.getTeacherScore()));
         return submissionService.getSubmissionResult(submissionId, teacherUsername);
     }
 

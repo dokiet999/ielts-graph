@@ -154,6 +154,15 @@ public interface UserSubmissionRepository extends JpaRepository<UserSubmission, 
                                               @Param("skills") Collection<SkillType> skills,
                                               Pageable pageable);
 
+    @Query("""
+            select s from UserSubmission s
+            join fetch s.exercise e
+            join fetch s.user u
+            where s.status = :grading and s.submittedAt < :threshold
+            """)
+    List<UserSubmission> findStaleGradingWithExerciseAndUser(@Param("grading") SubmissionStatus grading,
+                                                             @Param("threshold") LocalDateTime threshold);
+
     /**
      * Fails the submissions left in GRADING since before {@code threshold}: the request that was grading them
      * died (restart, crash, a failed final save). FAILED rows do not use up an attempt.

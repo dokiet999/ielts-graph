@@ -15,6 +15,9 @@ import com.ielts.backend.exception.customException.LlmUnavailableException;
 import com.ielts.backend.exception.customException.ResourceNotFoundException;
 import com.ielts.backend.exception.customException.UnauthorizedException;
 import com.ielts.backend.exception.customException.WritingGradingException;
+import com.ielts.backend.notification.event.GradingFailedEvent;
+import com.ielts.backend.notification.event.SubmissionCreatedEvent;
+import com.ielts.backend.notification.event.SubmissionGradedEvent;
 import com.ielts.backend.repository.ExerciseRepository;
 import com.ielts.backend.repository.QuestionAnswerRepository;
 import com.ielts.backend.repository.QuestionRepository;
@@ -32,6 +35,7 @@ import com.ielts.backend.service.llm.LlmClient;
 import com.ielts.backend.service.progress.EnrollmentProgressSyncService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -80,10 +84,12 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
     private final LearnerProfileService learnerProfileService;
     private final PracticeItemService practiceItemService;
     private final FinalTestGuard finalTestGuard;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** What step 1 hands over to steps 2 and 3. Ids only, so nothing detached is reused across transactions. */
-    private record PendingGrading(UUID submissionId, UUID userId, UUID exerciseId, String exerciseTitle, int attemptNumber,
-                                  String task, String questionPrompt, UUID questionId) {
+    private record PendingGrading(UUID submissionId, UUID userId, String studentName, UUID exerciseId,
+                                  String exerciseTitle, int attemptNumber, String task, String questionPrompt,
+                                  UUID questionId, UUID courseId, String courseTitle, UUID teacherId) {
     }
 
     @Override
@@ -237,19 +243,33 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
                 .build());
         finalTestGuard.closeSession(finalTestSession, submission.getId());
 
-        return new PendingGrading(submission.getId(), users.getId(), exercise.getId(), exercise.getTitle(), attemptNumber,
-                taskOf(exercise), questionPrompt, question != null ? question.getId() : null);
+        Course course = exercise.getLesson() != null ? exercise.getLesson().getSection().getCourse() : null;
+        UUID courseId = course != null ? course.getId() : null;
+        String courseTitle = course != null ? course.getTitle() : null;
+        UUID teacherId = course != null && course.getTeacher() != null ? course.getTeacher().getId() : null;
+
+        return new PendingGrading(submission.getId(), users.getId(), users.getFullName(), exercise.getId(),
+                exercise.getTitle(), attemptNumber, taskOf(exercise), questionPrompt,
+                question != null ? question.getId() : null, courseId, courseTitle, teacherId);
     }
 
     private void markFailed(UUID submissionId, Exception failure, int latencyMs) {
-        UserSubmission submission = userSubmissionRepository.findById(submissionId)
+        UserSubmission submission = userSubmissionRepository.findByIdWithExerciseAndUser(submissionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Submission", submissionId));
+        String errorCode = failureCode(failure);
         submission.setStatus(SubmissionStatus.FAILED);
-        submission.setAiFeedback(failureCode(failure));
+        submission.setAiFeedback(errorCode);
         submission.setAiLatencyMs(latencyMs);
         userSubmissionRepository.saveAndFlush(submission);
         // A failed final test attempt gives its session back, so the learner can try again in the same session
         finalTestGuard.reopenAfterFailure(submissionId);
+        eventPublisher.publishEvent(new GradingFailedEvent(
+                submission.getId(),
+                submission.getUser().getId(),
+                submission.getExercise().getId(),
+                submission.getExercise().getTitle(),
+                SkillType.WRITING,
+                errorCode));
     }
 
     private WritingSubmissionResultResponse markGraded(PendingGrading pending, WritingGradingResult result, int latencyMs) {
@@ -274,6 +294,26 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
                             .aiFeedback(result.getSummary())
                             .pointsEarned(result.getOverallBand())
                             .build()));
+        }
+
+        eventPublisher.publishEvent(new SubmissionGradedEvent(
+                submission.getId(),
+                pending.userId(),
+                pending.exerciseId(),
+                pending.exerciseTitle(),
+                SkillType.WRITING,
+                result.getOverallBand()));
+        if (pending.teacherId() != null) {
+            eventPublisher.publishEvent(new SubmissionCreatedEvent(
+                    submission.getId(),
+                    pending.userId(),
+                    pending.studentName(),
+                    pending.exerciseId(),
+                    pending.exerciseTitle(),
+                    SkillType.WRITING,
+                    pending.courseId(),
+                    pending.courseTitle(),
+                    pending.teacherId()));
         }
 
         return WritingSubmissionResultResponse.builder()
