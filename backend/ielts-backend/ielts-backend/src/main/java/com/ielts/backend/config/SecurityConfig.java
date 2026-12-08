@@ -126,6 +126,8 @@ public class SecurityConfig {
                         // Only the exercise list (without content) is public. The detail needs login: its content
                         // can hold a Listening transcript, and access depends on enrolment and final test grants
                         .requestMatchers(HttpMethod.GET, "/api/exercises").permitAll()
+                        // In-app notifications: any signed-in role (scoped to own recipient_id)
+                        .requestMatchers("/api/notifications/**").authenticated()
                         // API docs, health check, demo UI and static assets
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
                                 "/actuator/health", "/error", "/listening-demo.html", "/", "/index.html", "/static/**").permitAll()
