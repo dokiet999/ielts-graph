@@ -5,9 +5,13 @@ import com.ielts.backend.entity.Users;
 import com.ielts.backend.enums.Role;
 import com.ielts.backend.enums.SkillType;
 import com.ielts.backend.enums.UserStatus;
+import com.ielts.backend.notification.email.EmailOutboxService;
 import com.ielts.backend.notification.enums.NotificationType;
+import com.ielts.backend.notification.event.AccountStatusEvent;
 import com.ielts.backend.notification.event.ContentReviewEvent;
 import com.ielts.backend.notification.event.CourseDeactivatedEvent;
+import com.ielts.backend.notification.event.CourseStartingSoonEvent;
+import com.ielts.backend.notification.event.DeadlineReminderEvent;
 import com.ielts.backend.notification.event.EnrollmentCreatedEvent;
 import com.ielts.backend.notification.event.FinalTestAccessEvent;
 import com.ielts.backend.notification.event.GradingFailedEvent;
@@ -24,6 +28,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,6 +36,7 @@ import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -40,6 +46,9 @@ class NotificationEventListenerTest {
 
     @Mock
     NotificationService notificationService;
+
+    @Mock
+    EmailOutboxService emailOutboxService;
 
     @Mock
     UserRepository userRepository;
@@ -70,6 +79,7 @@ class NotificationEventListenerTest {
                 eq("/teacher/submissions/" + subId),
                 anyMap(),
                 eq(studentId));
+        verifyNoInteractions(emailOutboxService);
     }
 
     @Test
@@ -120,7 +130,7 @@ class NotificationEventListenerTest {
     }
 
     @Test
-    void onTeacherFeedback_notifiesStudent() {
+    void onTeacherFeedback_notifiesStudentAndEnqueuesEmail() {
         UUID subId = UUID.randomUUID();
         UUID studentId = UUID.randomUUID();
         UUID teacherId = UUID.randomUUID();
@@ -137,10 +147,16 @@ class NotificationEventListenerTest {
                 eq("/submissions/" + subId),
                 anyMap(),
                 eq(teacherId));
+        verify(emailOutboxService).enqueueForUserId(
+                eq(studentId),
+                eq("teacher-feedback"),
+                contains("6.5"),
+                anyMap(),
+                isNull());
     }
 
     @Test
-    void onFinalTestAccess_handlesUnlockAndLock() {
+    void onFinalTestAccess_unlockEnqueuesEmail_lockDoesNot() {
         UUID courseId = UUID.randomUUID();
         UUID sectionId = UUID.randomUUID();
         UUID studentId = UUID.randomUUID();
@@ -157,6 +173,12 @@ class NotificationEventListenerTest {
                 eq("/learn/" + courseId + "/" + sectionId + "/final-test"),
                 anyMap(),
                 eq(teacherId));
+        verify(emailOutboxService).enqueueForUserId(
+                eq(studentId),
+                eq("final-test-unlocked"),
+                contains("Stage 1"),
+                anyMap(),
+                isNull());
 
         listener.onFinalTestAccess(new FinalTestAccessEvent(
                 courseId, "Reading 6.0", sectionId, "Stage 1", studentId, teacherId, "Teacher", false, null));
@@ -172,7 +194,7 @@ class NotificationEventListenerTest {
     }
 
     @Test
-    void onEnrollmentCreated_notifiesBothStudentAndTeacher() {
+    void onEnrollmentCreated_notifiesBothAndEnqueuesStudentEmail() {
         UUID courseId = UUID.randomUUID();
         UUID studentId = UUID.randomUUID();
         UUID teacherId = UUID.randomUUID();
@@ -188,6 +210,12 @@ class NotificationEventListenerTest {
                 eq("/courses/" + courseId),
                 anyMap(),
                 isNull());
+        verify(emailOutboxService).enqueueForUserId(
+                eq(studentId),
+                eq("enrollment-confirmed"),
+                contains("IELTS Listening"),
+                anyMap(),
+                eq("ENROLLMENT:" + courseId + ":" + studentId));
         verify(notificationService).notify(
                 eq(teacherId),
                 eq(NotificationType.NEW_ENROLLMENT),
@@ -199,7 +227,7 @@ class NotificationEventListenerTest {
     }
 
     @Test
-    void onContentReview_submittedNotifiesAdmins_decisionNotifiesTeacher() {
+    void onContentReview_submittedNotifiesAdmins_rejectedAlsoEnqueuesEmail() {
         UUID adminId = UUID.randomUUID();
         UUID courseId = UUID.randomUUID();
         UUID teacherId = UUID.randomUUID();
@@ -232,16 +260,21 @@ class NotificationEventListenerTest {
                 eq("/teacher/courses/" + courseId),
                 anyMap(),
                 eq(adminId));
+        verify(emailOutboxService).enqueueForUserId(
+                eq(teacherId),
+                eq("content-rejected"),
+                contains("Writing 7.0"),
+                anyMap(),
+                isNull());
     }
 
     @Test
-    void onCourseDeactivated_notifiesTeacherAndEnrolledStudents() {
+    void onCourseDeactivated_notifiesAndEmailsTeacherAndEnrolledStudents() {
         UUID courseId = UUID.randomUUID();
         UUID teacherId = UUID.randomUUID();
         UUID studentId = UUID.randomUUID();
-        Enrollment enrollment = Enrollment.builder()
-                .user(Users.builder().id(studentId).build())
-                .build();
+        Users student = Users.builder().id(studentId).email("student@ielts.local").fullName("Student").build();
+        Enrollment enrollment = Enrollment.builder().user(student).build();
         when(enrollmentRepository.findActiveWithUserByCourseId(courseId)).thenReturn(List.of(enrollment));
 
         listener.onCourseDeactivated(new CourseDeactivatedEvent(courseId, "Speaking 6.5", teacherId, "Bảo trì nội dung"));
@@ -254,12 +287,24 @@ class NotificationEventListenerTest {
                 eq("/teacher/courses/" + courseId),
                 anyMap(),
                 isNull());
+        verify(emailOutboxService).enqueueForUserId(
+                eq(teacherId),
+                eq("course-deactivated"),
+                contains("Speaking 6.5"),
+                anyMap(),
+                isNull());
         verify(notificationService).notifyMany(
                 eq(List.of(studentId)),
                 eq(NotificationType.COURSE_DEACTIVATED),
                 contains("tạm ngừng"),
                 contains("Bảo trì nội dung"),
                 eq("/courses"),
+                anyMap(),
+                isNull());
+        verify(emailOutboxService).enqueueForUser(
+                eq(student),
+                eq("course-deactivated"),
+                contains("Speaking 6.5"),
                 anyMap(),
                 isNull());
     }
@@ -283,5 +328,97 @@ class NotificationEventListenerTest {
                 eq("/admin/teachers"),
                 anyMap(),
                 eq(teacherId));
+    }
+
+    @Test
+    void onAccountStatus_enqueuesEmailForLockedAndPasswordReset() {
+        UUID userId = UUID.randomUUID();
+        listener.onAccountStatus(new AccountStatusEvent(
+                userId, "user@ielts.local", "Nguyen A", AccountStatusEvent.Action.LOCKED, "Vi phạm", null));
+
+        verify(emailOutboxService).enqueue(
+                eq(userId),
+                eq("user@ielts.local"),
+                eq("account-status"),
+                contains("bị khóa"),
+                anyMap(),
+                isNull());
+    }
+
+    @Test
+    void onDeadlineReminder_24hEnqueuesEmail_1hIsInAppOnly() {
+        UUID exId = UUID.randomUUID();
+        UUID courseId = UUID.randomUUID();
+        UUID studentId = UUID.randomUUID();
+        LocalDateTime due = LocalDateTime.of(2026, 12, 10, 18, 0);
+
+        listener.onDeadlineReminder(new DeadlineReminderEvent(
+                exId, "Essay 1", courseId, "Writing 6.5", studentId, "st@ielts.local", "Minh",
+                due, DeadlineReminderEvent.Milestone.HOURS_24));
+
+        verify(notificationService).notifyWithDedup(
+                eq(studentId),
+                eq(NotificationType.DEADLINE_REMINDER),
+                contains("24 giờ"),
+                contains("Essay 1"),
+                eq("/run/" + exId),
+                anyMap(),
+                isNull(),
+                eq("DEADLINE:HOURS_24:" + exId + ":" + studentId));
+        verify(emailOutboxService).enqueue(
+                eq(studentId),
+                eq("st@ielts.local"),
+                eq("deadline-reminder"),
+                contains("Essay 1"),
+                anyMap(),
+                eq("EMAIL_DEADLINE:HOURS_24:" + exId + ":" + studentId));
+
+        listener.onDeadlineReminder(new DeadlineReminderEvent(
+                exId, "Essay 1", courseId, "Writing 6.5", studentId, "st@ielts.local", "Minh",
+                due, DeadlineReminderEvent.Milestone.HOUR_1));
+
+        verify(notificationService).notifyWithDedup(
+                eq(studentId),
+                eq(NotificationType.DEADLINE_REMINDER),
+                contains("1 giờ"),
+                contains("Essay 1"),
+                eq("/run/" + exId),
+                anyMap(),
+                isNull(),
+                eq("DEADLINE:HOUR_1:" + exId + ":" + studentId));
+        verify(emailOutboxService, never()).enqueue(
+                eq(studentId),
+                eq("st@ielts.local"),
+                eq("deadline-reminder"),
+                contains("Essay 1"),
+                anyMap(),
+                eq("EMAIL_DEADLINE:HOUR_1:" + exId + ":" + studentId));
+    }
+
+    @Test
+    void onCourseStartingSoon_notifiesAndEnqueuesEmailWithDedup() {
+        UUID courseId = UUID.randomUUID();
+        UUID studentId = UUID.randomUUID();
+        LocalDateTime start = LocalDateTime.of(2026, 12, 12, 9, 0);
+
+        listener.onCourseStartingSoon(new CourseStartingSoonEvent(
+                courseId, "Listening 7.0", studentId, "st@ielts.local", "Minh", start));
+
+        verify(notificationService).notifyWithDedup(
+                eq(studentId),
+                eq(NotificationType.COURSE_STARTING_SOON),
+                contains("sắp bắt đầu"),
+                contains("Listening 7.0"),
+                eq("/courses/" + courseId),
+                anyMap(),
+                isNull(),
+                eq("COURSE_START:" + courseId + ":" + studentId));
+        verify(emailOutboxService).enqueue(
+                eq(studentId),
+                eq("st@ielts.local"),
+                eq("course-starting-soon"),
+                contains("Listening 7.0"),
+                anyMap(),
+                eq("EMAIL_COURSE_START:" + courseId + ":" + studentId));
     }
 }
