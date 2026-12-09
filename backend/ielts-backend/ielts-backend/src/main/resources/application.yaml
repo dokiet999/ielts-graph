@@ -29,6 +29,21 @@ spring:
       max-file-size: ${SPEAKING_MAX_FILE_SIZE:30MB}
       max-request-size: ${SPEAKING_MAX_REQUEST_SIZE:32MB}
 
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_STARTTLS:true}
+          connectiontimeout: 5000
+          timeout: 10000
+          writetimeout: 10000
+
 server:
   port: ${SERVER_PORT:8081}
 
@@ -117,8 +132,18 @@ app:
     # Extra seconds after the end of a final test session during which a submission is still accepted
     submit-grace-seconds: ${FINAL_TEST_SUBMIT_GRACE_SECONDS:60}
   jobs:
-    # Background jobs (StaleGradingJob, ProfileBackfillJob)
+    # Background jobs (StaleGradingJob, ProfileBackfillJob, EmailDispatchJob, DeadlineReminderJob)
     enabled: ${APP_JOBS_ENABLED:true}
+  mail:
+    # Off by default: emails are logged by LoggingEmailSender so dev/test never send real SMTP traffic
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:IELTS Graph <no-reply@ielts-graph.local>}
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+  notification:
+    email-dispatch-delay-ms: ${NOTIFICATION_EMAIL_DISPATCH_DELAY_MS:30000}
+    email-batch-size: ${NOTIFICATION_EMAIL_BATCH_SIZE:20}
+    email-max-attempts: ${NOTIFICATION_EMAIL_MAX_ATTEMPTS:5}
+    deadline-check-delay-ms: ${NOTIFICATION_DEADLINE_CHECK_DELAY_MS:900000}
   conversation:
     lock:
       mode: ${VOICE_LOCK_MODE:memory}
@@ -139,4 +164,6 @@ app:
 management:
   health:
     redis:
+      enabled: false
+    mail:
       enabled: false

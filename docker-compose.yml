@@ -37,6 +37,14 @@ services:
     volumes:
       - ielts_graph_redis_data:/data
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: ielts-graph-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI (http://localhost:8025)
+
 volumes:
   ielts_graph_neo4j_data:
   ielts_graph_redis_data:
