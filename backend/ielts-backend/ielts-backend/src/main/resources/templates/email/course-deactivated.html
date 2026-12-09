@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<body style="margin:0;padding:24px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111827;">
+<div style="max-width:580px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;overflow:hidden;">
+    <div th:replace="~{email/fragments :: header('Thông báo tạm ngừng khóa học')}"></div>
+    <div style="padding:28px;">
+        <p style="margin:0 0 12px;">Xin chào <strong th:text="${recipientName ?: 'bạn'}">bạn</strong>,</p>
+        <p style="margin:0 0 16px;line-height:1.6;">
+            Khóa học <strong th:text="${courseTitle ?: 'khóa học'}">Khóa học</strong> hiện đã được quản trị viên tạm dừng hoạt động.
+        </p>
+        <div th:if="${reason != null}" style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px 18px;margin-bottom:20px;">
+            <div style="font-size:13px;color:#991b1b;font-weight:600;">Lý do:</div>
+            <div style="font-size:14px;color:#7f1d1d;margin-top:4px;" th:text="${reason}">Bảo trì nội dung</div>
+        </div>
+        <a th:if="${actionUrl != null}" th:href="${actionUrl}"
+           style="display:inline-block;background:#374151;color:#ffffff;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:8px;">
+            Xem danh sách khóa học
+        </a>
+    </div>
+    <div th:replace="~{email/fragments :: footer}"></div>
+</div>
+</body>
+</html>
