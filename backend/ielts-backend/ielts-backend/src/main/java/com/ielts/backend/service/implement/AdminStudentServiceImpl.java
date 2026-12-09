@@ -7,12 +7,14 @@ import com.ielts.backend.enums.UserStatus;
 import com.ielts.backend.exception.customException.BadRequestException;
 import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ResourceNotFoundException;
+import com.ielts.backend.notification.event.AccountStatusEvent;
 import com.ielts.backend.repository.EnrollmentRepository;
 import com.ielts.backend.repository.EnrollmentRepository.UserEnrollmentCount;
 import com.ielts.backend.repository.UserRepository;
 import com.ielts.backend.repository.UserSpecifications;
 import com.ielts.backend.service.AdminStudentService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -33,6 +35,7 @@ public class AdminStudentServiceImpl implements AdminStudentService {
 
     private final UserRepository userRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional(readOnly = true)
@@ -64,6 +67,9 @@ public class AdminStudentServiceImpl implements AdminStudentService {
         student.setIsActive(false);
         student.setLockReason(reason.trim());
         Users saved = userRepository.saveAndFlush(student);
+        eventPublisher.publishEvent(new AccountStatusEvent(
+                saved.getId(), saved.getEmail(), saved.getFullName(),
+                AccountStatusEvent.Action.LOCKED, saved.getLockReason(), null));
         return toResponse(saved, enrollmentRepository.countByUserIdAndIsActiveTrue(id));
     }
 
@@ -77,6 +83,9 @@ public class AdminStudentServiceImpl implements AdminStudentService {
         student.setIsActive(true);
         student.setLockReason(null);
         Users saved = userRepository.saveAndFlush(student);
+        eventPublisher.publishEvent(new AccountStatusEvent(
+                saved.getId(), saved.getEmail(), saved.getFullName(),
+                AccountStatusEvent.Action.UNLOCKED, null, null));
         return toResponse(saved, enrollmentRepository.countByUserIdAndIsActiveTrue(id));
     }
 

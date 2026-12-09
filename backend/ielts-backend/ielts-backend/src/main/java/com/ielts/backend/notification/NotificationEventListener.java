@@ -5,9 +5,13 @@ import com.ielts.backend.entity.Users;
 import com.ielts.backend.enums.Role;
 import com.ielts.backend.enums.SkillType;
 import com.ielts.backend.enums.UserStatus;
+import com.ielts.backend.notification.email.EmailOutboxService;
 import com.ielts.backend.notification.enums.NotificationType;
+import com.ielts.backend.notification.event.AccountStatusEvent;
 import com.ielts.backend.notification.event.ContentReviewEvent;
 import com.ielts.backend.notification.event.CourseDeactivatedEvent;
+import com.ielts.backend.notification.event.CourseStartingSoonEvent;
+import com.ielts.backend.notification.event.DeadlineReminderEvent;
 import com.ielts.backend.notification.event.EnrollmentCreatedEvent;
 import com.ielts.backend.notification.event.FinalTestAccessEvent;
 import com.ielts.backend.notification.event.GradingFailedEvent;
@@ -22,6 +26,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +37,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class NotificationEventListener {
 
+    private static final DateTimeFormatter VI_DATE_TIME = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
+
     private final NotificationService notificationService;
+    private final EmailOutboxService emailOutboxService;
     private final UserRepository userRepository;
     private final EnrollmentRepository enrollmentRepository;
 
@@ -128,6 +137,7 @@ public class NotificationEventListener {
                 ? teacher + " đã chấm bài: " + scoreText
                 : teacher + " đã nhận xét bài làm của bạn";
         String message = "Bài \"" + exercise + "\" vừa nhận được phản hồi từ " + teacher + ".";
+        String link = "/submissions/" + event.submissionId();
         Map<String, Object> meta = metaMap(
                 "submissionId", event.submissionId(),
                 "exerciseId", event.exerciseId(),
@@ -139,9 +149,20 @@ public class NotificationEventListener {
                 NotificationType.TEACHER_FEEDBACK,
                 title,
                 message,
-                "/submissions/" + event.submissionId(),
+                link,
                 meta,
                 event.teacherId());
+
+        emailOutboxService.enqueueForUserId(
+                event.studentId(),
+                "teacher-feedback",
+                "[IELTS Graph] " + title,
+                metaMap(
+                        "teacherName", teacher,
+                        "exerciseTitle", exercise,
+                        "scoreText", scoreText,
+                        "actionPath", link),
+                null);
     }
 
     @EventListener
@@ -166,6 +187,7 @@ public class NotificationEventListener {
         } else {
             message = "Quyền làm Final Test của \"" + section + "\" (" + course + ") đã được thu hồi.";
         }
+        String link = "/learn/" + event.courseId() + "/" + event.sectionId() + "/final-test";
         Map<String, Object> meta = metaMap(
                 "courseId", event.courseId(),
                 "sectionId", event.sectionId(),
@@ -176,15 +198,29 @@ public class NotificationEventListener {
                 type,
                 title,
                 message,
-                "/learn/" + event.courseId() + "/" + event.sectionId() + "/final-test",
+                link,
                 meta,
                 event.actorId());
+
+        if (event.unlocked()) {
+            emailOutboxService.enqueueForUserId(
+                    event.studentId(),
+                    "final-test-unlocked",
+                    "[IELTS Graph] Final Test \"" + section + "\" đã được mở khóa",
+                    metaMap(
+                            "courseTitle", course,
+                            "sectionTitle", section,
+                            "deadlineDays", event.deadlineDays(),
+                            "actionPath", link),
+                    null);
+        }
     }
 
     @EventListener
     public void onEnrollmentCreated(EnrollmentCreatedEvent event) {
         String course = fallback(event.courseTitle(), "khóa học");
         Map<String, Object> meta = metaMap("courseId", event.courseId());
+        String courseLink = "/courses/" + event.courseId();
 
         if (event.studentId() != null) {
             notificationService.notify(
@@ -192,9 +228,18 @@ public class NotificationEventListener {
                     NotificationType.ENROLLMENT_CONFIRMED,
                     "Ghi danh khóa học thành công",
                     "Bạn đã tham gia khóa học \"" + course + "\". Chúc bạn học tốt!",
-                    "/courses/" + event.courseId(),
+                    courseLink,
                     meta,
                     null);
+
+            emailOutboxService.enqueueForUserId(
+                    event.studentId(),
+                    "enrollment-confirmed",
+                    "[IELTS Graph] Ghi danh thành công: " + course,
+                    metaMap(
+                            "courseTitle", course,
+                            "actionPath", courseLink),
+                    "ENROLLMENT:" + event.courseId() + ":" + event.studentId());
         }
 
         if (event.teacherId() != null && !event.teacherId().equals(event.studentId())) {
@@ -263,42 +308,65 @@ public class NotificationEventListener {
         String message = approved
                 ? targetDesc + " đã được quản trị viên phê duyệt và xuất bản." + noteSuffix
                 : targetDesc + " bị từ chối kiểm duyệt." + noteSuffix;
+        String teacherCourseLink = "/teacher/courses/" + event.courseId();
 
         notificationService.notify(
                 event.teacherId(),
                 type,
                 title,
                 message,
-                "/teacher/courses/" + event.courseId(),
+                teacherCourseLink,
                 meta,
                 event.actorId());
+
+        if (!approved) {
+            emailOutboxService.enqueueForUserId(
+                    event.teacherId(),
+                    "content-rejected",
+                    "[IELTS Graph] " + title + ": " + (isCourse ? courseTitle : lessonTitle),
+                    metaMap(
+                            "targetLabel", isCourse ? "Khóa học" : "Bài học",
+                            "targetTitle", isCourse ? courseTitle : lessonTitle + " (" + courseTitle + ")",
+                            "reason", event.note() != null && !event.note().isBlank() ? event.note().trim() : null,
+                            "actionPath", teacherCourseLink),
+                    null);
+        }
     }
 
     @EventListener
     public void onCourseDeactivated(CourseDeactivatedEvent event) {
         String course = fallback(event.courseTitle(), "khóa học");
-        String reasonPart = event.reason() != null && !event.reason().isBlank()
-                ? " Lý do: " + event.reason().trim()
-                : "";
+        String cleanReason = event.reason() != null && !event.reason().isBlank() ? event.reason().trim() : null;
+        String reasonPart = cleanReason != null ? " Lý do: " + cleanReason : "";
         Map<String, Object> meta = metaMap("courseId", event.courseId());
 
         if (event.teacherId() != null) {
+            String teacherLink = "/teacher/courses/" + event.courseId();
             notificationService.notify(
                     event.teacherId(),
                     NotificationType.COURSE_DEACTIVATED,
                     "Khóa học đã bị tạm dừng",
                     "Khóa học \"" + course + "\" đã bị quản trị viên tạm dừng." + reasonPart,
-                    "/teacher/courses/" + event.courseId(),
+                    teacherLink,
                     meta,
+                    null);
+            emailOutboxService.enqueueForUserId(
+                    event.teacherId(),
+                    "course-deactivated",
+                    "[IELTS Graph] Khóa học đã bị tạm dừng: " + course,
+                    metaMap(
+                            "courseTitle", course,
+                            "reason", cleanReason,
+                            "actionPath", teacherLink),
                     null);
         }
 
-        List<UUID> studentIds = enrollmentRepository.findActiveWithUserByCourseId(event.courseId()).stream()
+        List<Users> enrolledStudents = enrollmentRepository.findActiveWithUserByCourseId(event.courseId()).stream()
                 .map(Enrollment::getUser)
-                .map(Users::getId)
-                .filter(id -> !id.equals(event.teacherId()))
+                .filter(u -> u != null && u.getId() != null && !u.getId().equals(event.teacherId()))
                 .toList();
-        if (!studentIds.isEmpty()) {
+        if (!enrolledStudents.isEmpty()) {
+            List<UUID> studentIds = enrolledStudents.stream().map(Users::getId).toList();
             notificationService.notifyMany(
                     studentIds,
                     NotificationType.COURSE_DEACTIVATED,
@@ -307,6 +375,17 @@ public class NotificationEventListener {
                     "/courses",
                     meta,
                     null);
+            for (Users student : enrolledStudents) {
+                emailOutboxService.enqueueForUser(
+                        student,
+                        "course-deactivated",
+                        "[IELTS Graph] Khóa học tạm ngừng hoạt động: " + course,
+                        metaMap(
+                                "courseTitle", course,
+                                "reason", cleanReason,
+                                "actionPath", "/courses"),
+                        null);
+            }
         }
     }
 
@@ -329,6 +408,127 @@ public class NotificationEventListener {
                 "/admin/teachers",
                 meta,
                 event.teacherId());
+    }
+
+    @EventListener
+    public void onAccountStatus(AccountStatusEvent event) {
+        if (event.email() == null || event.email().isBlank() || event.action() == null) {
+            return;
+        }
+        String recipientName = fallback(event.fullName(), "bạn");
+        String subject;
+        String summary;
+        switch (event.action()) {
+            case LOCKED -> {
+                subject = "[IELTS Graph] Tài khoản của bạn đã bị khóa";
+                summary = "Tài khoản IELTS Graph của bạn hiện đã bị quản trị viên tạm khóa. Vui lòng liên hệ hỗ trợ nếu bạn cần giải đáp.";
+            }
+            case UNLOCKED -> {
+                subject = "[IELTS Graph] Tài khoản của bạn đã được mở khóa";
+                summary = "Tài khoản IELTS Graph của bạn đã được mở khóa trở lại. Bạn có thể đăng nhập và tiếp tục sử dụng hệ thống.";
+            }
+            case PASSWORD_RESET -> {
+                subject = "[IELTS Graph] Mật khẩu tài khoản của bạn đã được đặt lại";
+                summary = "Quản trị viên vừa đặt lại mật khẩu cho tài khoản giảng viên của bạn trên hệ thống IELTS Graph.";
+            }
+            case TEACHER_APPROVED -> {
+                subject = "[IELTS Graph] Tài khoản giảng viên đã được phê duyệt";
+                summary = "Chúc mừng! Tài khoản giảng viên của bạn đã được quản trị viên phê duyệt. Bạn đã có thể đăng nhập và tạo khóa học.";
+            }
+            default -> {
+                return;
+            }
+        }
+        Map<String, Object> payload = metaMap(
+                "recipientName", recipientName,
+                "summaryMessage", summary,
+                "reason", event.reason() != null && !event.reason().isBlank() ? event.reason().trim() : null,
+                "temporaryPassword", event.temporaryPassword(),
+                "actionPath", "/login");
+        emailOutboxService.enqueue(event.userId(), event.email(), "account-status", subject, payload, null);
+    }
+
+    @EventListener
+    public void onDeadlineReminder(DeadlineReminderEvent event) {
+        if (event.studentId() == null || event.exerciseId() == null || event.milestone() == null) {
+            return;
+        }
+        String exercise = fallback(event.exerciseTitle(), "bài tập");
+        String course = fallback(event.courseTitle(), "khóa học");
+        String dueText = formatDateTime(event.dueAt());
+        boolean is24h = event.milestone() == DeadlineReminderEvent.Milestone.HOURS_24;
+        String title = is24h
+                ? "Sắp đến hạn nộp bài (còn dưới 24 giờ)"
+                : "Sắp hết hạn nộp bài (còn dưới 1 giờ)";
+        String message = "Bài \"" + exercise + "\" (" + course + ") có hạn nộp vào " + dueText + ". Hãy hoàn thành trước hạn nhé!";
+        String link = "/run/" + event.exerciseId();
+        String dedupKey = "DEADLINE:" + event.milestone().name() + ":" + event.exerciseId() + ":" + event.studentId();
+
+        notificationService.notifyWithDedup(
+                event.studentId(),
+                NotificationType.DEADLINE_REMINDER,
+                title,
+                message,
+                link,
+                metaMap(
+                        "exerciseId", event.exerciseId(),
+                        "courseId", event.courseId(),
+                        "milestone", event.milestone().name(),
+                        "dueAt", event.dueAt() != null ? event.dueAt().toString() : null),
+                null,
+                dedupKey);
+
+        if (is24h && event.studentEmail() != null && !event.studentEmail().isBlank()) {
+            emailOutboxService.enqueue(
+                    event.studentId(),
+                    event.studentEmail(),
+                    "deadline-reminder",
+                    "[IELTS Graph] Nhắc hạn nộp bài: " + exercise,
+                    metaMap(
+                            "recipientName", fallback(event.studentName(), "bạn"),
+                            "exerciseTitle", exercise,
+                            "courseTitle", course,
+                            "dueAtText", dueText,
+                            "actionPath", link),
+                    "EMAIL_" + dedupKey);
+        }
+    }
+
+    @EventListener
+    public void onCourseStartingSoon(CourseStartingSoonEvent event) {
+        if (event.studentId() == null || event.courseId() == null) {
+            return;
+        }
+        String course = fallback(event.courseTitle(), "khóa học");
+        String startText = formatDateTime(event.startDate());
+        String link = "/courses/" + event.courseId();
+        String dedupKey = "COURSE_START:" + event.courseId() + ":" + event.studentId();
+
+        notificationService.notifyWithDedup(
+                event.studentId(),
+                NotificationType.COURSE_STARTING_SOON,
+                "Khóa học sắp bắt đầu",
+                "Khóa học \"" + course + "\" sẽ bắt đầu vào " + startText + ".",
+                link,
+                metaMap(
+                        "courseId", event.courseId(),
+                        "startDate", event.startDate() != null ? event.startDate().toString() : null),
+                null,
+                dedupKey);
+
+        if (event.studentEmail() != null && !event.studentEmail().isBlank()) {
+            emailOutboxService.enqueue(
+                    event.studentId(),
+                    event.studentEmail(),
+                    "course-starting-soon",
+                    "[IELTS Graph] Khóa học sắp bắt đầu: " + course,
+                    metaMap(
+                            "recipientName", fallback(event.studentName(), "bạn"),
+                            "courseTitle", course,
+                            "startDateText", startText,
+                            "actionPath", link),
+                    "EMAIL_" + dedupKey);
+        }
     }
 
     private List<UUID> activeAdminIds() {
@@ -358,7 +558,13 @@ public class NotificationEventListener {
             return null;
         }
         BigDecimal stripped = score.stripTrailingZeros();
-        return stripped.scale() < 1 ? score.setScale(1, java.math.RoundingMode.HALF_UP).toPlainString() : stripped.toPlainString();
+        return stripped.scale() < 1
+                ? score.setScale(1, java.math.RoundingMode.HALF_UP).toPlainString()
+                : stripped.toPlainString();
+    }
+
+    private static String formatDateTime(LocalDateTime dateTime) {
+        return dateTime != null ? VI_DATE_TIME.format(dateTime) : "sắp tới";
     }
 
     private static Map<String, Object> metaMap(Object... keyValues) {

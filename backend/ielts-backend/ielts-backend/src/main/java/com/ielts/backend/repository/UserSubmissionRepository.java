@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public interface UserSubmissionRepository extends JpaRepository<UserSubmission, UUID> {
@@ -118,6 +119,13 @@ public interface UserSubmissionRepository extends JpaRepository<UserSubmission, 
     boolean existsByExerciseId(UUID exerciseId);
 
     long countByExerciseId(UUID exerciseId);
+
+    @Query("""
+            select distinct s.user.id from UserSubmission s
+            where s.exercise.id = :exerciseId and s.status <> :failedStatus
+            """)
+    Set<UUID> findUserIdsSubmittedNonFailed(@Param("exerciseId") UUID exerciseId,
+                                            @Param("failedStatus") SubmissionStatus failedStatus);
 
     @Query("""
             select s.exercise.id as exerciseId, count(s) as total

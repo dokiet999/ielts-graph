@@ -35,6 +35,7 @@ public class TeacherExerciseDetailResponse {
     private Integer maxAttempts;
     private BigDecimal passingScore;
     private Integer ordering;
+    private LocalDateTime dueAt;
     private long submissionCount;
     private int totalQuestions;
     private List<TeacherQuestionGroupResponse> questionGroups;

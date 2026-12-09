@@ -21,6 +21,15 @@ public interface NotificationService {
                 Map<String, Object> metadata,
                 UUID actorId);
 
+    boolean notifyWithDedup(UUID recipientId,
+                            NotificationType type,
+                            String title,
+                            String message,
+                            String link,
+                            Map<String, Object> metadata,
+                            UUID actorId,
+                            String dedupKey);
+
     void notifyMany(Collection<UUID> recipientIds,
                     NotificationType type,
                     String title,

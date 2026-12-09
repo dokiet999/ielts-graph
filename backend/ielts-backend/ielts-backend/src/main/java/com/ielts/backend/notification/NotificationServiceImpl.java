@@ -33,6 +33,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     private static final int MAX_TITLE_LENGTH = 255;
     private static final int MAX_LINK_LENGTH = 512;
+    private static final int MAX_DEDUP_LENGTH = 200;
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
@@ -45,11 +46,30 @@ public class NotificationServiceImpl implements NotificationService {
                        String link,
                        Map<String, Object> metadata,
                        UUID actorId) {
+        notifyWithDedup(recipientId, type, title, message, link, metadata, actorId, null);
+    }
+
+    @Override
+    public boolean notifyWithDedup(UUID recipientId,
+                                   NotificationType type,
+                                   String title,
+                                   String message,
+                                   String link,
+                                   Map<String, Object> metadata,
+                                   UUID actorId,
+                                   String dedupKey) {
         if (recipientId == null || type == null || title == null || title.isBlank()) {
-            return;
+            return false;
         }
-        Notification entity = buildNotification(recipientId, type, title, message, link, metadata, actorId);
+        String normalizedDedup = dedupKey != null && !dedupKey.isBlank()
+                ? truncate(dedupKey.trim(), MAX_DEDUP_LENGTH)
+                : null;
+        if (normalizedDedup != null && notificationRepository.existsByDedupKey(normalizedDedup)) {
+            return false;
+        }
+        Notification entity = buildNotification(recipientId, type, title, message, link, metadata, actorId, normalizedDedup);
         notificationRepository.save(entity);
+        return true;
     }
 
     @Override
@@ -74,7 +94,7 @@ public class NotificationServiceImpl implements NotificationService {
         }
         List<Notification> batch = new ArrayList<>(uniqueRecipients.size());
         for (UUID recipientId : uniqueRecipients) {
-            batch.add(buildNotification(recipientId, type, title, message, link, metadata, actorId));
+            batch.add(buildNotification(recipientId, type, title, message, link, metadata, actorId, null));
         }
         notificationRepository.saveAll(batch);
     }
@@ -131,7 +151,8 @@ public class NotificationServiceImpl implements NotificationService {
                                            String message,
                                            String link,
                                            Map<String, Object> metadata,
-                                           UUID actorId) {
+                                           UUID actorId,
+                                           String dedupKey) {
         Users recipientRef = userRepository.getReferenceById(recipientId);
         Users actorRef = actorId != null ? userRepository.getReferenceById(actorId) : null;
         return Notification.builder()
@@ -142,6 +163,7 @@ public class NotificationServiceImpl implements NotificationService {
                 .link(link != null && !link.isBlank() ? truncate(link.trim(), MAX_LINK_LENGTH) : null)
                 .metadata(metadata != null && !metadata.isEmpty() ? metadata : null)
                 .actor(actorRef)
+                .dedupKey(dedupKey)
                 .isRead(false)
                 .build();
     }

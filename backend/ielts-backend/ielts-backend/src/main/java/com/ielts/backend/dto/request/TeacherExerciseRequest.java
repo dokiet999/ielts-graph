@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Map;
 
 @Data
@@ -45,4 +46,6 @@ public class TeacherExerciseRequest {
 
     @PositiveOrZero
     private Integer ordering;
+
+    private LocalDateTime dueAt;
 }

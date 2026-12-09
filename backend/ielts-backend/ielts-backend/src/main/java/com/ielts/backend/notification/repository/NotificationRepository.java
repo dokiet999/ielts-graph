@@ -35,4 +35,6 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     int markAllAsRead(@Param("recipientId") UUID recipientId, @Param("now") LocalDateTime now);
 
     long deleteByIdAndRecipientId(UUID id, UUID recipientId);
+
+    boolean existsByDedupKey(String dedupKey);
 }

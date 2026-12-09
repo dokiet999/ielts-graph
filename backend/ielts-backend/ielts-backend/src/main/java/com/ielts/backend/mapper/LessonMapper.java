@@ -77,6 +77,7 @@ public class LessonMapper {
                 .skillType(exercise.getSkillType())
                 .timeLimit(exercise.getTimeLimit())
                 .ordering(exercise.getOrdering())
+                .dueAt(exercise.getDueAt())
                 .lessonId(lesson.getId())
                 .lessonTitle(lesson.getTitle())
                 .sectionId(lesson.getSection().getId())

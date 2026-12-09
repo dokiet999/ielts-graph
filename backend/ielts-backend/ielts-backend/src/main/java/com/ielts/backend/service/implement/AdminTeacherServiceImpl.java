@@ -10,6 +10,7 @@ import com.ielts.backend.exception.customException.BadRequestException;
 import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ResourceNotFoundException;
 import com.ielts.backend.mapper.UserMapper;
+import com.ielts.backend.notification.event.AccountStatusEvent;
 import com.ielts.backend.repository.CourseRepository;
 import com.ielts.backend.repository.CourseRepository.TeacherCourseCount;
 import com.ielts.backend.repository.UserRepository;
@@ -19,6 +20,7 @@ import com.ielts.backend.security.PasswordPolicy;
 import com.ielts.backend.security.UserConflicts;
 import com.ielts.backend.service.AdminTeacherService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -53,6 +55,7 @@ public class AdminTeacherServiceImpl implements AdminTeacherService {
     private final CourseRepository courseRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public TeacherAccountResponse createTeacher(CreateTeacherRequest request) {
@@ -153,6 +156,9 @@ public class AdminTeacherServiceImpl implements AdminTeacherService {
         // The teacher's current tokens stop working: only the new password gives access
         teacher.setTokenVersion(teacher.getTokenVersion() + 1);
         Users saved = userRepository.saveAndFlush(teacher);
+        eventPublisher.publishEvent(new AccountStatusEvent(
+                saved.getId(), saved.getEmail(), saved.getFullName(),
+                AccountStatusEvent.Action.PASSWORD_RESET, null, temporaryPassword));
         return userMapper.toTeacherAccountResponse(saved, temporaryPassword, courseRepository.countByTeacherId(id));
     }
 
@@ -165,8 +171,11 @@ public class AdminTeacherServiceImpl implements AdminTeacherService {
         teacher.setStatus(UserStatus.ACTIVE);
         teacher.setIsActive(true);
         teacher.setLockReason(null);
-        return userMapper.toTeacherAccountResponse(
-                userRepository.saveAndFlush(teacher), null, courseRepository.countByTeacherId(id));
+        Users saved = userRepository.saveAndFlush(teacher);
+        eventPublisher.publishEvent(new AccountStatusEvent(
+                saved.getId(), saved.getEmail(), saved.getFullName(),
+                AccountStatusEvent.Action.TEACHER_APPROVED, null, null));
+        return userMapper.toTeacherAccountResponse(saved, null, courseRepository.countByTeacherId(id));
     }
 
     @Override
@@ -181,8 +190,11 @@ public class AdminTeacherServiceImpl implements AdminTeacherService {
         teacher.setStatus(UserStatus.LOCKED);
         teacher.setIsActive(false);
         teacher.setLockReason(reason.trim());
-        return userMapper.toTeacherAccountResponse(
-                userRepository.saveAndFlush(teacher), null, courseRepository.countByTeacherId(id));
+        Users saved = userRepository.saveAndFlush(teacher);
+        eventPublisher.publishEvent(new AccountStatusEvent(
+                saved.getId(), saved.getEmail(), saved.getFullName(),
+                AccountStatusEvent.Action.LOCKED, saved.getLockReason(), null));
+        return userMapper.toTeacherAccountResponse(saved, null, courseRepository.countByTeacherId(id));
     }
 
     @Override
@@ -194,8 +206,11 @@ public class AdminTeacherServiceImpl implements AdminTeacherService {
         teacher.setStatus(UserStatus.ACTIVE);
         teacher.setIsActive(true);
         teacher.setLockReason(null);
-        return userMapper.toTeacherAccountResponse(
-                userRepository.saveAndFlush(teacher), null, courseRepository.countByTeacherId(id));
+        Users saved = userRepository.saveAndFlush(teacher);
+        eventPublisher.publishEvent(new AccountStatusEvent(
+                saved.getId(), saved.getEmail(), saved.getFullName(),
+                AccountStatusEvent.Action.UNLOCKED, null, null));
+        return userMapper.toTeacherAccountResponse(saved, null, courseRepository.countByTeacherId(id));
     }
 
     private Users findTeacherOrThrow(UUID id) {

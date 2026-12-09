@@ -105,6 +105,7 @@ public class TeacherExerciseServiceImpl implements TeacherExerciseService {
                         .maxAttempts(ex.getMaxAttempts())
                         .passingScore(ex.getPassingScore())
                         .ordering(ex.getOrdering())
+                        .dueAt(ex.getDueAt())
                         .questionCount(questionCounts.getOrDefault(ex.getId(), 0L))
                         .submissionCount(submissionCounts.getOrDefault(ex.getId(), 0L))
                         .createdAt(ex.getCreatedAt())
@@ -155,6 +156,7 @@ public class TeacherExerciseServiceImpl implements TeacherExerciseService {
                 .maxAttempts(request.getMaxAttempts() != null ? request.getMaxAttempts() : 1)
                 .passingScore(request.getPassingScore() != null ? request.getPassingScore() : BigDecimal.ZERO)
                 .ordering(ordering)
+                .dueAt(request.getDueAt())
                 .build();
 
         Exercise saved = exerciseRepository.saveAndFlush(exercise);
@@ -183,6 +185,7 @@ public class TeacherExerciseServiceImpl implements TeacherExerciseService {
         exercise.setTimeLimit(request.getTimeLimit());
         exercise.setMaxAttempts(request.getMaxAttempts() != null ? request.getMaxAttempts() : 1);
         exercise.setPassingScore(request.getPassingScore() != null ? request.getPassingScore() : BigDecimal.ZERO);
+        exercise.setDueAt(request.getDueAt());
         if (request.getOrdering() != null) {
             exercise.setOrdering(request.getOrdering());
         }
@@ -403,6 +406,7 @@ public class TeacherExerciseServiceImpl implements TeacherExerciseService {
                 .maxAttempts(exercise.getMaxAttempts())
                 .passingScore(exercise.getPassingScore())
                 .ordering(exercise.getOrdering())
+                .dueAt(exercise.getDueAt())
                 .submissionCount(submissionCount)
                 .totalQuestions(questions.size())
                 .questionGroups(groupResponses)

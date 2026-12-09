@@ -81,6 +81,10 @@ public class Notification {
     @Column(name = "read_at")
     private LocalDateTime readAt;
 
+    @Size(max = 200)
+    @Column(name = "dedup_key", length = 200, unique = true)
+    private String dedupKey;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

@@ -39,6 +39,7 @@ public class TeacherLessonExercisesResponse {
         private Integer maxAttempts;
         private BigDecimal passingScore;
         private Integer ordering;
+        private LocalDateTime dueAt;
         private long questionCount;
         private long submissionCount;
         private LocalDateTime createdAt;
