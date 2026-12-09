@@ -233,6 +233,7 @@ export interface BeTeacherExerciseSummary {
   maxAttempts: number
   passingScore: Num
   ordering: number
+  dueAt?: string | null
   questionCount: number
   submissionCount: number
   createdAt: string
@@ -315,6 +316,7 @@ export interface BeTeacherExerciseDetail {
   maxAttempts: number
   passingScore: Num
   ordering: number
+  dueAt?: string | null
   submissionCount: number
   totalQuestions: number
   questionGroups: BeTeacherQuestionGroup[]
@@ -432,6 +434,7 @@ export interface BeExerciseSummary {
   skillType: string
   timeLimit: number | null
   ordering: number
+  dueAt?: string | null
   lessonId?: Id | null
   lessonTitle?: string | null
   sectionId?: Id | null

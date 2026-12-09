@@ -1,9 +1,11 @@
 import {
+  AlarmClock,
   AlertTriangle,
   Award,
   BookCheck,
   BookOpenCheck,
   BookX,
+  CalendarClock,
   ClipboardCheck,
   FileCheck2,
   FilePlus2,
@@ -123,6 +125,18 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationMeta> = {
     icon: UserCheck,
     tone: 'warning',
     iconBg: 'bg-warning-soft text-warning',
+  },
+  DEADLINE_REMINDER: {
+    label: 'Nhắc hạn nộp bài',
+    icon: AlarmClock,
+    tone: 'warning',
+    iconBg: 'bg-warning-soft text-warning',
+  },
+  COURSE_STARTING_SOON: {
+    label: 'Khóa học sắp mở',
+    icon: CalendarClock,
+    tone: 'info',
+    iconBg: 'bg-info-soft text-info',
   },
 }
 

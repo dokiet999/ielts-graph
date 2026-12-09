@@ -254,6 +254,7 @@ export interface TeacherSectionInput {
   title: string
   description?: string
   ordering?: number
+  dueAt?: string
 }
 
 export interface TeacherLessonInput {
@@ -278,6 +279,7 @@ export interface TeacherExerciseSummary {
   maxAttempts: number
   passingScore: number
   ordering: number
+  dueAt?: string | null
   questionCount: number
   submissionCount: number
   createdAt: string
@@ -304,6 +306,7 @@ export interface TeacherQuestionOption {
   point?: number
   explanation?: string | null
   ordering?: number
+  dueAt?: string
 }
 
 export interface TeacherQuestion {
@@ -351,6 +354,7 @@ export interface TeacherExerciseDetail {
   maxAttempts: number
   passingScore: number
   ordering: number
+  dueAt?: string | null
   submissionCount: number
   totalQuestions: number
   questionGroups: TeacherQuestionGroup[]
@@ -369,6 +373,7 @@ export interface TeacherExerciseInput {
   maxAttempts: number
   passingScore: number
   ordering?: number
+  dueAt?: string
 }
 
 export interface ReplaceExerciseQuestionsInput {
@@ -529,6 +534,7 @@ export interface ExerciseSummary {
   exerciseType: ExerciseType
   skillType: SkillType
   timeLimit: number | null
+  dueAt?: string | null
   questionCount: number
   attemptCount: number
   bestScore: number | null
@@ -1485,6 +1491,7 @@ export interface FlashcardInput {
   bandLevel?: string
   audioUrl?: string
   ordering?: number
+  dueAt?: string
 }
 
 export interface FlashcardDeckInput {

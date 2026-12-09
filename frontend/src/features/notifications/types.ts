@@ -15,6 +15,8 @@ export type NotificationType =
   | 'LESSON_REJECTED'
   | 'COURSE_DEACTIVATED'
   | 'TEACHER_PENDING_APPROVAL'
+  | 'DEADLINE_REMINDER'
+  | 'COURSE_STARTING_SOON'
 
 export interface NotificationItem {
   id: string

@@ -191,6 +191,7 @@ export function toExerciseSummary(e: BeExerciseSummary): ExerciseSummary {
     exerciseType: e.exerciseType as ExerciseType,
     skillType: e.skillType as SkillType,
     timeLimit: e.timeLimit,
+    dueAt: e.dueAt ?? null,
     questionCount: e.questionCount ?? 0,
     attemptCount: e.attemptCount ?? 0,
     bestScore: numOrNull(e.bestScore),
