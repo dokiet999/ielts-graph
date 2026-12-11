@@ -141,7 +141,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(LlmUnavailableException.class)
     public ResponseEntity<ErrorResponse> handleLlmUnavailable(LlmUnavailableException ex) {
         log.warn("LLM unavailable: {}", ex.getMessage());
-        return build(HttpStatus.SERVICE_UNAVAILABLE, "LLM_UNAVAILABLE",
+        String code = ex instanceof LlmQuotaExhaustedException qex ? qex.getCode() : "LLM_UNAVAILABLE";
+        return build(HttpStatus.SERVICE_UNAVAILABLE, code,
                 "The AI service is temporarily unavailable. Please try again later", null);
     }
 

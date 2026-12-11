@@ -248,9 +248,13 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
                 || !exercise.getLesson().getSection().getCourse().getTeacher().getId().equals(teacher.getId())) {
             throw new ForbiddenException("You do not own this submission's course");
         }
-        if (submission.getStatus() != SubmissionStatus.GRADED && submission.getStatus() != SubmissionStatus.PENDING) {
+        boolean canManualGradeFailed = submission.getStatus() == SubmissionStatus.FAILED
+                && request.getTeacherScore() != null;
+        if (submission.getStatus() != SubmissionStatus.GRADED
+                && submission.getStatus() != SubmissionStatus.PENDING
+                && !canManualGradeFailed) {
             throw new ConflictException("SUBMISSION_NOT_GRADABLE",
-                    "Chỉ có thể chấm nhận xét bài nộp đã hoàn tất hoặc đang chờ chấm");
+                    "Chỉ có thể chấm nhận xét bài nộp đã hoàn tất, đang chờ chấm hoặc nhập điểm trực tiếp cho bài lỗi AI");
         }
 
         BigDecimal teacherScore = request.getTeacherScore();
@@ -266,8 +270,11 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
             }
             submission.setTeacherScore(teacherScore.setScale(2, RoundingMode.HALF_UP));
             submission.setScore(teacherScore.setScale(2, RoundingMode.HALF_UP));
-            if (submission.getStatus() == SubmissionStatus.PENDING) {
+            if (submission.getStatus() == SubmissionStatus.PENDING
+                    || submission.getStatus() == SubmissionStatus.FAILED) {
                 submission.setStatus(SubmissionStatus.GRADED);
+                submission.setNextGradeAt(null);
+                submission.setGradingErrorCode(null);
             }
         } else {
             submission.setTeacherScore(null);

@@ -166,7 +166,7 @@ public interface UserSubmissionRepository extends JpaRepository<UserSubmission, 
             select s from UserSubmission s
             join fetch s.exercise e
             join fetch s.user u
-            where s.status = :grading and s.submittedAt < :threshold
+            where s.status = :grading and coalesce(s.gradingStartedAt, s.submittedAt) < :threshold
             """)
     List<UserSubmission> findStaleGradingWithExerciseAndUser(@Param("grading") SubmissionStatus grading,
                                                              @Param("threshold") LocalDateTime threshold);
@@ -180,13 +180,22 @@ public interface UserSubmissionRepository extends JpaRepository<UserSubmission, 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update UserSubmission s
-            set s.status = :failed, s.aiFeedback = :code
-            where s.status = :grading and s.submittedAt < :threshold
+            set s.status = :failed, s.aiFeedback = :code, s.gradingErrorCode = :code
+            where s.status = :grading and coalesce(s.gradingStartedAt, s.submittedAt) < :threshold
             """)
     int failStaleGrading(@Param("grading") SubmissionStatus grading,
                          @Param("failed") SubmissionStatus failed,
                          @Param("code") String code,
                          @Param("threshold") LocalDateTime threshold);
+
+    @Query(value = """
+            SELECT id FROM user_submissions
+            WHERE status = 'PENDING' AND next_grade_at IS NOT NULL AND next_grade_at <= :now
+            ORDER BY next_grade_at ASC, submitted_at ASC
+            LIMIT :batchSize
+            FOR UPDATE SKIP LOCKED
+            """, nativeQuery = true)
+    List<UUID> claimDuePendingIds(@Param("now") LocalDateTime now, @Param("batchSize") int batchSize);
 
     /** AI-graded submissions of the given skills with their exercise, oldest first (personalization tab). */
     @Query("""

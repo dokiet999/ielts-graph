@@ -8,6 +8,7 @@ import com.ielts.backend.enums.UserStatus;
 import com.ielts.backend.notification.email.EmailOutboxService;
 import com.ielts.backend.notification.enums.NotificationType;
 import com.ielts.backend.notification.event.AccountStatusEvent;
+import com.ielts.backend.notification.event.AiQuotaAlertEvent;
 import com.ielts.backend.notification.event.ContentReviewEvent;
 import com.ielts.backend.notification.event.CourseDeactivatedEvent;
 import com.ielts.backend.notification.event.CourseStartingSoonEvent;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -107,8 +109,14 @@ public class NotificationEventListener {
         }
         String skill = skillLabel(event.skillType());
         String exercise = fallback(event.exerciseTitle(), "bài tập");
-        String title = "Chấm bài " + skill + " không thành công";
-        String message = "Bài \"" + exercise + "\" gặp sự cố khi chấm tự động. Lượt làm bài đã được hoàn lại để bạn nộp lại.";
+        boolean quotaOrKeyError = "LLM_QUOTA_EXHAUSTED".equals(event.errorCode())
+                || "LLM_API_KEY_INVALID".equals(event.errorCode());
+        String title = quotaOrKeyError
+                ? "Hệ thống chấm AI tạm hết hạn mức"
+                : "Chấm bài " + skill + " không thành công";
+        String message = quotaOrKeyError
+                ? "Hệ thống chấm AI hiện hết hạn mức. Bài \"" + exercise + "\" đã được lưu an toàn và không bị trừ lượt — bạn có thể mở bài để bấm \"Chấm lại\" sau hoặc chờ giảng viên chấm."
+                : "Bài \"" + exercise + "\" gặp sự cố khi chấm tự động. Lượt làm bài đã được hoàn lại để bạn nộp lại.";
         Map<String, Object> meta = metaMap(
                 "submissionId", event.submissionId(),
                 "exerciseId", event.exerciseId(),
@@ -120,9 +128,42 @@ public class NotificationEventListener {
                 NotificationType.GRADING_FAILED,
                 title,
                 message,
-                "/history",
+                "/submissions/" + event.submissionId(),
                 meta,
                 null);
+    }
+
+    @EventListener
+    public void onAiQuotaAlert(AiQuotaAlertEvent event) {
+        List<UUID> adminIds = activeAdminIds();
+        if (adminIds.isEmpty()) {
+            return;
+        }
+        String code = fallback(event.errorCode(), "LLM_QUOTA_EXHAUSTED");
+        boolean invalidKey = "LLM_API_KEY_INVALID".equals(code);
+        String title = invalidKey
+                ? "Cảnh báo: Gemini API key không hợp lệ hoặc hết hạn"
+                : "Cảnh báo: Hết hạn mức Gemini API khi chấm bài";
+        String message = invalidKey
+                ? "Tất cả Gemini API key đều bị từ chối (401/403/invalid). Vui lòng kiểm tra và cập nhật GEMINI_API_KEYS."
+                : "Tất cả Gemini API key và model dự phòng đã hết hạn mức (" + code + "). Vui lòng bổ sung key mới vào GEMINI_API_KEYS để học viên chấm lại bài.";
+        String hourBucket = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS).toString();
+        Map<String, Object> meta = metaMap(
+                "errorCode", code,
+                "skillType", event.skillType() != null ? event.skillType().name() : null,
+                "submissionId", event.submissionId());
+
+        for (UUID adminId : adminIds) {
+            notificationService.notifyWithDedup(
+                    adminId,
+                    NotificationType.AI_QUOTA_ALERT,
+                    title,
+                    message,
+                    "/admin",
+                    meta,
+                    null,
+                    "AI_ALERT:" + code + ":" + hourBucket + ":" + adminId);
+        }
     }
 
     @EventListener

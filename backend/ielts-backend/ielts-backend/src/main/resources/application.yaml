@@ -74,7 +74,9 @@ app:
   llm:
     provider: ${LLM_PROVIDER:gemini}
     api-key: ${GEMINI_API_KEY:${LLM_API_KEY:}}
+    api-keys: ${GEMINI_API_KEYS:}
     model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+    fallback-models: ${GEMINI_FALLBACK_MODELS:gemini-2.5-flash,gemini-2.5-flash-lite}
     temperature: 0.1   # lower = the same essay gets the same bands more often
     max-tokens: 8192
     timeout-seconds: 60
@@ -128,6 +130,10 @@ app:
   grading:
     # A submission GRADING for longer than this is failed by StaleGradingJob (must exceed ASR 180 s + 2 x LLM 60 s)
     stale-after: ${GRADING_STALE_AFTER:PT10M}
+    worker-initial-delay-ms: ${GRADING_WORKER_INITIAL_DELAY_MS:3000}
+    worker-delay-ms: ${GRADING_WORKER_DELAY_MS:3000}
+    max-concurrency: ${GRADING_MAX_CONCURRENCY:3}
+    max-attempts: ${GRADING_MAX_ATTEMPTS:3}
   final-test:
     # Extra seconds after the end of a final test session during which a submission is still accepted
     submit-grace-seconds: ${FINAL_TEST_SUBMIT_GRACE_SECONDS:60}

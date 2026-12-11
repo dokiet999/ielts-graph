@@ -8,6 +8,7 @@ import com.ielts.backend.enums.UserStatus;
 import com.ielts.backend.notification.email.EmailOutboxService;
 import com.ielts.backend.notification.enums.NotificationType;
 import com.ielts.backend.notification.event.AccountStatusEvent;
+import com.ielts.backend.notification.event.AiQuotaAlertEvent;
 import com.ielts.backend.notification.event.ContentReviewEvent;
 import com.ielts.backend.notification.event.CourseDeactivatedEvent;
 import com.ielts.backend.notification.event.CourseStartingSoonEvent;
@@ -124,9 +125,44 @@ class NotificationEventListenerTest {
                 eq(NotificationType.GRADING_FAILED),
                 contains("Writing"),
                 contains("Essay 1"),
-                eq("/history"),
+                eq("/submissions/" + subId),
                 anyMap(),
                 isNull());
+    }
+
+    @Test
+    void onGradingFailed_quotaExhausted_explainsRetryAndNotifiesAdmins() {
+        UUID subId = UUID.randomUUID();
+        UUID studentId = UUID.randomUUID();
+        UUID exerciseId = UUID.randomUUID();
+        UUID adminId = UUID.randomUUID();
+        Users admin = Users.builder().id(adminId).role(Role.ADMIN).status(UserStatus.ACTIVE).isActive(true).build();
+        when(userRepository.findByRoleAndStatusAndIsActiveTrue(Role.ADMIN, UserStatus.ACTIVE))
+                .thenReturn(List.of(admin));
+
+        listener.onGradingFailed(new GradingFailedEvent(
+                subId, studentId, exerciseId, "Essay Quota", SkillType.WRITING, "LLM_QUOTA_EXHAUSTED"));
+
+        verify(notificationService).notify(
+                eq(studentId),
+                eq(NotificationType.GRADING_FAILED),
+                contains("hạn mức"),
+                contains("Chấm lại"),
+                eq("/submissions/" + subId),
+                anyMap(),
+                isNull());
+
+        listener.onAiQuotaAlert(new AiQuotaAlertEvent(SkillType.WRITING, "LLM_QUOTA_EXHAUSTED", subId));
+
+        verify(notificationService).notifyWithDedup(
+                eq(adminId),
+                eq(NotificationType.AI_QUOTA_ALERT),
+                contains("Gemini API"),
+                contains("GEMINI_API_KEYS"),
+                eq("/admin"),
+                anyMap(),
+                isNull(),
+                contains("AI_ALERT:LLM_QUOTA_EXHAUSTED:"));
     }
 
     @Test

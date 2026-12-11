@@ -126,6 +126,21 @@ public class UserSubmission {
     @Builder.Default
     private SubmissionStatus status = SubmissionStatus.PENDING;
 
+    @NotNull
+    @Column(name = "grading_attempts", nullable = false)
+    @Builder.Default
+    private Integer gradingAttempts = 0;
+
+    @Column(name = "next_grade_at")
+    private LocalDateTime nextGradeAt;
+
+    @Column(name = "grading_started_at")
+    private LocalDateTime gradingStartedAt;
+
+    @Size(max = 60)
+    @Column(name = "grading_error_code", length = 60)
+    private String gradingErrorCode;
+
     /** Seconds the learner spent on the attempt, as reported by the client. */
     @PositiveOrZero
     @Column(name = "time_spent")

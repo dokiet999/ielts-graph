@@ -24,4 +24,9 @@ public interface SubmissionService {
      * Same access rule as {@link #getSubmissionDetail}.
      */
     SubmissionDetailResponse getSubmissionResult(UUID submissionId, String username);
+
+    /**
+     * Re-queues a FAILED Writing/Speaking submission (without losing the learner's essay or audio) back to PENDING.
+     */
+    SubmissionDetailResponse retryGrading(UUID submissionId, String username);
 }

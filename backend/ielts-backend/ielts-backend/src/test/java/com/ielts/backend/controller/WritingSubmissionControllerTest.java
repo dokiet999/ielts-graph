@@ -2,8 +2,10 @@ package com.ielts.backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ielts.backend.dto.request.WritingSubmissionRequest;
+import com.ielts.backend.exception.customException.LlmQuotaExhaustedException;
 import com.ielts.backend.exception.customException.LlmTimeoutException;
 import com.ielts.backend.exception.customException.LlmUnavailableException;
+import com.ielts.backend.job.AiGradingWorkerJob;
 import com.ielts.backend.service.llm.LlmClient;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -22,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,6 +55,9 @@ class WritingSubmissionControllerTest {
 
     @Autowired
     JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    AiGradingWorkerJob aiGradingWorkerJob;
 
     /** The test transaction spans every request: flush JPA changes before reading rows with JDBC. */
     @PersistenceContext
@@ -109,8 +115,19 @@ class WritingSubmissionControllerTest {
         return mockMvc.perform(req);
     }
 
+    private void runWorkerToCompletion() {
+        for (int i = 0; i < 3; i++) {
+            int processed = aiGradingWorkerJob.processDueSubmissions(LocalDateTime.now().plusMinutes(5));
+            if (processed == 0) {
+                break;
+            }
+        }
+        entityManager.flush();
+        entityManager.clear();
+    }
+
     @Test
-    void submit_validEssay_returns200WithStructuredFeedback() throws Exception {
+    void submit_validEssay_returns202AndWorkerGradesWithStructuredFeedback() throws Exception {
         when(llmClient.chat(any(), any())).thenReturn(sampleJson);
 
         WritingSubmissionRequest request = WritingSubmissionRequest.builder()
@@ -118,28 +135,31 @@ class WritingSubmissionControllerTest {
                 .timeSpent(1500)
                 .build();
 
-        submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
-                .andExpect(status().isOk())
+        String body = submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
+                .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.data.submissionId").isNotEmpty())
                 .andExpect(jsonPath("$.data.exerciseId").value(WRITING_EXERCISE_ID.toString()))
                 .andExpect(jsonPath("$.data.attemptNumber").value(1))
-                .andExpect(jsonPath("$.data.overallBand").value(6.5))
-                .andExpect(jsonPath("$.data.outOfCalibrationRange").value(false))
-                .andExpect(jsonPath("$.data.status").value("GRADED"))
+                .andExpect(jsonPath("$.data.status").value("PENDING"))
                 .andExpect(jsonPath("$.data.gradingMethod").value("AI"))
-                .andExpect(jsonPath("$.data.summary").isNotEmpty())
-                .andExpect(jsonPath("$.data.improvements", hasSize(4)))
-                .andExpect(jsonPath("$.data.aiModel").value("gemini-2.5-flash"))
-                // rawFeedback is the feedback JSON itself (schema shape), not a serialized JsonNode object
-                .andExpect(jsonPath("$.data.rawFeedback.criteria.CRIT_W_TR.band").value(6))
-                .andExpect(jsonPath("$.data.rawFeedback.overall_band").value(6.5))
-                .andExpect(jsonPath("$.data.rawFeedback.task").value("QT_W2_OPINION"));
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        String submissionId = objectMapper.readTree(body).at("/data/submissionId").asText();
+        runWorkerToCompletion();
 
         // Verify saved to database
         Integer submissionCount = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM user_submissions WHERE exercise_id = ?::uuid AND status = 'GRADED'",
                 Integer.class, WRITING_EXERCISE_ID.toString());
         assertThat(submissionCount).isEqualTo(1);
+
+        mockMvc.perform(get("/api/submissions/{id}/detail", submissionId).with(httpBasic("student_new", PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("GRADED"))
+                .andExpect(jsonPath("$.data.aiStructuredFeedback.criteria.CRIT_W_TR.band").value(6))
+                .andExpect(jsonPath("$.data.aiStructuredFeedback.overall_band").value(6.5))
+                .andExpect(jsonPath("$.data.aiStructuredFeedback.task").value("QT_W2_OPINION"))
+                .andExpect(jsonPath("$.data.aiFeedback").isNotEmpty());
     }
 
     @Test
@@ -151,13 +171,15 @@ class WritingSubmissionControllerTest {
                 .timeSpent(1500)
                 .build();
         String body = submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
-                .andExpect(status().isOk())
+                .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         String submissionId = objectMapper.readTree(body).at("/data/submissionId").asText();
+        runWorkerToCompletion();
 
         // Reopening a graded essay must still show the structured feedback
         mockMvc.perform(get("/api/submissions/{id}/detail", submissionId).with(httpBasic("student_new", PASSWORD)))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("GRADED"))
                 .andExpect(jsonPath("$.data.aiStructuredFeedback.criteria.CRIT_W_TR.band").value(6))
                 .andExpect(jsonPath("$.data.aiStructuredFeedback.overall_band").value(6.5))
                 .andExpect(jsonPath("$.data.aiFeedback").isNotEmpty());
@@ -225,13 +247,15 @@ class WritingSubmissionControllerTest {
                 .timeSpent(1200)
                 .build();
 
-        // 1st attempt -> OK
+        // 1st attempt -> 202 Accepted (PENDING counts toward attempts)
         submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
-                .andExpect(status().isOk());
+                .andExpect(status().isAccepted());
+        runWorkerToCompletion();
 
-        // 2nd attempt -> OK (max_attempts = 2)
+        // 2nd attempt -> 202 Accepted (max_attempts = 2)
         submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
-                .andExpect(status().isOk());
+                .andExpect(status().isAccepted());
+        runWorkerToCompletion();
 
         // 3rd attempt -> 409
         submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
@@ -240,7 +264,7 @@ class WritingSubmissionControllerTest {
     }
 
     @Test
-    void submit_llmTimeout_returns502AndRecordsFailedSubmission() throws Exception {
+    void submit_llmTimeout_workerRetriesAndRecordsFailedSubmission() throws Exception {
         when(llmClient.chat(any(), any())).thenThrow(new LlmTimeoutException("LLM API timed out after 30s"));
 
         WritingSubmissionRequest request = WritingSubmissionRequest.builder()
@@ -249,12 +273,14 @@ class WritingSubmissionControllerTest {
                 .build();
 
         submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
-                .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.code").value("LLM_TIMEOUT"));
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.status").value("PENDING"));
 
-        // Verify failed status saved
+        runWorkerToCompletion();
+
+        // Verify failed status and error code saved after retries
         Integer failedCount = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM user_submissions WHERE exercise_id = ?::uuid AND status = 'FAILED'",
+                "SELECT count(*) FROM user_submissions WHERE exercise_id = ?::uuid AND status = 'FAILED' AND grading_error_code = 'LLM_TIMEOUT'",
                 Integer.class, WRITING_EXERCISE_ID.toString());
         assertThat(failedCount).isEqualTo(1);
     }
@@ -270,14 +296,22 @@ class WritingSubmissionControllerTest {
         when(llmClient.chat(any(), any())).thenThrow(new LlmTimeoutException("timeout"));
         for (int i = 0; i < 2; i++) {
             submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
-                    .andExpect(status().isBadGateway());
+                    .andExpect(status().isAccepted());
+            runWorkerToCompletion();
         }
 
         // ... still leave both attempts available, and numbering continues after the failed ones
         doReturn(sampleJson).when(llmClient).chat(any(), any());   // when(...) would call the throwing stub
-        submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
+        String body = submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.attemptNumber").value(3))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String submissionId = objectMapper.readTree(body).at("/data/submissionId").asText();
+        runWorkerToCompletion();
+
+        mockMvc.perform(get("/api/submissions/{id}/detail", submissionId).with(httpBasic("student_new", PASSWORD)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.attemptNumber").value(3));
+                .andExpect(jsonPath("$.data.status").value("GRADED"));
     }
 
     @Test
@@ -298,21 +332,20 @@ class WritingSubmissionControllerTest {
                 .andExpect(status().isOk());
         WritingSubmissionRequest request = WritingSubmissionRequest.builder().essayText(sampleEssay).timeSpent(600).build();
 
-        // The AI is down: the attempt fails and the runner offers "try again"
+        // The AI is down: the attempt fails in worker and leaves the final test session open
         when(llmClient.chat(any(), any())).thenThrow(new LlmUnavailableException("down"));
-        submitWriting(finalTest, "student_enrolled", PASSWORD, request).andExpect(status().is5xxServerError());
-        entityManager.flush();
-        entityManager.clear();
+        submitWriting(finalTest, "student_enrolled", PASSWORD, request).andExpect(status().isAccepted());
+        runWorkerToCompletion();
         String openSessions = """
                 SELECT count(*) FROM final_test_sessions
                 WHERE user_id = ?::uuid AND exercise_id = ?::uuid AND submitted_at IS NULL
                 """;
         assertThat(jdbcTemplate.queryForObject(openSessions, Integer.class, studentEnrolled, finalTest)).isEqualTo(1);
 
-        // Trying again in the same session works, and then closes the session
+        // Trying again in the same session works, and then closes the session once graded
         doReturn(sampleJson).when(llmClient).chat(any(), any());
-        submitWriting(finalTest, "student_enrolled", PASSWORD, request).andExpect(status().isOk());
-        entityManager.flush();
+        submitWriting(finalTest, "student_enrolled", PASSWORD, request).andExpect(status().isAccepted());
+        runWorkerToCompletion();
         assertThat(jdbcTemplate.queryForObject(openSessions, Integer.class, studentEnrolled, finalTest)).isZero();
     }
 
@@ -325,38 +358,75 @@ class WritingSubmissionControllerTest {
                 .timeSpent(1200)
                 .build();
 
-        submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.code").value("LLM_UNAVAILABLE"))
-                .andExpect(jsonPath("$.message").value(not(containsString("SECRET"))));
+        String body = submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String submissionId = objectMapper.readTree(body).at("/data/submissionId").asText();
+        runWorkerToCompletion();
 
         String stored = jdbcTemplate.queryForObject(
-                "SELECT ai_feedback FROM user_submissions WHERE exercise_id = ?::uuid AND status = 'FAILED'",
-                String.class, WRITING_EXERCISE_ID.toString());
+                "SELECT ai_feedback FROM user_submissions WHERE id = ?::uuid AND status = 'FAILED'",
+                String.class, submissionId);
         assertThat(stored).isEqualTo("LLM_UNAVAILABLE");
+
+        mockMvc.perform(get("/api/submissions/{id}/detail", submissionId).with(httpBasic("student_new", PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("FAILED"))
+                .andExpect(jsonPath("$.data.gradingErrorCode").value("LLM_UNAVAILABLE"))
+                .andExpect(jsonPath("$.data.aiFeedback").value(not(containsString("SECRET"))));
     }
 
     @Test
-    void submit_llmUnavailable_returns503AndRecordsFailedSubmission() throws Exception {
-        when(llmClient.chat(any(), any())).thenThrow(new LlmUnavailableException("Gemini API key is invalid"));
+    void submit_llmQuotaExhausted_failsFastAndCanRetryGrading() throws Exception {
+        when(llmClient.chat(any(), any())).thenThrow(
+                new LlmQuotaExhaustedException(LlmQuotaExhaustedException.QUOTA_EXHAUSTED, "Daily quota exhausted"));
 
         WritingSubmissionRequest request = WritingSubmissionRequest.builder()
                 .essayText(sampleEssay)
                 .timeSpent(1200)
                 .build();
 
-        submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.code").value("LLM_UNAVAILABLE"));
+        String body = submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String submissionId = objectMapper.readTree(body).at("/data/submissionId").asText();
 
-        Integer failedCount = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM user_submissions WHERE exercise_id = ?::uuid AND status = 'FAILED'",
-                Integer.class, WRITING_EXERCISE_ID.toString());
-        assertThat(failedCount).isEqualTo(1);
+        // Fail fast on the 1st worker pass without waiting for retry backoff
+        aiGradingWorkerJob.processDueSubmissions(LocalDateTime.now().plusSeconds(1));
+        entityManager.flush();
+        entityManager.clear();
+
+        String statusAfterQuotaError = jdbcTemplate.queryForObject(
+                "SELECT status::text FROM user_submissions WHERE id = ?::uuid",
+                String.class, submissionId);
+        String errorCode = jdbcTemplate.queryForObject(
+                "SELECT grading_error_code FROM user_submissions WHERE id = ?::uuid",
+                String.class, submissionId);
+        Integer attempts = jdbcTemplate.queryForObject(
+                "SELECT grading_attempts FROM user_submissions WHERE id = ?::uuid",
+                Integer.class, submissionId);
+        assertThat(statusAfterQuotaError).isEqualTo("FAILED");
+        assertThat(errorCode).isEqualTo("LLM_QUOTA_EXHAUSTED");
+        assertThat(attempts).isEqualTo(1);
+
+        // Admin adds new keys -> learner clicks "Chấm lại bài này"
+        doReturn(sampleJson).when(llmClient).chat(any(), any());
+        mockMvc.perform(post("/api/submissions/{id}/retry-grading", submissionId)
+                        .with(httpBasic("student_new", PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("PENDING"));
+
+        runWorkerToCompletion();
+
+        mockMvc.perform(get("/api/submissions/{id}/detail", submissionId)
+                        .with(httpBasic("student_new", PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("GRADED"))
+                .andExpect(jsonPath("$.data.aiStructuredFeedback.overall_band").value(6.5));
     }
 
     @Test
-    void submit_llmInvalidResponse_returns502() throws Exception {
+    void submit_llmInvalidResponse_marksFailedAfterRetries() throws Exception {
         when(llmClient.chat(any(), any())).thenReturn("Invalid non-json response from LLM");
 
         WritingSubmissionRequest request = WritingSubmissionRequest.builder()
@@ -365,11 +435,11 @@ class WritingSubmissionControllerTest {
                 .build();
 
         submitWriting(WRITING_EXERCISE_ID.toString(), "student_new", PASSWORD, request)
-                .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.code").value("MALFORMED_JSON"));
+                .andExpect(status().isAccepted());
+        runWorkerToCompletion();
 
         Integer failedCount = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM user_submissions WHERE exercise_id = ?::uuid AND status = 'FAILED'",
+                "SELECT count(*) FROM user_submissions WHERE exercise_id = ?::uuid AND status = 'FAILED' AND grading_error_code = 'MALFORMED_JSON'",
                 Integer.class, WRITING_EXERCISE_ID.toString());
         assertThat(failedCount).isEqualTo(1);
     }
