@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
   Award,
@@ -18,7 +20,7 @@ import { errorMessage } from '@/lib/api'
 import { estimateBand, formatBand } from '@/lib/band'
 import { nodeName } from '@/lib/personalization'
 import { PRACTICE_PATH, practiceItemOfExercise, practiceItemPath } from '@/lib/practice'
-import { usePracticeItems, useSubmission } from '@/lib/queries'
+import { keys, usePracticeItems, useSubmission } from '@/lib/queries'
 import {
   cn,
   EXERCISE_TYPE_LABEL,
@@ -57,9 +59,30 @@ function Metric({
 
 export function ResultPage() {
   const { submissionId } = useParams()
+  const qc = useQueryClient()
   const { data: sub, isLoading, error, refetch } = useSubmission(submissionId)
   // A practice exercise of the "My practice" tab: say which error it trains and lead back to the tab
   const { data: practiceItems } = usePracticeItems()
+  const prevStatusRef = useRef<string | undefined>(undefined)
+
+  useEffect(() => {
+    const prev = prevStatusRef.current
+    const curr = sub?.status
+    prevStatusRef.current = curr
+    if (
+      (prev === 'PENDING' || prev === 'GRADING') &&
+      (curr === 'GRADED' || curr === 'FAILED')
+    ) {
+      qc.invalidateQueries({ queryKey: ['sections'] })
+      qc.invalidateQueries({ queryKey: ['lessons'] })
+      qc.invalidateQueries({ queryKey: ['courses'] })
+      qc.invalidateQueries({ queryKey: keys.mySubmissions })
+      qc.invalidateQueries({ queryKey: keys.dashboard })
+      qc.invalidateQueries({ queryKey: keys.personalization })
+      qc.invalidateQueries({ queryKey: ['practice'] })
+      qc.invalidateQueries({ queryKey: ['notifications'] })
+    }
+  }, [qc, sub?.status])
 
   if (isLoading) return <PageLoader />
   if (error || !sub) return <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />

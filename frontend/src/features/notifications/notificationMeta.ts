@@ -138,6 +138,12 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationMeta> = {
     tone: 'info',
     iconBg: 'bg-info-soft text-info',
   },
+  AI_QUOTA_ALERT: {
+    label: 'Cảnh báo AI',
+    icon: AlertTriangle,
+    tone: 'danger',
+    iconBg: 'bg-danger-soft text-danger',
+  },
 }
 
 export function formatRelativeTime(iso: string): string {

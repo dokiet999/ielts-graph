@@ -26,6 +26,7 @@ import {
   evidenceHighlights,
 } from '@/lib/writing'
 import { useWritingResultsStore } from '@/stores/writingResults'
+import { AiGradingStatusCard } from './AiGradingStatusCard'
 import { ExercisePager } from './ExercisePager'
 import { RecommendedPractice } from './RecommendedPractice'
 import { TeacherFeedbackCard } from './TeacherFeedbackCard'
@@ -108,6 +109,7 @@ export function WritingResultPage({ sub }: { sub: SubmissionDetail }) {
   const feedback = sub.writingFeedback ?? cached ?? null
   const essay = sub.essayText ?? ''
   const ex = sub.exercise
+  const isGraded = sub.status === 'GRADED'
   const overall = sub.teacherScore ?? feedback?.overallBand ?? sub.score
   const listTab =
     ex.exerciseType === 'FINAL_TEST'
@@ -138,91 +140,105 @@ export function WritingResultPage({ sub }: { sub: SubmissionDetail }) {
             Nộp lúc {formatDateTime(sub.submittedAt)}
           </p>
         </div>
-        <div className="grid gap-6 p-6 md:grid-cols-[auto_1fr]">
-          <div className="flex flex-col items-center justify-center rounded-2xl bg-muted/60 px-10 py-6 text-center">
-            <p className="text-sm text-muted-foreground">Band tổng</p>
-            <p
-              className="mt-1 text-5xl font-bold tabular-nums"
-              aria-label={`Band tổng ${formatBand(overall)}`}
-            >
-              {formatBand(overall)}
-            </p>
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Clock className="size-3.5" /> {formatDuration(sub.timeSpent)} · {countWords(essay)}{' '}
-              từ
-            </p>
-          </div>
-          <div>
-            {feedback?.summary ? (
-              <>
-                <h2 className="font-semibold">Nhận xét chung</h2>
-                <p className="mt-2 leading-relaxed">{feedback.summary}</p>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Nhận xét chi tiết theo từng tiêu chí chỉ xem được ngay sau khi chấm bài, nên lần mở
-                lại này chỉ hiển thị band tổng và bài viết của bạn.
+        {isGraded ? (
+          <div className="grid gap-6 p-6 md:grid-cols-[auto_1fr]">
+            <div className="flex flex-col items-center justify-center rounded-2xl bg-muted/60 px-10 py-6 text-center">
+              <p className="text-sm text-muted-foreground">Band tổng</p>
+              <p
+                className="mt-1 text-5xl font-bold tabular-nums"
+                aria-label={`Band tổng ${formatBand(overall)}`}
+              >
+                {formatBand(overall)}
               </p>
-            )}
-            {feedback?.outOfCalibrationRange && (
-              <p className="mt-4 flex items-start gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
-                <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                Band này nằm ngoài vùng 4–8 mà AI được hiệu chuẩn, nên có thể kém chính xác hơn.
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Clock className="size-3.5" /> {formatDuration(sub.timeSpent)} · {countWords(essay)}{' '}
+                từ
               </p>
-            )}
+            </div>
+            <div>
+              {feedback?.summary ? (
+                <>
+                  <h2 className="font-semibold">Nhận xét chung</h2>
+                  <p className="mt-2 leading-relaxed">{feedback.summary}</p>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Nhận xét chi tiết theo từng tiêu chí chỉ xem được ngay sau khi chấm bài, nên lần
+                  mở lại này chỉ hiển thị band tổng và bài viết của bạn.
+                </p>
+              )}
+              {feedback?.outOfCalibrationRange && (
+                <p className="mt-4 flex items-start gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                  Band này nằm ngoài vùng 4–8 mà AI được hiệu chuẩn, nên có thể kém chính xác hơn.
+                </p>
+              )}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-4 px-6 py-4 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="size-4" /> {formatDuration(sub.timeSpent)} · {countWords(essay)} từ
+            </span>
+          </div>
+        )}
       </div>
 
-      <p
-        role="note"
-        className="mt-4 flex items-start gap-2 rounded-xl bg-info-soft px-4 py-3 text-sm text-info"
-      >
-        <Info className="mt-0.5 size-4 shrink-0" /> {AI_DISCLAIMER}
-      </p>
+      {!isGraded && <AiGradingStatusCard sub={sub} />}
+
+      {isGraded && (
+        <p
+          role="note"
+          className="mt-4 flex items-start gap-2 rounded-xl bg-info-soft px-4 py-3 text-sm text-info"
+        >
+          <Info className="mt-0.5 size-4 shrink-0" /> {AI_DISCLAIMER}
+        </p>
+      )}
 
       <TeacherFeedbackCard sub={sub} />
 
-      {sub.status === 'GRADED' && (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary-soft/50 px-4 py-3">
-          <p className="text-sm">
-            Chưa rõ vì sao được band này, hay nên sửa gì trước? Hỏi trợ lý về bài này.
-          </p>
-          <AskAssistantButton type="SUBMISSION" id={sub.id} label={sub.exerciseTitle} />
-        </div>
-      )}
-
-      <AttemptDiagnosis submissionId={sub.id} />
-
-      {feedback && feedback.criteria.length > 0 && (
+      {isGraded && (
         <>
-          <h2 className="mb-4 mt-10 text-xl font-semibold">Điểm theo tiêu chí</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            {feedback.criteria.map((c) => (
-              <CriterionCard key={c.id} criterion={c} />
-            ))}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary-soft/50 px-4 py-3">
+            <p className="text-sm">
+              Chưa rõ vì sao được band này, hay nên sửa gì trước? Hỏi trợ lý về bài này.
+            </p>
+            <AskAssistantButton type="SUBMISSION" id={sub.id} label={sub.exerciseTitle} />
           </div>
+
+          <AttemptDiagnosis submissionId={sub.id} />
+
+          {feedback && feedback.criteria.length > 0 && (
+            <>
+              <h2 className="mb-4 mt-10 text-xl font-semibold">Điểm theo tiêu chí</h2>
+              <div className="grid gap-4 md:grid-cols-2">
+                {feedback.criteria.map((c) => (
+                  <CriterionCard key={c.id} criterion={c} />
+                ))}
+              </div>
+            </>
+          )}
+
+          {feedback && feedback.improvements.length > 0 && (
+            <>
+              <h2 className="mb-4 mt-10 flex items-center gap-2 text-xl font-semibold">
+                <Lightbulb className="size-5 text-warning" /> Cần cải thiện
+              </h2>
+              <ul className="card list-disc space-y-2 py-5 pl-9 pr-5 text-sm leading-relaxed">
+                {feedback.improvements.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          <RecommendedPractice
+            skill="SKILL_W"
+            criteria={feedback && feedback.criteria.length > 0 ? feedback.criteria : null}
+            overallBand={overall}
+          />
         </>
       )}
-
-      {feedback && feedback.improvements.length > 0 && (
-        <>
-          <h2 className="mb-4 mt-10 flex items-center gap-2 text-xl font-semibold">
-            <Lightbulb className="size-5 text-warning" /> Cần cải thiện
-          </h2>
-          <ul className="card list-disc space-y-2 py-5 pl-9 pr-5 text-sm leading-relaxed">
-            {feedback.improvements.map((item, i) => (
-              <li key={i}>{item}</li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      <RecommendedPractice
-        skill="SKILL_W"
-        criteria={feedback && feedback.criteria.length > 0 ? feedback.criteria : null}
-        overallBand={overall}
-      />
 
       {essay && (
         <>

@@ -223,10 +223,29 @@ export const useSubmission = (id: string | undefined) =>
     queryKey: keys.submission(id ?? ''),
     queryFn: () => api.submission(id!),
     enabled: !!id,
+    refetchInterval: (query) => {
+      const st = query.state.data?.status
+      return st === 'PENDING' || st === 'GRADING' ? 3000 : false
+    },
   })
 
-export const useMySubmissions = () =>
-  useQuery({ queryKey: keys.mySubmissions, queryFn: api.mySubmissions })
+export function useRetrySubmissionGrading() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.retrySubmissionGrading(id),
+    onSuccess: (updated) => {
+      qc.setQueryData(keys.submission(updated.id), updated)
+      qc.invalidateQueries({ queryKey: keys.mySubmissions })
+    },
+  })
+}
+
+export const useMySubmissions = (options?: { enabled?: boolean }) =>
+  useQuery({
+    queryKey: keys.mySubmissions,
+    queryFn: api.mySubmissions,
+    enabled: options?.enabled ?? true,
+  })
 
 /** Disabled without errors. Not retried: a KG that is down answers 503 again right away. */
 export const useKgRecommendations = (request: KgRecommendationsRequest | null) =>

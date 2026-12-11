@@ -464,6 +464,8 @@ export const api = {
   },
   submission: (id: string) =>
     data(http.get<BeSubmissionDetail>(`/submissions/${id}/detail`)).then(toSubmissionDetail),
+  retrySubmissionGrading: (id: string) =>
+    data(http.post<BeSubmissionDetail>(`/submissions/${id}/retry-grading`)).then(toSubmissionDetail),
   mySubmissions,
 
   /** Practice Resources for the grader's errors, from the Knowledge Graph (docs/kg-api-contract.md). */

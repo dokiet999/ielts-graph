@@ -17,6 +17,7 @@ export type NotificationType =
   | 'TEACHER_PENDING_APPROVAL'
   | 'DEADLINE_REMINDER'
   | 'COURSE_STARTING_SOON'
+  | 'AI_QUOTA_ALERT'
 
 export interface NotificationItem {
   id: string

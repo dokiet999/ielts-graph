@@ -558,6 +558,8 @@ export interface BeSubmissionDetail extends BeSubmissionSummary {
   exercise: BeExercise
   aiStructuredFeedback?: BeWritingFeedback | BeSpeakingFeedback | null
   aiFeedback?: string | null
+  gradingAttempts?: number
+  gradingErrorCode?: string | null
 }
 
 /** POST /exercises/{id}/submit */
@@ -593,7 +595,7 @@ export interface BeWritingResult {
   exerciseId: Id
   exerciseTitle: string
   attemptNumber: number
-  overallBand: Num
+  overallBand: Num | null
   outOfCalibrationRange: boolean | null
   status: string
   timeSpent: number | null
@@ -645,7 +647,7 @@ export interface BeSpeakingResult {
   exerciseTitle: string
   attemptNumber: number
   part: string | null
-  overallBand: Num
+  overallBand: Num | null
   outOfCalibrationRange: boolean | null
   status: string
   timeSpent: number | null

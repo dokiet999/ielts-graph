@@ -103,6 +103,26 @@ export function FinalTestPage() {
         />
       ) : (
         <div className="space-y-6">
+          {/* Pending / Grading async notification banner */}
+          {latestSubmission &&
+            (latestSubmission.status === 'PENDING' || latestSubmission.status === 'GRADING') && (
+              <div className="flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-info/30 bg-info-soft/70 px-5 py-4 text-sm">
+                <div>
+                  <p className="font-semibold text-foreground">
+                    Bài thi Final test đang được hệ thống AI chấm điểm
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Kết quả sẽ tự động cập nhật ngay khi chấm xong.
+                  </p>
+                </div>
+                <Button size="sm" variant="outline" asChild>
+                  <Link to={`/submissions/${latestSubmission.id}`}>
+                    Xem trạng thái chấm <ArrowRight className="size-3.5" />
+                  </Link>
+                </Button>
+              </div>
+            )}
+
           {/* Completed Result View (matches screenshot) */}
           {hasCompletedResult && !hasRunningSession && (
             <FinalTestResultCard
