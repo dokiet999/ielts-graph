@@ -695,6 +695,13 @@ export interface WritingCriterion {
   evidence: WritingEvidence[]
 }
 
+/** Text that is correct but could be better for a higher band; not an error, changes no band. */
+export interface WritingUpgrade {
+  quote: string
+  better: string
+  suggestion: string
+}
+
 export interface WritingFeedback {
   /** QuestionType id of the essay, e.g. QT_W2_DISCUSSION. */
   taskType: string
@@ -705,6 +712,8 @@ export interface WritingFeedback {
   criteria: WritingCriterion[]
   summary: string
   improvements: string[]
+  /** Absent in feedback graded before the upgrades existed. */
+  upgrades?: WritingUpgrade[]
 }
 
 export interface WritingSubmissionRequest {

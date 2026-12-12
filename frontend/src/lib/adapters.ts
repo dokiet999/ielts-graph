@@ -372,6 +372,7 @@ export function toWritingFeedback(
     criteria,
     summary: raw?.summary ?? base.summary ?? '',
     improvements: raw?.improvements ?? base.improvements ?? [],
+    upgrades: raw?.upgrades ?? [],
   }
 }
 

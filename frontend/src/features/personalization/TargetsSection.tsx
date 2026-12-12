@@ -87,9 +87,11 @@ export function TargetsSection({ targets }: { targets: Targets }) {
               <p className="text-2xl font-bold">{formatBand(targets.currentOverall)}</p>
             </div>
           )}
-          <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-            Band tổng là trung bình 4 kỹ năng, làm tròn đến 0.5. Kỹ năng nào đang mạnh sẽ bù cho kỹ
-            năng yếu, nên không phải kỹ năng nào cũng cần đạt bằng band tổng.
+          <p
+            className="min-w-0 flex-1 text-xs text-muted-foreground"
+            title="Kỹ năng nào đang mạnh sẽ bù cho kỹ năng yếu, nên không phải kỹ năng nào cũng cần đạt bằng band tổng."
+          >
+            Band tổng = trung bình 4 kỹ năng, làm tròn đến 0.5.
           </p>
         </div>
 

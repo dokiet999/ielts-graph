@@ -582,6 +582,8 @@ export interface BeWritingFeedback {
   >
   summary?: string
   improvements?: string[]
+  /** Correct text that could be better; not errors (prompt v3.0 and later). */
+  upgrades?: { quote: string; better: string; suggestion: string }[]
 }
 
 /** POST /exercises/{id}/submit/writing */

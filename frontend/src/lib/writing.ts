@@ -10,6 +10,10 @@ export const WRITING_MAX_CHARS = 10000
 export const AI_DISCLAIMER =
   'Điểm và nhận xét do AI tạo ra theo band descriptors công khai của IELTS, chỉ mang tính hỗ trợ luyện tập và không phải điểm thi chính thức.'
 
+/** One-line form of AI_DISCLAIMER for the Writing result page. */
+export const AI_DISCLAIMER_SHORT =
+  'Điểm do AI chấm, chỉ để tham khảo khi luyện tập, không phải điểm thi chính thức.'
+
 /** Same rule as the backend: words are separated by whitespace. */
 export function countWords(text: string) {
   const trimmed = text.trim()
@@ -19,6 +23,15 @@ export function countWords(text: string) {
 /** Task 2 asks for 250 words, Task 1 for 150 (SRS 1.5.1). */
 export function writingMinWords(taskType: string | null | undefined) {
   return taskType?.startsWith('QT_W1_') ? 150 : 250
+}
+
+/** Abbreviations used where the four bands sit on one row. */
+export const CRITERION_SHORT: Record<WritingCriterionId, string> = {
+  CRIT_W_TA: 'TA',
+  CRIT_W_TR: 'TR',
+  CRIT_W_CC: 'CC',
+  CRIT_W_LR: 'LR',
+  CRIT_W_GRA: 'GRA',
 }
 
 export const CRITERION_LABEL: Record<WritingCriterionId, { name: string; hint: string }> = {

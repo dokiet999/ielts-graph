@@ -5,6 +5,7 @@ import {
   BookmarkCheck,
   BookmarkPlus,
   BookOpenCheck,
+  ChevronDown,
   ChevronRight,
   CircleCheck,
   Lightbulb,
@@ -52,7 +53,6 @@ import type {
   BandPoint,
   CriterionGap,
   CriterionProfile,
-  Diagnosis,
   KgNodeRef,
   KgSkill,
   ProfileSkill,
@@ -109,43 +109,137 @@ function BandChart({ points, target }: { points: BandPoint[]; target: number | n
   )
 }
 
-function SkillHeader({ profile }: { profile: SkillProfile }) {
-  const setTarget = useSetTargetBand()
+/** A button that shows or hides the details under it. */
+function Toggle({
+  open,
+  onClick,
+  children,
+}: {
+  open: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
   return (
-    <div className="card flex flex-wrap items-center gap-6 p-5">
-      <div>
-        <p className="text-sm text-muted-foreground">Band hiện tại (3 bài gần nhất)</p>
-        <p className="text-3xl font-bold">{formatBand(profile.currentBand)}</p>
-        <p className="text-sm text-muted-foreground">{profile.attemptCount} bài đã chấm</p>
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onClick}
+      className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+    >
+      <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} />
+      {children}
+    </button>
+  )
+}
+
+/**
+ * Band now and target, the band history, and the diagnosis of the latest attempt in one card. The target is
+ * chosen in the targets table above; the select is only here when that table is not available.
+ */
+function OverviewCard({
+  profile,
+  showTargetSelect,
+}: {
+  profile: SkillProfile
+  showTargetSelect: boolean
+}) {
+  const setTarget = useSetTargetBand()
+  const [details, setDetails] = useState(false)
+  const d = profile.latestDiagnosis
+  return (
+    <div className="card p-5">
+      <div className="flex flex-wrap items-center gap-6">
+        <div>
+          <p className="text-sm text-muted-foreground">Band hiện tại</p>
+          <p className="text-3xl font-bold">{formatBand(profile.currentBand)}</p>
+          <p className="text-xs text-muted-foreground">
+            3 bài gần nhất · {profile.attemptCount} bài đã chấm
+          </p>
+        </div>
+        <div>
+          {showTargetSelect ? (
+            <>
+              <label htmlFor="target-band" className="text-sm text-muted-foreground">
+                Band mục tiêu
+              </label>
+              <Select
+                id="target-band"
+                className="mt-1 w-36"
+                value={profile.targetBand ?? ''}
+                disabled={setTarget.isPending}
+                onChange={(e) =>
+                  e.target.value &&
+                  setTarget.mutate({ skill: profile.skill, targetBand: Number(e.target.value) })
+                }
+              >
+                <option value="">Chưa chọn</option>
+                {TARGET_BANDS.map((b) => (
+                  <option key={b} value={b}>
+                    {b.toFixed(1)}
+                  </option>
+                ))}
+              </Select>
+              {setTarget.isError && (
+                <p className="mt-1 text-sm text-danger">{errorMessage(setTarget.error)}</p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">Mục tiêu</p>
+              {profile.targetBand !== null ? (
+                <p className="text-3xl font-bold text-success">{formatBand(profile.targetBand)}</p>
+              ) : (
+                <p className="mt-2 text-sm text-muted-foreground">Chưa chọn (bảng ở trên)</p>
+              )}
+            </>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <BandChart points={profile.bandHistory} target={profile.targetBand} />
+        </div>
       </div>
-      <div>
-        <label htmlFor="target-band" className="text-sm text-muted-foreground">
-          Band mục tiêu
-        </label>
-        <Select
-          id="target-band"
-          className="mt-1 w-36"
-          value={profile.targetBand ?? ''}
-          disabled={setTarget.isPending}
-          onChange={(e) =>
-            e.target.value &&
-            setTarget.mutate({ skill: profile.skill, targetBand: Number(e.target.value) })
-          }
-        >
-          <option value="">Chưa chọn</option>
-          {TARGET_BANDS.map((b) => (
-            <option key={b} value={b}>
-              {b.toFixed(1)}
-            </option>
-          ))}
-        </Select>
-        {setTarget.isError && (
-          <p className="mt-1 text-sm text-danger">{errorMessage(setTarget.error)}</p>
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <BandChart points={profile.bandHistory} target={profile.targetBand} />
-      </div>
+
+      {d && (
+        <section aria-labelledby="diagnosis-latest-heading" className="mt-5 border-t pt-4">
+          <h3
+            id="diagnosis-latest-heading"
+            className="flex items-center gap-2 text-sm font-semibold text-muted-foreground"
+          >
+            <Stethoscope className="size-4" /> Bài gần nhất: {diagnosisHeading(d).toLowerCase()}
+          </h3>
+          <p className="mt-2 text-sm leading-relaxed">{d.headlineVi}</p>
+          {d.plan.length > 0 && (
+            <div
+              className="mt-2 flex flex-wrap items-center gap-2"
+              aria-label="Các tiêu chí cần nâng"
+            >
+              {d.plan.map((p) => (
+                <Badge key={p.criterion.id} tone="warning">
+                  {criterionName(p.criterion)}: {p.fromBand} → {p.toBand}
+                </Badge>
+              ))}
+            </div>
+          )}
+          <div className="mt-3 flex flex-wrap items-center gap-4">
+            {(d.actions.length > 0 || d.bottlenecks.length > 0) && (
+              <Toggle open={details} onClick={() => setDetails((v) => !v)}>
+                {details ? 'Ẩn phân tích' : 'Xem phân tích'}
+              </Toggle>
+            )}
+            <Link
+              to={`/submissions/${d.submissionId}`}
+              className="inline-flex items-center text-sm font-medium text-primary hover:underline"
+            >
+              Xem bài làm <ChevronRight className="size-4" />
+            </Link>
+          </div>
+          {details && (
+            <div className="mt-4">
+              <DiagnosisView diagnosis={d} hideSummary />
+            </div>
+          )}
+        </section>
+      )}
     </div>
   )
 }
@@ -231,70 +325,81 @@ function MasteryBar({ mastery }: { mastery: number | null }) {
   )
 }
 
+/** One error per row: name, status and mastery; the explanation and the practice open on demand. */
 function WeaknessCard({ w, skill }: { w: Weakness; skill: KgSkill }) {
+  const [open, setOpen] = useState(false)
   const name = nodeName(w.errorType)
   return (
-    <li className="card space-y-3 p-5" aria-label={name}>
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="font-semibold">{name}</p>
+    <li className="card" aria-label={name}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 p-4 text-left"
+      >
+        <span className="min-w-0 flex-1 font-semibold">{name}</span>
         <Badge tone={STATUS_TONE[w.status]}>{STATUS_LABEL[w.status]}</Badge>
-        <span className="text-xs text-muted-foreground">Lần cuối: {formatDate(w.lastSeenAt)}</span>
-      </div>
-      <KgPath w={w} />
-      <p className="text-sm">{weaknessMessage(w)}</p>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <span className="text-xs text-muted-foreground">Kỹ năng {nodeName(w.subSkill)}:</span>
         <MasteryBar mastery={w.mastery} />
-      </div>
-      {w.prerequisite && (
-        <p className="flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-sm text-warning">
-          <Lightbulb className="mt-0.5 size-4 shrink-0" />
-          Nên củng cố {nodeName(w.prerequisite)} trước: đây là kỹ năng nền của{' '}
-          {nodeName(w.subSkill)} và đang yếu.
-        </p>
-      )}
-      {w.resources.length > 0 ? (
-        <ul className="space-y-2">
-          {w.resources.map((r) => {
-            const rname = r.nameVi ?? r.nameEn ?? r.resourceId
-            return (
-              <li
-                key={r.resourceId}
-                className="flex flex-wrap items-center gap-2 rounded-xl bg-muted p-3"
-              >
-                <BookOpenCheck className="size-4 text-primary" />
-                <span className="min-w-0 flex-1 text-sm font-medium">{rname}</span>
-                {r.kind && <Badge tone={KIND_TONE[r.kind]}>{KIND_LABEL[r.kind]}</Badge>}
-                {r.fixesError && <Badge tone="primary">Sửa đúng lỗi này</Badge>}
-                {r.practicedCount > 0 && (
-                  <Badge tone="neutral">Đã luyện {r.practicedCount} lần</Badge>
-                )}
-                {r.exerciseId && (
-                  <SaveToPracticeButton
-                    name={rname}
-                    input={{
-                      resourceId: r.resourceId,
-                      skill,
-                      mode: 'REPAIR',
-                      errorType: r.fixesError ? w.errorType.id : undefined,
-                    }}
-                  />
-                )}
-                {r.exerciseId && (
-                  <Button size="sm" variant="outline" asChild>
-                    <Link to={`/run/${r.exerciseId}`} aria-label={`Luyện ngay: ${rname}`}>
-                      Luyện ngay <ArrowRight />
-                    </Link>
-                  </Button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Chưa có bài luyện cho lỗi này. Hãy chú ý lỗi này ở bài làm tiếp theo.
-        </p>
+        <ChevronDown
+          className={cn('size-4 text-muted-foreground transition-transform', open && 'rotate-180')}
+        />
+      </button>
+      {open && (
+        <div className="space-y-3 border-t px-4 pb-4 pt-3">
+          <p className="text-sm">{weaknessMessage(w)}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <KgPath w={w} />
+            <span className="text-xs text-muted-foreground">
+              Lần cuối: {formatDate(w.lastSeenAt)}
+            </span>
+          </div>
+          {w.prerequisite && (
+            <p className="flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-sm text-warning">
+              <Lightbulb className="mt-0.5 size-4 shrink-0" />
+              Nên củng cố {nodeName(w.prerequisite)} trước: đây là kỹ năng nền của{' '}
+              {nodeName(w.subSkill)} và đang yếu.
+            </p>
+          )}
+          {w.resources.length > 0 ? (
+            <ul className="space-y-2">
+              {w.resources.map((r) => {
+                const rname = r.nameVi ?? r.nameEn ?? r.resourceId
+                return (
+                  <li
+                    key={r.resourceId}
+                    className="flex flex-wrap items-center gap-2 rounded-xl bg-muted p-3"
+                  >
+                    <BookOpenCheck className="size-4 text-primary" />
+                    <span className="min-w-0 flex-1 text-sm font-medium">{rname}</span>
+                    {r.kind && <Badge tone={KIND_TONE[r.kind]}>{KIND_LABEL[r.kind]}</Badge>}
+                    {r.exerciseId && (
+                      <SaveToPracticeButton
+                        name={rname}
+                        input={{
+                          resourceId: r.resourceId,
+                          skill,
+                          mode: 'REPAIR',
+                          errorType: r.fixesError ? w.errorType.id : undefined,
+                        }}
+                      />
+                    )}
+                    {r.exerciseId && (
+                      <Button size="sm" variant="outline" asChild>
+                        <Link to={`/run/${r.exerciseId}`} aria-label={`Luyện ngay: ${rname}`}>
+                          Luyện ngay <ArrowRight />
+                        </Link>
+                      </Button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Chưa có bài luyện cho lỗi này. Hãy chú ý lỗi này ở bài làm tiếp theo.
+            </p>
+          )}
+        </div>
       )}
     </li>
   )
@@ -310,38 +415,19 @@ const KIND_TONE: Record<ResourceKind, 'primary' | 'info' | 'warning' | 'success'
 
 const MODES: RecommendationMode[] = ['REPAIR', 'BAND_UP', 'TOPIC']
 
+/** Name, kind and buttons with one line of reason; the graph path and the notes open on demand. */
 function RecommendationCard({ rec, skill }: { rec: Recommendation; skill: KgSkill }) {
+  const [open, setOpen] = useState(false)
   const r = rec.resource
   const name = r.nameVi ?? r.nameEn ?? r.resourceId
   const range = bandRange(r.bands)
   const note = TRIGGER_NOTE[rec.trigger]
+  const promptBand = rec.prompt ? bandRangeLabel(rec.prompt.bandMin, rec.prompt.bandMax) : null
   return (
-    <li className="card space-y-3 p-5" aria-label={name}>
+    <li className="card p-4" aria-label={name}>
       <div className="flex flex-wrap items-center gap-2">
         {r.kind && <Badge tone={KIND_TONE[r.kind]}>{KIND_LABEL[r.kind]}</Badge>}
         <p className="min-w-0 flex-1 font-semibold">{name}</p>
-        {range && <span className="text-xs text-muted-foreground">{range}</span>}
-      </div>
-      <PathChips nodes={rec.path} />
-      <p className="text-sm">
-        <span className="font-medium">Vì sao: </span>
-        {rec.reasonVi}
-      </p>
-      {note && (
-        <p className="flex items-start gap-2 rounded-xl bg-info-soft p-3 text-sm text-info">
-          <Lightbulb className="mt-0.5 size-4 shrink-0" />
-          {note}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        {r.practicedCount > 0 && <Badge tone="neutral">Đã làm {r.practicedCount} lần</Badge>}
-        {r.exerciseId && (
-          <Button size="sm" variant="outline" asChild>
-            <Link to={`/run/${r.exerciseId}`} aria-label={`Luyện ngay: ${name}`}>
-              Luyện ngay <ArrowRight />
-            </Link>
-          </Button>
-        )}
         {r.exerciseId && (
           <SaveToPracticeButton
             name={name}
@@ -357,25 +443,59 @@ function RecommendationCard({ rec, skill }: { rec: Recommendation; skill: KgSkil
             }}
           />
         )}
-      </div>
-      {rec.prompt && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/60 p-3 text-sm">
-          <span className="text-muted-foreground">Đề cùng chủ đề hợp với band của bạn:</span>
-          <span className="font-medium">{rec.prompt.title}</span>
-          {bandRangeLabel(rec.prompt.bandMin, rec.prompt.bandMax) && (
-            <Badge tone="primary">{bandRangeLabel(rec.prompt.bandMin, rec.prompt.bandMax)}</Badge>
-          )}
-          {rec.prompt.attempts > 0 && <Badge>Đã làm {rec.prompt.attempts} lần</Badge>}
-          <Button size="sm" variant="outline" asChild className="ml-auto">
-            <Link to={`/run/${rec.prompt.exerciseId}`} aria-label={`Làm đề: ${rec.prompt.title}`}>
-              Làm đề <ArrowRight />
+        {r.exerciseId && (
+          <Button size="sm" variant="outline" asChild>
+            <Link to={`/run/${r.exerciseId}`} aria-label={`Luyện ngay: ${name}`}>
+              Luyện ngay <ArrowRight />
             </Link>
           </Button>
+        )}
+      </div>
+      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{rec.reasonVi}</p>
+      <div className="mt-2">
+        <Toggle open={open} onClick={() => setOpen((v) => !v)}>
+          {open ? 'Ẩn chi tiết' : 'Chi tiết'}
+        </Toggle>
+      </div>
+      {open && (
+        <div className="mt-3 space-y-3">
+          <PathChips nodes={rec.path} />
+          {(range || r.practicedCount > 0) && (
+            <div className="flex flex-wrap gap-2">
+              {range && <Badge>{range}</Badge>}
+              {r.practicedCount > 0 && <Badge>Đã làm {r.practicedCount} lần</Badge>}
+            </div>
+          )}
+          {note && (
+            <p className="flex items-start gap-2 rounded-xl bg-info-soft p-3 text-sm text-info">
+              <Lightbulb className="mt-0.5 size-4 shrink-0" />
+              {note}
+            </p>
+          )}
+          {rec.prompt && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/60 p-3 text-sm">
+              <span className="text-muted-foreground">Đề cùng chủ đề hợp với band của bạn:</span>
+              <span className="font-medium">{rec.prompt.title}</span>
+              {promptBand && <Badge tone="primary">{promptBand}</Badge>}
+              {rec.prompt.attempts > 0 && <Badge>Đã làm {rec.prompt.attempts} lần</Badge>}
+              <Button size="sm" variant="outline" asChild className="ml-auto">
+                <Link
+                  to={`/run/${rec.prompt.exerciseId}`}
+                  aria-label={`Làm đề: ${rec.prompt.title}`}
+                >
+                  Làm đề <ArrowRight />
+                </Link>
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </li>
   )
 }
+
+/** Suggestions shown per mode before "see more". */
+const RECS_SHOWN = 3
 
 function emptyModeMessage(mode: RecommendationMode, profile: SkillProfile): string {
   if (mode === 'REPAIR') return 'Không còn lỗi nào đang theo dõi.'
@@ -397,8 +517,10 @@ function RecommendationsSection({ profile }: { profile: SkillProfile }) {
   const [mode, setMode] = useState<RecommendationMode>(
     () => MODES.find((m) => lists[m].length > 0) ?? 'REPAIR',
   )
+  const [all, setAll] = useState(false)
   if (!recs) return null
   const items = lists[mode]
+  const shown = all ? items : items.slice(0, RECS_SHOWN)
   return (
     <section aria-labelledby="recommend-heading">
       <SectionLabel>
@@ -413,7 +535,10 @@ function RecommendationsSection({ profile }: { profile: SkillProfile }) {
             type="button"
             role="tab"
             aria-selected={mode === m}
-            onClick={() => setMode(m)}
+            onClick={() => {
+              setMode(m)
+              setAll(false)
+            }}
             className={cn(
               'rounded-xl px-3 py-1.5 text-sm font-medium transition-colors',
               mode === m ? 'bg-primary-soft text-primary' : 'text-foreground/80 hover:bg-muted',
@@ -424,11 +549,18 @@ function RecommendationsSection({ profile }: { profile: SkillProfile }) {
         ))}
       </div>
       {items.length > 0 ? (
-        <ol className="space-y-4" aria-label={MODE_LABEL[mode]}>
-          {items.map((rec) => (
-            <RecommendationCard key={rec.resource.resourceId} rec={rec} skill={profile.kgSkill} />
-          ))}
-        </ol>
+        <>
+          <ol className="space-y-3" aria-label={MODE_LABEL[mode]}>
+            {shown.map((rec) => (
+              <RecommendationCard key={rec.resource.resourceId} rec={rec} skill={profile.kgSkill} />
+            ))}
+          </ol>
+          {items.length > RECS_SHOWN && (
+            <Button size="sm" variant="link" className="mt-2 px-0" onClick={() => setAll((v) => !v)}>
+              {all ? 'Thu gọn' : `Xem thêm ${items.length - RECS_SHOWN} gợi ý`}
+            </Button>
+          )}
+        </>
       ) : (
         <p className="card p-5 text-sm text-muted-foreground">{emptyModeMessage(mode, profile)}</p>
       )}
@@ -436,71 +568,78 @@ function RecommendationsSection({ profile }: { profile: SkillProfile }) {
   )
 }
 
-function GapCard({ g }: { g: CriterionGap }) {
+/** Band of one criterion against the target, why it is below, and its sub-skills on demand. */
+function CriterionCard({
+  c,
+  gap,
+  target,
+}: {
+  c: CriterionProfile
+  gap: CriterionGap | undefined
+  target: number | null
+}) {
+  const [open, setOpen] = useState(false)
+  const name = criterionName(c.criterion)
   return (
-    <li className="card space-y-2 p-5">
+    <li className="card p-4" aria-label={name}>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="font-semibold">{criterionName(g.criterion)}</p>
-        <Badge tone="warning">
-          {formatBand(g.currentBand)} / mục tiêu {formatBand(g.targetBand)}
-        </Badge>
+        <p className="min-w-0 flex-1 font-semibold">{name}</p>
+        <span className="text-sm font-semibold tabular-nums">
+          {c.currentBand !== null ? formatBand(c.currentBand) : 'Chưa có dữ liệu'}
+        </span>
+        {gap ? (
+          <Badge tone="warning">Mục tiêu {formatBand(gap.targetBand)}</Badge>
+        ) : (
+          target !== null &&
+          c.currentBand !== null && <Badge tone="success">Đạt mục tiêu</Badge>
+        )}
       </div>
-      <p className="text-sm text-muted-foreground">
-        {g.activeErrorCount > 0
-          ? `Còn ${g.activeErrorCount} lỗi đang theo dõi ở tiêu chí này (xem phần Cần ưu tiên).`
-          : 'Bài làm ít lỗi ở tiêu chí này: band đang bị giới hạn bởi độ phong phú, không phải lỗi sai.'}
-      </p>
-      <p className="flex items-start gap-2 text-sm">
-        <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary" />
-        {criterionHint(g.criterion.id)}
-      </p>
+      {gap && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {gap.activeErrorCount > 0
+            ? `Còn ${gap.activeErrorCount} lỗi đang theo dõi ở tiêu chí này.`
+            : 'Ít lỗi: band đang bị giới hạn bởi độ phong phú, không phải lỗi sai.'}
+        </p>
+      )}
+      {c.subSkills.length > 0 && (
+        <div className="mt-2">
+          <Toggle open={open} onClick={() => setOpen((v) => !v)}>
+            Kỹ năng con ({c.subSkills.length})
+          </Toggle>
+        </div>
+      )}
+      {open && (
+        <div className="mt-3 space-y-2">
+          {gap && (
+            <p className="flex items-start gap-2 text-sm">
+              <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary" />
+              {criterionHint(c.criterion.id)}
+            </p>
+          )}
+          <ul className="space-y-2">
+            {c.subSkills.map((s) => (
+              <li
+                key={s.subSkill.id}
+                className="flex flex-wrap items-center justify-between gap-2"
+              >
+                <span className="text-sm">{nodeName(s.subSkill)}</span>
+                <MasteryBar mastery={s.mastery} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </li>
   )
 }
 
-function CriterionCard({ c, target }: { c: CriterionProfile; target: number | null }) {
-  return (
-    <div className="card space-y-3 p-5">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-semibold">{criterionName(c.criterion)}</p>
-        <span className="text-sm text-muted-foreground">
-          {c.currentBand !== null ? formatBand(c.currentBand) : 'Chưa có dữ liệu'}
-          {target !== null && c.currentBand !== null && ` / ${formatBand(target)}`}
-        </span>
-      </div>
-      <ul className="space-y-2">
-        {c.subSkills.map((s) => (
-          <li key={s.subSkill.id} className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm">{nodeName(s.subSkill)}</span>
-            <MasteryBar mastery={s.mastery} />
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-/** Why the latest graded attempt is not at the band aimed at, with a link to its result page. */
-function LatestDiagnosisSection({ diagnosis }: { diagnosis: Diagnosis }) {
-  return (
-    <section aria-labelledby="diagnosis-latest-heading">
-      <SectionLabel>
-        <span id="diagnosis-latest-heading" className="flex items-center gap-2">
-          <Stethoscope className="size-4" /> Bài gần nhất:{' '}
-          {diagnosisHeading(diagnosis).toLowerCase()}
-        </span>
-      </SectionLabel>
-      <DiagnosisView diagnosis={diagnosis} />
-      <Button size="sm" variant="ghost" asChild className="-ml-3 mt-2">
-        <Link to={`/submissions/${diagnosis.submissionId}`}>
-          Xem bài làm <ChevronRight />
-        </Link>
-      </Button>
-    </section>
-  )
-}
-
-function SkillView({ profile }: { profile: SkillProfile }) {
+function SkillView({
+  profile,
+  showTargetSelect,
+}: {
+  profile: SkillProfile
+  showTargetSelect: boolean
+}) {
   const active = profile.weaknesses.filter((w) => w.status !== 'RESOLVED')
   const resolved = profile.weaknesses.filter((w) => w.status === 'RESOLVED')
 
@@ -520,10 +659,8 @@ function SkillView({ profile }: { profile: SkillProfile }) {
   }
 
   return (
-    <div className="space-y-10">
-      <SkillHeader profile={profile} />
-
-      {profile.latestDiagnosis && <LatestDiagnosisSection diagnosis={profile.latestDiagnosis} />}
+    <div className="space-y-8">
+      <OverviewCard profile={profile} showTargetSelect={showTargetSelect} />
 
       <RecommendationsSection key={profile.skill} profile={profile} />
 
@@ -534,49 +671,37 @@ function SkillView({ profile }: { profile: SkillProfile }) {
           </span>
         </SectionLabel>
         {active.length > 0 ? (
-          <ol className="space-y-4">
+          <ol className="space-y-2">
             {active.map((w) => (
               <WeaknessCard key={w.errorType.id} w={w} skill={profile.kgSkill} />
             ))}
           </ol>
         ) : (
-          <p className="card p-5 text-sm text-muted-foreground">
-            Không còn lỗi nào đang theo dõi. Hãy xem các tiêu chí chưa đạt mục tiêu bên dưới.
-          </p>
+          <p className="card p-5 text-sm text-muted-foreground">Không còn lỗi nào đang theo dõi.</p>
         )}
       </section>
 
-      {profile.targetBand === null ? (
-        <p className="card flex items-center gap-2 p-5 text-sm text-muted-foreground">
-          <TrendingUp className="size-4" /> Chọn band mục tiêu để xem tiêu chí nào còn cách mục
-          tiêu.
-        </p>
-      ) : (
-        profile.gaps.length > 0 && (
-          <section aria-labelledby="gap-heading">
-            <SectionLabel>
-              <span id="gap-heading" className="flex items-center gap-2">
-                <TrendingUp className="size-4" /> Tiêu chí chưa đạt mục tiêu
-              </span>
-            </SectionLabel>
-            <ul className="space-y-4">
-              {profile.gaps.map((g) => (
-                <GapCard key={g.criterion.id} g={g} />
-              ))}
-            </ul>
-          </section>
-        )
-      )}
-
-      <section aria-labelledby="map-heading">
+      <section aria-labelledby="criteria-heading">
         <SectionLabel>
-          <span id="map-heading">Bản đồ năng lực</span>
+          <span id="criteria-heading" className="flex items-center gap-2">
+            <TrendingUp className="size-4" /> Theo tiêu chí
+          </span>
         </SectionLabel>
-        <div className="grid gap-4 md:grid-cols-2">
+        {profile.targetBand === null && (
+          <p className="mb-3 text-sm text-muted-foreground">
+            Chọn band mục tiêu để xem tiêu chí nào còn cách mục tiêu.
+          </p>
+        )}
+        <ul className="grid gap-3 md:grid-cols-2">
           {profile.criteria.map((c) => (
-            <CriterionCard key={c.criterion.id} c={c} target={profile.targetBand} />
+            <CriterionCard
+              key={c.criterion.id}
+              c={c}
+              gap={profile.gaps.find((g) => g.criterion.id === c.criterion.id)}
+              target={profile.targetBand}
+            />
           ))}
-        </div>
+        </ul>
       </section>
 
       {resolved.length > 0 && (
@@ -586,15 +711,12 @@ function SkillView({ profile }: { profile: SkillProfile }) {
               <CircleCheck className="size-4" /> Đã khắc phục
             </span>
           </SectionLabel>
-          <ul className="space-y-2">
+          <ul className="flex flex-wrap gap-2">
             {resolved.map((w) => (
-              <li
-                key={w.errorType.id}
-                className="card flex flex-wrap items-center gap-2 p-4 text-sm"
-              >
-                <Badge tone="success">{STATUS_LABEL.RESOLVED}</Badge>
-                <span className="font-medium">{nodeName(w.errorType)}</span>
-                <span className="text-muted-foreground">{weaknessMessage(w)}</span>
+              <li key={w.errorType.id} title={weaknessMessage(w)}>
+                <Badge tone="success" className="px-2.5 py-1 text-sm">
+                  {nodeName(w.errorType)}
+                </Badge>
               </li>
             ))}
           </ul>
@@ -613,7 +735,7 @@ export function PersonalizationPage() {
     <div>
       <PageTitle
         title="Cá nhân hóa"
-        subtitle="Điểm yếu của bạn qua các lần làm bài Writing và Speaking, xếp hạng bằng Knowledge Graph."
+        subtitle="Điểm yếu và việc nên luyện tiếp, theo các bài Writing và Speaking đã chấm."
       />
       <div className="-mt-2 mb-6">
         <AskAssistantButton type="PERSONALIZATION">Hỏi trợ lý nên luyện gì</AskAssistantButton>
@@ -642,7 +764,7 @@ export function PersonalizationPage() {
       ) : error ? (
         <ErrorState message={personalizationErrorMessage(error)} onRetry={() => refetch()} />
       ) : profile ? (
-        <SkillView profile={profile} />
+        <SkillView profile={profile} showTargetSelect={!data?.targets} />
       ) : null}
     </div>
   )

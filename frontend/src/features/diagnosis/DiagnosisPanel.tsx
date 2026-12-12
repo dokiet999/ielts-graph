@@ -11,7 +11,7 @@ import type { Bottleneck, Diagnosis, DiagnosisAction } from '@/lib/types'
 
 const MAX_ERRORS_SHOWN = 3
 
-function BottleneckCard({ b }: { b: Bottleneck }) {
+function BottleneckCard({ b, showQuotes = true }: { b: Bottleneck; showQuotes?: boolean }) {
   const name = criterionName(b.criterion)
   return (
     <li className="card space-y-3 p-5" aria-label={name}>
@@ -36,12 +36,14 @@ function BottleneckCard({ b }: { b: Bottleneck }) {
                   </Badge>
                 )}
               </div>
-              {e.quote && (
+              {showQuotes && e.quote && (
                 <blockquote className="mt-2 border-l-2 border-warning pl-3 italic">
                   “{e.quote}”
                 </blockquote>
               )}
-              {e.suggestion && <p className="mt-1 text-muted-foreground">{e.suggestion}</p>}
+              {showQuotes && e.suggestion && (
+                <p className="mt-1 text-muted-foreground">{e.suggestion}</p>
+              )}
             </li>
           ))}
         </ul>
@@ -96,25 +98,39 @@ function ActionItem({ a, index }: { a: DiagnosisAction; index: number }) {
   )
 }
 
-/** The diagnosis of one attempt: plan to the band aimed at, bottleneck criteria and the next actions. */
-export function DiagnosisView({ diagnosis: d }: { diagnosis: Diagnosis }) {
+function PlanBadges({ d }: { d: Diagnosis }) {
+  if (d.plan.length === 0) return null
+  return (
+    <div className="flex flex-wrap items-center gap-2" aria-label="Các tiêu chí cần nâng">
+      {d.plan.map((p) => (
+        <Badge key={p.criterion.id} tone="warning">
+          {criterionName(p.criterion)}: {p.fromBand} → {p.toBand}
+        </Badge>
+      ))}
+      {d.projectedBand !== null && (
+        <span className="text-sm text-muted-foreground">
+          → band tổng {formatBand(d.projectedBand)}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The diagnosis of one attempt: plan to the band aimed at, bottleneck criteria and the next actions.
+ * `hideSummary` leaves out the headline and the plan, for a page that already shows them.
+ */
+export function DiagnosisView({
+  diagnosis: d,
+  hideSummary = false,
+}: {
+  diagnosis: Diagnosis
+  hideSummary?: boolean
+}) {
   return (
     <div className="space-y-4">
-      <p className="leading-relaxed">{d.headlineVi}</p>
-      {d.plan.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" aria-label="Các tiêu chí cần nâng">
-          {d.plan.map((p) => (
-            <Badge key={p.criterion.id} tone="warning">
-              {criterionName(p.criterion)}: {p.fromBand} → {p.toBand}
-            </Badge>
-          ))}
-          {d.projectedBand !== null && (
-            <span className="text-sm text-muted-foreground">
-              → band tổng {formatBand(d.projectedBand)}
-            </span>
-          )}
-        </div>
-      )}
+      {!hideSummary && <p className="leading-relaxed">{d.headlineVi}</p>}
+      {!hideSummary && <PlanBadges d={d} />}
       {d.actions.length > 0 && (
         <div className="card space-y-4 p-5">
           <p className="flex items-center gap-2 font-semibold">
@@ -188,5 +204,67 @@ export function AttemptDiagnosis({ submissionId }: { submissionId: string }) {
     <Section title={diagnosisHeading(query.data)}>
       <DiagnosisView diagnosis={query.data} />
     </Section>
+  )
+}
+
+/**
+ * Short diagnosis for a result page that already lists the errors: the headline and the plan, with the actions
+ * and the bottleneck criteria (without the quotes) folded under "details".
+ */
+export function AttemptDiagnosisSummary({ submissionId }: { submissionId: string }) {
+  const query = useDiagnosis(submissionId)
+  if (query.isPending) {
+    return (
+      <div aria-busy="true" aria-label="Đang chẩn đoán bài làm" className="space-y-2">
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-6 w-1/2" />
+      </div>
+    )
+  }
+  if (query.isError) {
+    return (
+      <div
+        role="status"
+        className="flex flex-wrap items-center gap-3 rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning"
+      >
+        <AlertTriangle className="size-4 shrink-0" />
+        <p className="min-w-0 flex-1">{diagnosisErrorMessage(query.error)}</p>
+        <Button size="sm" variant="outline" onClick={() => query.refetch()}>
+          Thử lại
+        </Button>
+      </div>
+    )
+  }
+  const d = query.data
+  if (!d) return null
+  const hasDetails = d.actions.length > 0 || d.bottlenecks.length > 0
+  return (
+    <div className="space-y-3" aria-label="Chẩn đoán bài làm">
+      <p className="leading-relaxed">{d.headlineVi}</p>
+      <PlanBadges d={d} />
+      {hasDetails && (
+        <details className="group">
+          <summary className="cursor-pointer text-sm font-medium text-primary">
+            Xem phân tích chi tiết
+          </summary>
+          <div className="mt-4 space-y-4">
+            {d.actions.length > 0 && (
+              <ol className="space-y-4" aria-label="Việc nên làm tiếp">
+                {d.actions.map((a, i) => (
+                  <ActionItem key={`${a.type}-${a.criterion.id}`} a={a} index={i} />
+                ))}
+              </ol>
+            )}
+            {d.bottlenecks.length > 0 && (
+              <ul className="grid gap-4 md:grid-cols-2" aria-label="Tiêu chí đang kéo band xuống">
+                {d.bottlenecks.map((b) => (
+                  <BottleneckCard key={b.criterion.id} b={b} showQuotes={false} />
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
+      )}
+    </div>
   )
 }

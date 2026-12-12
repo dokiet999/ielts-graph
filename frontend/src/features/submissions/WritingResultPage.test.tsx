@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import type { SubmissionDetail, WritingFeedback } from '@/lib/types'
@@ -51,10 +52,14 @@ const sub: SubmissionDetail = {
   writingFeedback: feedback,
 }
 
-// The recommendations panel has its own tests (RecommendedPractice.test.tsx).
+// The recommendations and diagnosis panels have their own tests.
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
-  api: { kgRecommendations: vi.fn(() => new Promise(() => {})), sectionExercises: vi.fn(() => Promise.resolve([])) },
+  api: {
+    kgRecommendations: vi.fn(() => new Promise(() => {})),
+    diagnosis: vi.fn(() => new Promise(() => {})),
+    sectionExercises: vi.fn(() => Promise.resolve([])),
+  },
 }))
 
 const renderPage = (value: SubmissionDetail) =>
@@ -73,7 +78,18 @@ describe('WritingResultPage', () => {
     renderPage(sub)
     expect(screen.getByLabelText('Band tổng 6.5')).toBeInTheDocument()
     expect(screen.getByText('Bài viết có bố cục rõ ràng.')).toBeInTheDocument()
-    expect(screen.getByText('Lần làm thứ 2')).toBeInTheDocument()
+    expect(screen.getByText(/Lần 2 · Nộp/)).toBeInTheDocument()
+  })
+
+  it('shows the four criterion bands next to the overall band', () => {
+    renderPage(sub)
+    const row = screen.getByRole('list', { name: 'Band theo tiêu chí' })
+    expect(within(row).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual([
+      'Task Response: band 7.0',
+      'Coherence & Cohesion: band 6.0',
+      'Lexical Resource: band 5.0',
+      'Grammatical Range & Accuracy: band 6.0',
+    ])
   })
 
   it('shows the practice-only disclaimer on the result (FR-3.03)', () => {
@@ -81,7 +97,7 @@ describe('WritingResultPage', () => {
     expect(screen.getByRole('note')).toHaveTextContent('không phải điểm thi chính thức')
   })
 
-  it('shows a card per criterion with band, comment and evidence', () => {
+  it('shows a card per criterion with band and comment, the evidence on demand', async () => {
     renderPage(sub)
     const cards = screen.getAllByRole('article')
     expect(cards.map((c) => c.getAttribute('aria-label'))).toEqual([
@@ -93,22 +109,56 @@ describe('WritingResultPage', () => {
     const tr = within(cards[0])
     expect(tr.getByText('Band 7.0')).toBeInTheDocument()
     expect(tr.getByText('Trả lời đủ các phần của đề.')).toBeInTheDocument()
+    expect(tr.queryByText('“a technology”')).not.toBeInTheDocument()
+    expect(within(cards[1]).queryByRole('button')).not.toBeInTheDocument()
+
+    await userEvent.click(tr.getByRole('button', { name: 'Xem 1 lỗi' }))
     expect(tr.getByText('Mạo từ')).toBeInTheDocument()
-    expect(tr.getByText('ERR_ARTICLE')).toBeInTheDocument()
     expect(tr.getByText('“a technology”')).toBeInTheDocument()
     expect(tr.getByText('Bỏ mạo từ a.')).toBeInTheDocument()
+    expect(tr.queryByText('ERR_ARTICLE')).not.toBeInTheDocument()
   })
 
-  it('highlights the quotes inside the essay', () => {
+  it('highlights the quotes inside the essay, and shows the fix of a clicked one', async () => {
     renderPage(sub)
     const mark = screen.getByTitle('Mạo từ')
     expect(mark.tagName).toBe('MARK')
     expect(mark).toHaveTextContent('a technology')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    await userEvent.click(mark)
+    expect(screen.getByRole('status')).toHaveTextContent('Bỏ mạo từ a.')
+    await userEvent.click(mark)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('lists what to improve', () => {
+  it('lists what to improve, the first three then the rest on demand', async () => {
     renderPage(sub)
     expect(screen.getByText('Thêm ví dụ cụ thể.')).toBeInTheDocument()
+
+    const items = ['Ý 1.', 'Ý 2.', 'Ý 3.', 'Ý 4.', 'Ý 5.']
+    renderPage({ ...sub, id: 'sub-2', writingFeedback: { ...feedback, improvements: items } })
+    expect(screen.queryByText('Ý 4.')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Xem thêm 2 ý' }))
+    expect(screen.getByText('Ý 5.')).toBeInTheDocument()
+  })
+
+  it('shows the upgrades, apart from the errors, only when there are some', () => {
+    renderPage(sub)
+    expect(screen.queryByRole('region', { name: 'Gợi ý nâng cấp' })).not.toBeInTheDocument()
+
+    const upgrades = [
+      {
+        quote: 'a lot of time',
+        better: 'a substantial amount of time',
+        suggestion: 'Trang trọng hơn.',
+      },
+    ]
+    renderPage({ ...sub, id: 'sub-3', writingFeedback: { ...feedback, upgrades } })
+    const region = screen.getByRole('region', { name: 'Gợi ý nâng cấp' })
+    expect(within(region).getByText('a lot of time')).toBeInTheDocument()
+    expect(within(region).getByText('a substantial amount of time')).toBeInTheDocument()
+    expect(within(region).getByText('Trang trọng hơn.')).toBeInTheDocument()
   })
 
   it('warns when the band is outside the calibrated range', () => {

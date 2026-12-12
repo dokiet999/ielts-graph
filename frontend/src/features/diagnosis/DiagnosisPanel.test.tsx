@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
 import { diagnosisHeading } from '@/lib/diagnosis'
 import type { Diagnosis } from '@/lib/types'
 import { diagnoseMock } from '@/mocks/diagnosis'
-import { AttemptDiagnosis, DiagnosisView } from './DiagnosisPanel'
+import { AttemptDiagnosis, AttemptDiagnosisSummary, DiagnosisView } from './DiagnosisPanel'
 
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
@@ -124,6 +124,13 @@ describe('DiagnosisView', () => {
     expect(within(card).getByText('Đa dạng cấu trúc · 32%')).toBeInTheDocument()
   })
 
+  it('can leave out the headline and the plan', () => {
+    renderWith(<DiagnosisView diagnosis={diagnosis} hideSummary />)
+    expect(screen.queryByText(/mục tiêu của bạn là 6.5/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Các tiêu chí cần nâng')).not.toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Việc nên làm tiếp' })).toBeInTheDocument()
+  })
+
   it('labels a range bottleneck', () => {
     renderWith(
       <DiagnosisView
@@ -169,6 +176,21 @@ describe('AttemptDiagnosis', () => {
     vi.mocked(api.diagnosis).mockResolvedValue(diagnosis)
     await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
     expect(await screen.findByText(/mục tiêu của bạn là 6.5/)).toBeInTheDocument()
+  })
+})
+
+describe('AttemptDiagnosisSummary', () => {
+  it('shows the headline and the plan, the rest folded and without the quotes', async () => {
+    vi.mocked(api.diagnosis).mockResolvedValue(diagnosis)
+    renderWith(<AttemptDiagnosisSummary submissionId="s1" />)
+
+    expect(await screen.findByText(/mục tiêu của bạn là 6.5/)).toBeInTheDocument()
+    expect(screen.getByText('Grammatical Range & Accuracy: 5 → 6')).toBeVisible()
+    const details = screen.getByText('Xem phân tích chi tiết').closest('details')!
+    expect(details).not.toHaveAttribute('open')
+    const card = within(details).getByRole('listitem', { name: 'Grammatical Range & Accuracy' })
+    expect(within(card).getByText('Lặp lại từ bài trước')).toBeInTheDocument()
+    expect(within(card).queryByText('“Government should invest”')).not.toBeInTheDocument()
   })
 })
 
