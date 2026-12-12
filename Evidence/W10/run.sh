@@ -27,10 +27,14 @@ $PSQL -q < eval_exercises.sql
 "$PYTHON" run_eval.py writing --base "$BASE"
 "$PYTHON" run_eval.py speaking --base "$BASE"
 
-# 3. Pronunciation against experts (scorer called directly, same code as the ASR service)
+# 3. Recommendation (weak SubSkill ranking) on the synthetic learners, with the profile rules the system runs now
+#    (Java 21; no database, no Neo4j, no Gemini). Also rewrites Evidence/W07 with the same values as before.
+(cd ../../backend/ielts-backend/ielts-backend && ./mvnw -q test -Dtest=RecommendationOfflineEvaluationTest -Dsim.write=true)
+
+# 4. Pronunciation against experts (scorer called directly, same code as the ASR service)
 "$PYTHON" eval_pron_speechocean.py --parquet "$SO762"
 
-# 4. Metrics, latency, figure, then the manifest (last, because it hashes the other files)
+# 5. Metrics, latency, figure, then the manifest (last, because it hashes the other files)
 "$PYTHON" analyze.py
 "$PYTHON" make_figures.py
 "$PYTHON" make_manifest.py
