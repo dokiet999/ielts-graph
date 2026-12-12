@@ -98,8 +98,20 @@ export function HistoryPage() {
                     <td className="px-5 py-3">#{s.attemptNumber}</td>
                     <td className="px-5 py-3">
                       {isAiBand ? (
-                        <Badge tone={s.status === 'GRADED' ? bandTone(s.score) : 'neutral'}>
-                          {s.status === 'GRADED' ? `Band ${formatBand(s.score)}` : 'Chưa có điểm'}
+                        <Badge
+                          tone={
+                            s.status === 'GRADED'
+                              ? bandTone(s.score)
+                              : s.status === 'FAILED'
+                                ? 'danger'
+                                : 'info'
+                          }
+                        >
+                          {s.status === 'GRADED'
+                            ? `Band ${formatBand(s.score)}`
+                            : s.status === 'FAILED'
+                              ? 'Lỗi chấm'
+                              : 'Đang chấm...'}
                         </Badge>
                       ) : (s.exerciseType === 'MOCK_TEST' || s.exerciseType === 'FINAL_TEST') &&
                         s.bandScore != null ? (

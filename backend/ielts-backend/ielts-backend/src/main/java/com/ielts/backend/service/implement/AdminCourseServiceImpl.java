@@ -7,6 +7,7 @@ import com.ielts.backend.enums.SkillType;
 import com.ielts.backend.exception.customException.BadRequestException;
 import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ResourceNotFoundException;
+import com.ielts.backend.notification.event.CourseDeactivatedEvent;
 import com.ielts.backend.repository.CourseRepository;
 import com.ielts.backend.repository.CourseSpecifications;
 import com.ielts.backend.repository.EnrollmentRepository;
@@ -15,6 +16,7 @@ import com.ielts.backend.repository.LessonRepository;
 import com.ielts.backend.repository.LessonRepository.CourseLessonCount;
 import com.ielts.backend.service.AdminCourseService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -36,6 +38,7 @@ public class AdminCourseServiceImpl implements AdminCourseService {
     private final CourseRepository courseRepository;
     private final LessonRepository lessonRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional(readOnly = true)
@@ -94,6 +97,11 @@ public class AdminCourseServiceImpl implements AdminCourseService {
         course.setIsFeatured(false);
         course.setDeactivationReason(reason.trim());
         Course saved = courseRepository.saveAndFlush(course);
+        eventPublisher.publishEvent(new CourseDeactivatedEvent(
+                saved.getId(),
+                saved.getTitle(),
+                saved.getTeacher() != null ? saved.getTeacher().getId() : null,
+                saved.getDeactivationReason()));
         return buildSingleSummaryResponse(saved);
     }
 

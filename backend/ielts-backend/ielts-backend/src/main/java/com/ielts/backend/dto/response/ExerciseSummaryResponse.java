@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Data
@@ -17,6 +18,7 @@ public class ExerciseSummaryResponse {
     private SkillType skillType;
     private Integer timeLimit;
     private Integer ordering;
+    private LocalDateTime dueAt;
     private UUID lessonId;
     private String lessonTitle;
     private UUID sectionId;

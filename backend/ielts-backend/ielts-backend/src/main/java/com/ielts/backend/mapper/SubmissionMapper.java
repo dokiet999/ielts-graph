@@ -104,6 +104,8 @@ public class SubmissionMapper {
                 .aiFeedback(submission.getAiFeedback())
                 .aiModel(submission.getAiModel())
                 .aiPromptVersion(submission.getAiPromptVersion())
+                .gradingAttempts(submission.getGradingAttempts())
+                .gradingErrorCode(submission.getGradingErrorCode())
                 .build();
     }
 

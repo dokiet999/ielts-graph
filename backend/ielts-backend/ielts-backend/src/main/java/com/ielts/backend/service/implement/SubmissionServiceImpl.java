@@ -3,6 +3,10 @@ package com.ielts.backend.service.implement;
 import com.ielts.backend.dto.response.*;
 import com.ielts.backend.entity.*;
 import com.ielts.backend.enums.Role;
+import com.ielts.backend.enums.SkillType;
+import com.ielts.backend.enums.SubmissionStatus;
+import com.ielts.backend.exception.customException.BadRequestException;
+import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ForbiddenException;
 import com.ielts.backend.exception.customException.ResourceNotFoundException;
 import com.ielts.backend.exception.customException.UnauthorizedException;
@@ -12,6 +16,7 @@ import com.ielts.backend.repository.QuestionAnswerRepository.SubmissionAnswerCou
 import com.ielts.backend.repository.*;
 import com.ielts.backend.security.DbUserDetailsService;
 import com.ielts.backend.service.SubmissionService;
+import com.ielts.backend.service.finaltest.FinalTestGuard;
 import com.ielts.backend.service.grading.BandConverter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -37,6 +43,7 @@ public class SubmissionServiceImpl implements SubmissionService {
     private final SubmissionMapper submissionMapper;
     private final ExerciseMapper exerciseMapper;
     private final BandConverter bandConverter;
+    private final FinalTestGuard finalTestGuard;
 
     @Override
     @Transactional(readOnly = true)
@@ -235,6 +242,59 @@ public class SubmissionServiceImpl implements SubmissionService {
 
         return submissionMapper.toDetail(submission, results,
                 exerciseMapper.toReviewResponse(exercise, groups, questionsByGroup, optionsByQuestion));
+    }
+
+    @Override
+    @Transactional
+    public SubmissionDetailResponse retryGrading(UUID submissionId, String username) {
+        Users users = findUser(username);
+        UserSubmission submission = userSubmissionRepository.findByIdWithFullCourseHierarchy(submissionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Submission", submissionId));
+
+        ensureSubmissionAccess(submission, users);
+
+        Exercise exercise = submission.getExercise();
+        if (exercise.getSkillType() != SkillType.WRITING && exercise.getSkillType() != SkillType.SPEAKING) {
+            throw new BadRequestException("INVALID_EXERCISE",
+                    "Chỉ hỗ trợ chấm lại bài Writing hoặc Speaking");
+        }
+        if (submission.getStatus() != SubmissionStatus.FAILED) {
+            throw new ConflictException("SUBMISSION_NOT_RETRYABLE",
+                    "Chỉ có thể chấm lại bài nộp đang ở trạng thái lỗi chấm");
+        }
+        String failedCode = submission.getGradingErrorCode() != null
+                ? submission.getGradingErrorCode()
+                : submission.getAiFeedback();
+        if ("AUDIO_TOO_SHORT".equals(failedCode) || "AUDIO_STORAGE_FAILED".equals(failedCode)) {
+            throw new BadRequestException("AUDIO_NOT_RETRYABLE",
+                    "Bản ghi âm không hợp lệ hoặc quá ngắn, vui lòng ghi âm và nộp lượt mới");
+        }
+
+        long usedAttempts = userSubmissionRepository
+                .findByUserIdAndExerciseIdOrderByAttemptNumberDesc(submission.getUser().getId(), exercise.getId())
+                .stream()
+                .filter(s -> s.getStatus() != SubmissionStatus.FAILED)
+                .count();
+        if (exercise.getMaxAttempts() != null && exercise.getMaxAttempts() > 0
+                && usedAttempts >= exercise.getMaxAttempts()) {
+            throw new ConflictException("MAX_ATTEMPTS_REACHED",
+                    "Maximum attempts (" + exercise.getMaxAttempts() + ") reached for this exercise");
+        }
+
+        if (FinalTestGuard.isFinalTest(exercise) && users.getRole() == Role.STUDENT) {
+            FinalTestSession session = finalTestGuard.requireOpenSession(exercise, submission.getUser());
+            finalTestGuard.closeSession(session, submission.getId());
+        }
+
+        submission.setStatus(SubmissionStatus.PENDING);
+        submission.setGradingAttempts(0);
+        submission.setNextGradeAt(LocalDateTime.now());
+        submission.setGradingStartedAt(null);
+        submission.setGradingErrorCode(null);
+        submission.setAiFeedback(null);
+        userSubmissionRepository.saveAndFlush(submission);
+
+        return getSubmissionResult(submissionId, username);
     }
 
     private Users findUser(String username) {

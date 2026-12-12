@@ -191,6 +191,7 @@ export function toExerciseSummary(e: BeExerciseSummary): ExerciseSummary {
     exerciseType: e.exerciseType as ExerciseType,
     skillType: e.skillType as SkillType,
     timeLimit: e.timeLimit,
+    dueAt: e.dueAt ?? null,
     questionCount: e.questionCount ?? 0,
     attemptCount: e.attemptCount ?? 0,
     bestScore: numOrNull(e.bestScore),
@@ -377,10 +378,22 @@ export function toWritingFeedback(
 }
 
 export function toWritingResult(r: BeWritingResult): WritingSubmitResult {
+  const status = (r.status as SubmissionStatus) ?? 'GRADED'
+  const hasScore = r.overallBand !== null && r.overallBand !== undefined
   return {
     submissionId: r.submissionId,
     attemptNumber: r.attemptNumber,
-    feedback: toWritingFeedback(r.rawFeedback, r),
+    status,
+    feedback:
+      status === 'GRADED' && hasScore
+        ? toWritingFeedback(r.rawFeedback, {
+            taskType: r.taskType,
+            overallBand: r.overallBand!,
+            outOfCalibrationRange: r.outOfCalibrationRange,
+            summary: r.summary,
+            improvements: r.improvements,
+          })
+        : null,
   }
 }
 
@@ -462,10 +475,25 @@ export function toSpeakingFeedback(
 }
 
 export function toSpeakingResult(r: BeSpeakingResult): SpeakingSubmitResult {
+  const status = (r.status as SubmissionStatus) ?? 'GRADED'
+  const hasScore = r.overallBand !== null && r.overallBand !== undefined
   return {
     submissionId: r.submissionId,
     attemptNumber: r.attemptNumber,
-    feedback: toSpeakingFeedback(r.rawFeedback, r),
+    status,
+    feedback:
+      status === 'GRADED' && hasScore
+        ? toSpeakingFeedback(r.rawFeedback, {
+            part: r.part,
+            overallBand: r.overallBand!,
+            outOfCalibrationRange: r.outOfCalibrationRange,
+            summary: r.summary,
+            improvements: r.improvements,
+            transcript: r.transcript,
+            features: r.features,
+            pronunciation: r.pronunciation,
+          })
+        : null,
   }
 }
 
@@ -475,9 +503,13 @@ export function toSubmissionDetail(s: BeSubmissionDetail): SubmissionDetail {
     studentId: s.studentId ?? null,
     studentName: s.studentName ?? null,
     studentEmail: s.studentEmail ?? null,
+    aiFeedback: s.aiFeedback ?? null,
+    gradingAttempts: s.gradingAttempts ?? 0,
+    gradingErrorCode: s.gradingErrorCode ?? null,
   }
   if (s.skillType === 'WRITING') {
     const stored = s.aiStructuredFeedback as BeWritingFeedback | null | undefined
+    const isGraded = s.status === 'GRADED'
     return {
       ...toSubmission(s),
       ...studentMeta,
@@ -486,19 +518,21 @@ export function toSubmissionDetail(s: BeSubmissionDetail): SubmissionDetail {
       exercise,
       essayText: String(s.answers?.essayText ?? ''),
       // Without the structured feedback only the band is known: the page then asks the cache.
-      writingFeedback: stored
-        ? toWritingFeedback(stored, {
-          taskType: null,
-          overallBand: s.aiScore ?? s.score,
-          outOfCalibrationRange: null,
-          summary: s.aiFeedback ?? null,
-          improvements: null,
-        })
-        : null,
+      writingFeedback:
+        isGraded && stored
+          ? toWritingFeedback(stored, {
+              taskType: null,
+              overallBand: s.aiScore ?? s.score,
+              outOfCalibrationRange: null,
+              summary: s.aiFeedback ?? null,
+              improvements: null,
+            })
+          : null,
     }
   }
   if (s.skillType === 'SPEAKING') {
     const stored = s.aiStructuredFeedback as BeSpeakingFeedback | null | undefined
+    const isGraded = s.status === 'GRADED'
     const transcript =
       typeof s.answers?.transcript === 'string' ? s.answers.transcript : ''
     const features = (s.answers?.features as BeSpeakingFeatures | null | undefined) ?? null
@@ -513,17 +547,17 @@ export function toSubmissionDetail(s: BeSubmissionDetail): SubmissionDetail {
       exercise,
       transcript,
       speakingFeedback:
-        stored || transcript || features || pronunciation
+        isGraded && (stored || transcript || features || pronunciation)
           ? toSpeakingFeedback(stored, {
-            part,
-            overallBand: s.aiScore ?? s.score,
-            outOfCalibrationRange: null,
-            summary: s.aiFeedback ?? null,
-            improvements: null,
-            transcript,
-            features,
-            pronunciation,
-          })
+              part,
+              overallBand: s.aiScore ?? s.score,
+              outOfCalibrationRange: null,
+              summary: s.aiFeedback ?? null,
+              improvements: null,
+              transcript,
+              features,
+              pronunciation,
+            })
           : null,
     }
   }

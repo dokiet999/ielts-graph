@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   AlertTriangle,
   ArrowLeft,
+  CalendarClock,
   Clock,
   FileEdit,
   ListChecks,
@@ -20,7 +21,7 @@ import { errorMessage } from '@/lib/api'
 import { CONTENT_STATUS_META } from '@/lib/moderation'
 import { useDeleteExercise, useTeacherLessonExercises } from '@/lib/queries'
 import type { TeacherExerciseSummary } from '@/lib/types'
-import { SKILL_LABEL } from '@/lib/utils'
+import { formatDateTime, SKILL_LABEL } from '@/lib/utils'
 import { ExerciseFormDialog } from './ExerciseFormDialog'
 
 export function TeacherLessonExercisesPage() {
@@ -151,6 +152,11 @@ export function TeacherLessonExercisesPage() {
                   )}
                   <span>Tối đa {ex.maxAttempts} lượt làm</span>
                   <span>Điểm đạt: {ex.passingScore}</span>
+                  {ex.dueAt && (
+                    <span className="inline-flex items-center gap-1 font-medium text-warning">
+                      <CalendarClock className="size-3.5" /> Hạn nộp: {formatDateTime(ex.dueAt)}
+                    </span>
+                  )}
                 </div>
               </div>
 

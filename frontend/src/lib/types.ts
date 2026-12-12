@@ -254,6 +254,7 @@ export interface TeacherSectionInput {
   title: string
   description?: string
   ordering?: number
+  dueAt?: string
 }
 
 export interface TeacherLessonInput {
@@ -278,6 +279,7 @@ export interface TeacherExerciseSummary {
   maxAttempts: number
   passingScore: number
   ordering: number
+  dueAt?: string | null
   questionCount: number
   submissionCount: number
   createdAt: string
@@ -304,6 +306,7 @@ export interface TeacherQuestionOption {
   point?: number
   explanation?: string | null
   ordering?: number
+  dueAt?: string
 }
 
 export interface TeacherQuestion {
@@ -351,6 +354,7 @@ export interface TeacherExerciseDetail {
   maxAttempts: number
   passingScore: number
   ordering: number
+  dueAt?: string | null
   submissionCount: number
   totalQuestions: number
   questionGroups: TeacherQuestionGroup[]
@@ -369,6 +373,7 @@ export interface TeacherExerciseInput {
   maxAttempts: number
   passingScore: number
   ordering?: number
+  dueAt?: string
 }
 
 export interface ReplaceExerciseQuestionsInput {
@@ -529,6 +534,7 @@ export interface ExerciseSummary {
   exerciseType: ExerciseType
   skillType: SkillType
   timeLimit: number | null
+  dueAt?: string | null
   questionCount: number
   attemptCount: number
   bestScore: number | null
@@ -673,6 +679,10 @@ export interface SubmissionDetail extends Submission {
   transcript?: string
   /** Speaking only: structured feedback and ASR features/pronunciation. */
   speakingFeedback?: SpeakingFeedback | null
+  /** Raw AI summary or failure code when async grading failed. */
+  aiFeedback?: string | null
+  gradingAttempts?: number
+  gradingErrorCode?: string | null
 }
 
 /** Writing criteria, in the order the result page shows them (ontology v0, Task 2). */
@@ -722,11 +732,12 @@ export interface WritingSubmissionRequest {
   timeSpent: number
 }
 
-/** What the backend returns right after grading an essay. */
+/** What the backend returns right after submitting an essay (202 PENDING or 200 GRADED). */
 export interface WritingSubmitResult {
   submissionId: string
   attemptNumber: number
-  feedback: WritingFeedback
+  status: SubmissionStatus
+  feedback: WritingFeedback | null
 }
 
 /** Speaking parts and criteria (ontology v0). */
@@ -790,7 +801,8 @@ export interface SpeakingSubmissionRequest {
 export interface SpeakingSubmitResult {
   submissionId: string
   attemptNumber: number
-  feedback: SpeakingFeedback
+  status: SubmissionStatus
+  feedback: SpeakingFeedback | null
 }
 
 /** Skills the KG recommendations endpoint accepts (ontology v0 Skill ids). */
@@ -1494,6 +1506,7 @@ export interface FlashcardInput {
   bandLevel?: string
   audioUrl?: string
   ordering?: number
+  dueAt?: string
 }
 
 export interface FlashcardDeckInput {

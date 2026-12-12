@@ -46,6 +46,7 @@ import { PracticePage } from '@/features/practice/PracticePage'
 import { SpeakingHubPage } from '@/features/conversation/SpeakingHubPage'
 import { ConversationRoomPage } from '@/features/conversation/ConversationRoomPage'
 import { ConversationResultPage } from '@/features/conversation/ConversationResultPage'
+import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { NotFoundPage } from '@/features/NotFoundPage'
 import { RouteError } from '@/features/RouteError'
 
@@ -80,6 +81,7 @@ export const router = createBrowserRouter([
                   { path: '/personalization', element: <PersonalizationPage /> },
                   { path: '/practice', element: <PracticePage /> },
                   { path: '/profile', element: <ProfilePage /> },
+                  { path: '/notifications', element: <NotificationsPage /> },
                   { path: '/submissions/:submissionId', element: <ResultPage /> },
                 ],
               },
@@ -127,6 +129,7 @@ export const router = createBrowserRouter([
                   { path: 'categories', element: <AdminCategoriesPage /> },
                   { path: 'teachers', element: <AdminTeachersPage /> },
                   { path: 'students', element: <AdminStudentsPage /> },
+                  { path: 'notifications', element: <NotificationsPage /> },
                 ],
               },
             ],
@@ -150,6 +153,7 @@ export const router = createBrowserRouter([
                   { path: 'lessons/:lessonId/flashcards', element: <TeacherLessonFlashcardsPage /> },
                   { path: 'exercises/:exerciseId', element: <TeacherExerciseEditorPage /> },
                   { path: 'submissions/:submissionId', element: <TeacherSubmissionReviewPage /> },
+                  { path: 'notifications', element: <NotificationsPage /> },
                 ],
               },
             ],

@@ -47,6 +47,7 @@ const feedback: SpeakingFeedback = {
 const graded: SpeakingSubmitResult = {
   submissionId: 'sub-spk-1',
   attemptNumber: 1,
+  status: 'GRADED',
   feedback,
 }
 
@@ -173,6 +174,24 @@ describe('SpeakingRunner', () => {
       }),
     )
     expect(useSpeakingResultsStore.getState().results['sub-spk-1']).toEqual(feedback)
+  })
+
+  it('navigates straight to the result page when the backend queues async grading (PENDING)', async () => {
+    vi.mocked(api.submitSpeaking).mockResolvedValue({
+      submissionId: 'sub-spk-async',
+      attemptNumber: 1,
+      status: 'PENDING',
+      feedback: null,
+    })
+    renderRunner()
+    const audioFile = new File(['dummy-audio-bytes'], 'answer.webm', { type: 'audio/webm' })
+    fireEvent.change(fileInput(), { target: { files: [audioFile] } })
+    await userEvent.click(submitButton())
+    const dialog = screen.getByRole('dialog', { name: 'Nộp bài nói?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Nộp bài' }))
+
+    expect(await screen.findByText('Trang kết quả Speaking')).toBeInTheDocument()
+    expect(useSpeakingResultsStore.getState().results['sub-spk-async']).toBeUndefined()
   })
 
   it('shows the AI waiting overlay while grading is in progress', async () => {

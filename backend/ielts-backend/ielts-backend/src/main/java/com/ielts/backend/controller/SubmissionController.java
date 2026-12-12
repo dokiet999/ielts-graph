@@ -13,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -55,5 +56,13 @@ public class SubmissionController {
             @PathVariable UUID id,
             @AuthenticationPrincipal UserDetails principal) {
         return BaseResponse.ofSuccess(submissionService.getSubmissionResult(id, principal.getUsername()));
+    }
+
+    @PostMapping("/{id}/retry-grading")
+    @Operation(summary = "Re-queue a FAILED Writing or Speaking submission for AI grading without losing saved essay/audio")
+    public BaseResponse<SubmissionDetailResponse> retryGrading(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserDetails principal) {
+        return BaseResponse.ofSuccess(submissionService.retryGrading(id, principal.getUsername()));
     }
 }

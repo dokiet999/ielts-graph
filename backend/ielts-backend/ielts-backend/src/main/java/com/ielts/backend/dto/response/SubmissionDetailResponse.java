@@ -31,4 +31,8 @@ public class SubmissionDetailResponse extends SubmissionSummaryResponse {
     private String aiModel;
     /** Writing & Speaking: the prompt version used for grading. */
     private String aiPromptVersion;
+    /** Async grading attempt count. */
+    private Integer gradingAttempts;
+    /** Short error code when async grading failed or is waiting to retry. */
+    private String gradingErrorCode;
 }

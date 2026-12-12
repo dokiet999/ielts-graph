@@ -29,6 +29,21 @@ spring:
       max-file-size: ${SPEAKING_MAX_FILE_SIZE:30MB}
       max-request-size: ${SPEAKING_MAX_REQUEST_SIZE:32MB}
 
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_STARTTLS:true}
+          connectiontimeout: 5000
+          timeout: 10000
+          writetimeout: 10000
+
 server:
   port: ${SERVER_PORT:8081}
 
@@ -59,7 +74,13 @@ app:
   llm:
     provider: ${LLM_PROVIDER:gemini}
     api-key: ${GEMINI_API_KEY:${LLM_API_KEY:}}
-    model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+    api-keys: ${GEMINI_API_KEYS:}
+    # The Writing band rules were tuned on the features this model records (features prompt + WritingBandRules)
+    model: ${GEMINI_MODEL:gemini-3.8-flash}
+    # No other model by default: another model records the features differently, so its Writing bands would not
+    # follow the tuned rules. Several keys of the same model (api-keys) are still rotated; a grading that still
+    # fails is queued again.
+    fallback-models: ${GEMINI_FALLBACK_MODELS:}
     temperature: 0.1   # lower = the same essay gets the same bands more often
     max-tokens: 8192
     timeout-seconds: 60
@@ -116,12 +137,26 @@ app:
   grading:
     # A submission GRADING for longer than this is failed by StaleGradingJob (must exceed ASR 180 s + 2 x LLM 60 s)
     stale-after: ${GRADING_STALE_AFTER:PT10M}
+    worker-initial-delay-ms: ${GRADING_WORKER_INITIAL_DELAY_MS:3000}
+    worker-delay-ms: ${GRADING_WORKER_DELAY_MS:3000}
+    max-concurrency: ${GRADING_MAX_CONCURRENCY:3}
+    max-attempts: ${GRADING_MAX_ATTEMPTS:3}
   final-test:
     # Extra seconds after the end of a final test session during which a submission is still accepted
     submit-grace-seconds: ${FINAL_TEST_SUBMIT_GRACE_SECONDS:60}
   jobs:
-    # Background jobs (StaleGradingJob, ProfileBackfillJob)
+    # Background jobs (StaleGradingJob, ProfileBackfillJob, EmailDispatchJob, DeadlineReminderJob)
     enabled: ${APP_JOBS_ENABLED:true}
+  mail:
+    # Off by default: emails are logged by LoggingEmailSender so dev/test never send real SMTP traffic
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:IELTS Graph <no-reply@ielts-graph.local>}
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+  notification:
+    email-dispatch-delay-ms: ${NOTIFICATION_EMAIL_DISPATCH_DELAY_MS:30000}
+    email-batch-size: ${NOTIFICATION_EMAIL_BATCH_SIZE:20}
+    email-max-attempts: ${NOTIFICATION_EMAIL_MAX_ATTEMPTS:5}
+    deadline-check-delay-ms: ${NOTIFICATION_DEADLINE_CHECK_DELAY_MS:900000}
   conversation:
     lock:
       mode: ${VOICE_LOCK_MODE:memory}
@@ -142,4 +177,6 @@ app:
 management:
   health:
     redis:
+      enabled: false
+    mail:
       enabled: false

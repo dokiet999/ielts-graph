@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public interface UserSubmissionRepository extends JpaRepository<UserSubmission, UUID> {
@@ -120,6 +121,13 @@ public interface UserSubmissionRepository extends JpaRepository<UserSubmission, 
     long countByExerciseId(UUID exerciseId);
 
     @Query("""
+            select distinct s.user.id from UserSubmission s
+            where s.exercise.id = :exerciseId and s.status <> :failedStatus
+            """)
+    Set<UUID> findUserIdsSubmittedNonFailed(@Param("exerciseId") UUID exerciseId,
+                                            @Param("failedStatus") SubmissionStatus failedStatus);
+
+    @Query("""
             select s.exercise.id as exerciseId, count(s) as total
             from UserSubmission s
             where s.exercise.id in :exerciseIds
@@ -154,6 +162,15 @@ public interface UserSubmissionRepository extends JpaRepository<UserSubmission, 
                                               @Param("skills") Collection<SkillType> skills,
                                               Pageable pageable);
 
+    @Query("""
+            select s from UserSubmission s
+            join fetch s.exercise e
+            join fetch s.user u
+            where s.status = :grading and coalesce(s.gradingStartedAt, s.submittedAt) < :threshold
+            """)
+    List<UserSubmission> findStaleGradingWithExerciseAndUser(@Param("grading") SubmissionStatus grading,
+                                                             @Param("threshold") LocalDateTime threshold);
+
     /**
      * Fails the submissions left in GRADING since before {@code threshold}: the request that was grading them
      * died (restart, crash, a failed final save). FAILED rows do not use up an attempt.
@@ -163,13 +180,22 @@ public interface UserSubmissionRepository extends JpaRepository<UserSubmission, 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update UserSubmission s
-            set s.status = :failed, s.aiFeedback = :code
-            where s.status = :grading and s.submittedAt < :threshold
+            set s.status = :failed, s.aiFeedback = :code, s.gradingErrorCode = :code
+            where s.status = :grading and coalesce(s.gradingStartedAt, s.submittedAt) < :threshold
             """)
     int failStaleGrading(@Param("grading") SubmissionStatus grading,
                          @Param("failed") SubmissionStatus failed,
                          @Param("code") String code,
                          @Param("threshold") LocalDateTime threshold);
+
+    @Query(value = """
+            SELECT id FROM user_submissions
+            WHERE status = 'PENDING' AND next_grade_at IS NOT NULL AND next_grade_at <= :now
+            ORDER BY next_grade_at ASC, submitted_at ASC
+            LIMIT :batchSize
+            FOR UPDATE SKIP LOCKED
+            """, nativeQuery = true)
+    List<UUID> claimDuePendingIds(@Param("now") LocalDateTime now, @Param("batchSize") int batchSize);
 
     /** AI-graded submissions of the given skills with their exercise, oldest first (personalization tab). */
     @Query("""

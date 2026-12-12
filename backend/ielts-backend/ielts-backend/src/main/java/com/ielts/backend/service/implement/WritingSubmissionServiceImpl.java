@@ -10,11 +10,17 @@ import com.ielts.backend.enums.SubmissionStatus;
 import com.ielts.backend.exception.customException.BadRequestException;
 import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ForbiddenException;
+import com.ielts.backend.exception.customException.LlmBusyException;
+import com.ielts.backend.exception.customException.LlmQuotaExhaustedException;
 import com.ielts.backend.exception.customException.LlmTimeoutException;
 import com.ielts.backend.exception.customException.LlmUnavailableException;
 import com.ielts.backend.exception.customException.ResourceNotFoundException;
 import com.ielts.backend.exception.customException.UnauthorizedException;
 import com.ielts.backend.exception.customException.WritingGradingException;
+import com.ielts.backend.notification.event.AiQuotaAlertEvent;
+import com.ielts.backend.notification.event.GradingFailedEvent;
+import com.ielts.backend.notification.event.SubmissionCreatedEvent;
+import com.ielts.backend.notification.event.SubmissionGradedEvent;
 import com.ielts.backend.repository.ExerciseRepository;
 import com.ielts.backend.repository.QuestionAnswerRepository;
 import com.ielts.backend.repository.QuestionRepository;
@@ -32,6 +38,7 @@ import com.ielts.backend.service.llm.LlmClient;
 import com.ielts.backend.service.progress.EnrollmentProgressSyncService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -44,16 +51,12 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Submitting IELTS Writing essays and grading them with AI (FR-8.02).
+ * Submitting IELTS Writing essays and queueing them for asynchronous AI grading (FR-8.02).
  * <p>
- * The LLM call takes several seconds, so the work is split into three steps and the call itself runs
- * outside any transaction (no database connection is held while waiting):
- * <ol>
- *   <li>short transaction: validate and insert the submission with status GRADING;</li>
- *   <li>no transaction: grade with the LLM;</li>
- *   <li>short transaction: store the result (GRADED) or the failure (FAILED), and only then throw.</li>
- * </ol>
- * A FAILED submission does not count towards the maximum number of attempts.
+ * {@link #submit} validates input and attempts, persists a {@code PENDING} row, and returns immediately (HTTP 202).
+ * {@link #processQueuedSubmission} is invoked by {@link com.ielts.backend.job.AiGradingWorkerJob} to grade via LLM
+ * outside any transaction and store {@code GRADED}, reschedule {@code PENDING} on transient failures, or mark
+ * {@code FAILED} (giving the attempt and Final Test session back).
  */
 @Slf4j
 @Service
@@ -61,7 +64,7 @@ import java.util.concurrent.TimeUnit;
 public class WritingSubmissionServiceImpl implements WritingSubmissionService {
 
     private static final String ATTEMPT_CONSTRAINT = "uq_submission_attempt";
-    /** The LLM graded the essay but the result could not be stored (step 3 failed). */
+    /** The LLM graded the essay but the result could not be stored. */
     static final String PERSIST_FAILED = "PERSIST_FAILED";
     /** Shorter essays are rejected before any LLM call (Task 2 asks for 250 words; below 250 gets a warning). */
     private static final int MIN_WORDS = 50;
@@ -80,10 +83,12 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
     private final LearnerProfileService learnerProfileService;
     private final PracticeItemService practiceItemService;
     private final FinalTestGuard finalTestGuard;
+    private final ApplicationEventPublisher eventPublisher;
 
-    /** What step 1 hands over to steps 2 and 3. Ids only, so nothing detached is reused across transactions. */
-    private record PendingGrading(UUID submissionId, UUID userId, UUID exerciseId, String exerciseTitle, int attemptNumber,
-                                  String task, String questionPrompt, UUID questionId) {
+    private record QueuedWritingContext(UUID submissionId, UUID userId, String studentName, UUID exerciseId,
+                                        String exerciseTitle, String task, String questionPrompt,
+                                        String essayText, int wordCount, UUID questionId,
+                                        UUID courseId, String courseTitle, UUID teacherId) {
     }
 
     @Override
@@ -94,87 +99,53 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
             throw new BadRequestException("ESSAY_TOO_SHORT", "Essay must have at least " + MIN_WORDS + " words");
         }
 
-        // Step 1: validate and record the submission as GRADING
-        PendingGrading pending = transactionTemplate.execute(status -> startGrading(exerciseId, username, request));
+        return transactionTemplate.execute(status -> enqueueSubmission(exerciseId, username, request));
+    }
 
-        // Step 2: grade, outside any transaction
+    @Override
+    public void processQueuedSubmission(UUID submissionId, int attemptNumber, int maxAttempts) {
+        QueuedWritingContext ctx = transactionTemplate.execute(status -> loadQueuedContext(submissionId));
+        if (ctx == null) {
+            return;
+        }
+
         long startNanos = System.nanoTime();
         WritingGradingResult gradingResult = null;
         Exception failure = null;
         try {
-            gradingResult = essayGrader.grade(pending.task(), pending.questionPrompt(), essay, wordCount);
+            gradingResult = essayGrader.grade(ctx.task(), ctx.questionPrompt(), ctx.essayText(), ctx.wordCount());
         } catch (Exception ex) {
             failure = ex;
         }
         int latencyMs = (int) TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
 
-        // Step 3: store the outcome; a failure is committed first and the exception is thrown afterwards
         if (failure != null) {
-            log.error("Writing grading failed for user {} exercise {}: {}", username, exerciseId, failure.getMessage());
-            Exception cause = failure;
-            transactionTemplate.executeWithoutResult(status -> markFailed(pending.submissionId(), cause, latencyMs));
-            if (failure instanceof RuntimeException re) {
-                throw re;
-            }
-            throw new WritingGradingException("GRADING_FAILED", failure.getMessage(), failure);
+            handleGradingFailure(ctx, failure, latencyMs, attemptNumber, maxAttempts);
+            return;
         }
+
         WritingGradingResult graded = gradingResult;
-        WritingSubmissionResultResponse response;
         try {
-            response = transactionTemplate.execute(status -> markGraded(pending, graded, latencyMs));
+            transactionTemplate.executeWithoutResult(status -> markGraded(ctx, graded, latencyMs));
         } catch (RuntimeException persistError) {
-            // The rollback left the row GRADING: mark it FAILED in a new transaction so the attempt is given back.
-            // If the database is still unreachable, StaleGradingJob fails the row later.
-            log.error("Could not store the Writing grade of submission {}", pending.submissionId(), persistError);
+            log.error("Could not store the Writing grade of submission {}", submissionId, persistError);
             WritingGradingException persistFailure = new WritingGradingException(PERSIST_FAILED,
                     "The grading result could not be saved. Please submit again", persistError);
-            markFailedQuietly(pending.submissionId(), persistFailure, latencyMs);   // stored code: PERSIST_FAILED
-            throw persistFailure;
+            markFailedQuietly(submissionId, persistFailure, latencyMs);
+            return;
         }
-        updateLearnerProfile(response.getSubmissionId());
-        recordPracticeSuggestions(response.getSubmissionId());
+
+        updateLearnerProfile(submissionId);
+        recordPracticeSuggestions(submissionId);
         try {
-            enrollmentProgressSyncService.syncForUserAndExercise(pending.userId(), pending.exerciseId());
+            enrollmentProgressSyncService.syncForUserAndExercise(ctx.userId(), ctx.exerciseId());
         } catch (Exception ex) {
-            log.warn("Enrollment progress not synced for submission {}: {}", response.getSubmissionId(), ex.getMessage());
-        }
-        return response;
-    }
-
-    private void markFailedQuietly(UUID submissionId, Exception cause, int latencyMs) {
-        try {
-            transactionTemplate.executeWithoutResult(status -> markFailed(submissionId, cause, latencyMs));
-        } catch (RuntimeException ex) {
-            log.warn("Could not mark submission {} as FAILED, it is left to StaleGradingJob: {}",
-                    submissionId, ex.getMessage());
+            log.warn("Enrollment progress not synced for submission {}: {}", submissionId, ex.getMessage());
         }
     }
 
-    /**
-     * The "My practice" list is secondary to the grade too: if the Knowledge Graph is down, the attempt is returned
-     * without adding its suggestions (they stay on its result page).
-     */
-    private void recordPracticeSuggestions(UUID submissionId) {
-        try {
-            practiceItemService.recordSubmissionSuggestions(submissionId);
-        } catch (Exception ex) {
-            log.warn("Practice suggestions not recorded for submission {}: {}", submissionId, ex.getMessage());
-        }
-    }
-
-    /**
-     * The learner profile is secondary to the grade: if it cannot be updated now (for example the Knowledge Graph
-     * is down), the graded submission is still returned, and the profile applies it the next time it is read.
-     */
-    private void updateLearnerProfile(UUID submissionId) {
-        try {
-            learnerProfileService.applySubmission(submissionId);
-        } catch (Exception ex) {
-            log.warn("Learner profile not updated for submission {}: {}", submissionId, ex.getMessage());
-        }
-    }
-
-    private PendingGrading startGrading(UUID exerciseId, String username, WritingSubmissionRequest request) {
+    private WritingSubmissionResultResponse enqueueSubmission(
+            UUID exerciseId, String username, WritingSubmissionRequest request) {
         Exercise exercise = exerciseRepository.findById(exerciseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Exercise", exerciseId));
 
@@ -190,7 +161,6 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
         }
 
         courseAccessService.checkExerciseSubmittable(exercise, username);
-        // Final test: only inside an open session (FR-4.02); the session is closed with this submission
         FinalTestSession finalTestSession = finalTestGuard.requireOpenSession(exercise, users);
 
         List<UserSubmission> previous = userSubmissionRepository
@@ -201,25 +171,9 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
             throw new ConflictException("MAX_ATTEMPTS_REACHED",
                     "Maximum attempts (" + exercise.getMaxAttempts() + ") reached for this exercise");
         }
-        // Numbered after the latest attempt of any status, so a FAILED attempt never reuses its number
         int attemptNumber = previous.isEmpty() ? 1 : previous.get(0).getAttemptNumber() + 1;
 
-        List<Question> questions = questionRepository.findByExerciseIdOrderByOrderingAsc(exerciseId);
-        Question question = questions.isEmpty() ? null : questions.get(0);
-        String questionPrompt;
-        if (question != null) {
-            questionPrompt = question.getQuestionText();
-        } else {
-            questionPrompt = exercise.getInstruction() != null && !exercise.getInstruction().isBlank()
-                    ? exercise.getInstruction()
-                    : exercise.getTitle();
-        }
-        // Task 1: the grader cannot see the chart, so its data goes with the question
-        String chartText = chartTextOf(exercise);
-        if (WritingEssayGrader.isTask1(taskOf(exercise)) && chartText != null) {
-            questionPrompt = questionPrompt + "\n\nChart data:\n" + chartText;
-        }
-
+        LocalDateTime now = LocalDateTime.now();
         UserSubmission submission = saveSubmission(UserSubmission.builder()
                 .user(users)
                 .exercise(exercise)
@@ -230,31 +184,176 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
                 .aiModel(llmClient.getModelName())
                 .aiPromptVersion(WritingEssayGrader.isTask1(taskOf(exercise))
                         ? WritingEssayGrader.TASK_1_PROMPT_VERSION : WritingEssayGrader.PROMPT_VERSION)
-                .status(SubmissionStatus.GRADING)
+                .status(SubmissionStatus.PENDING)
+                .gradingAttempts(0)
+                .nextGradeAt(now)
                 .gradingMethod(GradingMethod.AI)
                 .timeSpent(request.getTimeSpent())
-                .submittedAt(LocalDateTime.now())
+                .submittedAt(now)
                 .build());
         finalTestGuard.closeSession(finalTestSession, submission.getId());
 
-        return new PendingGrading(submission.getId(), users.getId(), exercise.getId(), exercise.getTitle(), attemptNumber,
-                taskOf(exercise), questionPrompt, question != null ? question.getId() : null);
+        return WritingSubmissionResultResponse.builder()
+                .submissionId(submission.getId())
+                .exerciseId(exercise.getId())
+                .exerciseTitle(exercise.getTitle())
+                .attemptNumber(attemptNumber)
+                .status(SubmissionStatus.PENDING)
+                .gradingMethod(GradingMethod.AI)
+                .timeSpent(submission.getTimeSpent())
+                .submittedAt(submission.getSubmittedAt())
+                .taskType(taskOf(exercise))
+                .aiModel(submission.getAiModel())
+                .aiPromptVersion(submission.getAiPromptVersion())
+                .build();
     }
 
-    private void markFailed(UUID submissionId, Exception failure, int latencyMs) {
+    private QueuedWritingContext loadQueuedContext(UUID submissionId) {
+        UserSubmission submission = userSubmissionRepository.findByIdWithFullCourseHierarchy(submissionId)
+                .orElse(null);
+        if (submission == null || submission.getStatus() != SubmissionStatus.GRADING) {
+            return null;
+        }
+        Exercise exercise = submission.getExercise();
+        Users user = submission.getUser();
+        String essayText = submission.getAnswers() != null && submission.getAnswers().get("essayText") != null
+                ? String.valueOf(submission.getAnswers().get("essayText"))
+                : "";
+        int wordCount = WritingEssayGrader.countWords(essayText);
+
+        List<Question> questions = questionRepository.findByExerciseIdOrderByOrderingAsc(exercise.getId());
+        Question question = questions.isEmpty() ? null : questions.get(0);
+        String questionPrompt;
+        if (question != null) {
+            questionPrompt = question.getQuestionText();
+        } else {
+            questionPrompt = exercise.getInstruction() != null && !exercise.getInstruction().isBlank()
+                    ? exercise.getInstruction()
+                    : exercise.getTitle();
+        }
+        String chartText = chartTextOf(exercise);
+        if (WritingEssayGrader.isTask1(taskOf(exercise)) && chartText != null) {
+            questionPrompt = questionPrompt + "\n\nChart data:\n" + chartText;
+        }
+
+        Course course = exercise.getLesson() != null ? exercise.getLesson().getSection().getCourse() : null;
+        UUID courseId = course != null ? course.getId() : null;
+        String courseTitle = course != null ? course.getTitle() : null;
+        UUID teacherId = course != null && course.getTeacher() != null ? course.getTeacher().getId() : null;
+
+        return new QueuedWritingContext(
+                submission.getId(),
+                user.getId(),
+                user.getFullName(),
+                exercise.getId(),
+                exercise.getTitle(),
+                taskOf(exercise),
+                questionPrompt,
+                essayText,
+                wordCount,
+                question != null ? question.getId() : null,
+                courseId,
+                courseTitle,
+                teacherId);
+    }
+
+    private void handleGradingFailure(
+            QueuedWritingContext ctx, Exception failure, int latencyMs, int attemptNumber, int maxAttempts) {
+        String errorCode = failureCode(failure);
+        boolean quotaOrKeyFailure = isQuotaOrKeyFailure(failure);
+        if (!quotaOrKeyFailure && attemptNumber < maxAttempts) {
+            long delaySec = attemptNumber <= 1 ? 15L : 45L;
+            log.warn("Writing grading attempt {}/{} failed for submission {} ({}); retrying in {}s",
+                    attemptNumber, maxAttempts, ctx.submissionId(), errorCode, delaySec);
+            transactionTemplate.executeWithoutResult(status ->
+                    reschedulePending(ctx.submissionId(), errorCode, latencyMs, LocalDateTime.now().plusSeconds(delaySec)));
+            return;
+        }
+
+        log.error("Writing grading failed for submission {} (attempt {}/{}, code {}): {}",
+                ctx.submissionId(), attemptNumber, maxAttempts, errorCode, failure.getMessage());
+        transactionTemplate.executeWithoutResult(status ->
+                markFailed(ctx, errorCode, latencyMs, quotaOrKeyFailure));
+    }
+
+    private void reschedulePending(UUID submissionId, String errorCode, int latencyMs, LocalDateTime nextGradeAt) {
         UserSubmission submission = userSubmissionRepository.findById(submissionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Submission", submissionId));
-        submission.setStatus(SubmissionStatus.FAILED);
-        submission.setAiFeedback(failureCode(failure));
+        submission.setStatus(SubmissionStatus.PENDING);
+        submission.setGradingErrorCode(errorCode);
+        submission.setNextGradeAt(nextGradeAt);
         submission.setAiLatencyMs(latencyMs);
         userSubmissionRepository.saveAndFlush(submission);
-        // A failed final test attempt gives its session back, so the learner can try again in the same session
-        finalTestGuard.reopenAfterFailure(submissionId);
     }
 
-    private WritingSubmissionResultResponse markGraded(PendingGrading pending, WritingGradingResult result, int latencyMs) {
-        UserSubmission submission = userSubmissionRepository.findById(pending.submissionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Submission", pending.submissionId()));
+    private void markFailedQuietly(UUID submissionId, Exception cause, int latencyMs) {
+        try {
+            transactionTemplate.executeWithoutResult(status ->
+                    markFailedSimple(submissionId, failureCode(cause), latencyMs));
+        } catch (RuntimeException ex) {
+            log.warn("Could not mark submission {} as FAILED, it is left to StaleGradingJob: {}",
+                    submissionId, ex.getMessage());
+        }
+    }
+
+    private void markFailedSimple(UUID submissionId, String errorCode, int latencyMs) {
+        UserSubmission submission = userSubmissionRepository.findByIdWithExerciseAndUser(submissionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Submission", submissionId));
+        submission.setStatus(SubmissionStatus.FAILED);
+        submission.setAiFeedback(errorCode);
+        submission.setGradingErrorCode(errorCode);
+        submission.setNextGradeAt(null);
+        submission.setAiLatencyMs(latencyMs);
+        userSubmissionRepository.saveAndFlush(submission);
+        finalTestGuard.reopenAfterFailure(submissionId);
+        eventPublisher.publishEvent(new GradingFailedEvent(
+                submission.getId(),
+                submission.getUser().getId(),
+                submission.getExercise().getId(),
+                submission.getExercise().getTitle(),
+                SkillType.WRITING,
+                errorCode));
+    }
+
+    private void markFailed(QueuedWritingContext ctx, String errorCode, int latencyMs, boolean quotaOrKeyFailure) {
+        UserSubmission submission = userSubmissionRepository.findByIdWithExerciseAndUser(ctx.submissionId())
+                .orElseThrow(() -> new ResourceNotFoundException("Submission", ctx.submissionId()));
+        submission.setStatus(SubmissionStatus.FAILED);
+        submission.setAiFeedback(errorCode);
+        submission.setGradingErrorCode(errorCode);
+        submission.setNextGradeAt(null);
+        submission.setAiLatencyMs(latencyMs);
+        userSubmissionRepository.saveAndFlush(submission);
+        finalTestGuard.reopenAfterFailure(ctx.submissionId());
+
+        eventPublisher.publishEvent(new GradingFailedEvent(
+                ctx.submissionId(),
+                ctx.userId(),
+                ctx.exerciseId(),
+                ctx.exerciseTitle(),
+                SkillType.WRITING,
+                errorCode));
+
+        if (quotaOrKeyFailure) {
+            eventPublisher.publishEvent(new AiQuotaAlertEvent(SkillType.WRITING, errorCode, ctx.submissionId()));
+            if (ctx.teacherId() != null) {
+                eventPublisher.publishEvent(new SubmissionCreatedEvent(
+                        ctx.submissionId(),
+                        ctx.userId(),
+                        ctx.studentName(),
+                        ctx.exerciseId(),
+                        ctx.exerciseTitle(),
+                        SkillType.WRITING,
+                        ctx.courseId(),
+                        ctx.courseTitle(),
+                        ctx.teacherId()));
+            }
+        }
+    }
+
+    private void markGraded(QueuedWritingContext ctx, WritingGradingResult result, int latencyMs) {
+        UserSubmission submission = userSubmissionRepository.findById(ctx.submissionId())
+                .orElseThrow(() -> new ResourceNotFoundException("Submission", ctx.submissionId()));
         submission.setScore(result.getOverallBand());
         submission.setAiScore(result.getOverallBand());
         submission.setAiFeedback(result.getSummary());
@@ -266,55 +365,80 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
         }
         submission.setStatus(SubmissionStatus.GRADED);
         submission.setGradedAt(LocalDateTime.now());
+        submission.setNextGradeAt(null);
+        submission.setGradingErrorCode(null);
         userSubmissionRepository.saveAndFlush(submission);
 
-        if (pending.questionId() != null) {
-            questionRepository.findById(pending.questionId()).ifPresent(question ->
+        if (ctx.questionId() != null) {
+            questionRepository.findById(ctx.questionId()).ifPresent(question ->
                     questionAnswerRepository.saveAndFlush(QuestionAnswer.builder()
                             .submission(submission)
                             .question(question)
-                            .answerText(String.valueOf(submission.getAnswers().get("essayText")))
+                            .answerText(ctx.essayText())
                             .aiPoints(result.getOverallBand())
                             .aiFeedback(result.getSummary())
                             .pointsEarned(result.getOverallBand())
                             .build()));
         }
 
-        return WritingSubmissionResultResponse.builder()
-                .submissionId(submission.getId())
-                .exerciseId(pending.exerciseId())
-                .exerciseTitle(pending.exerciseTitle())
-                .attemptNumber(pending.attemptNumber())
-                .overallBand(result.getOverallBand())
-                .outOfCalibrationRange(result.isOutOfCalibrationRange())
-                .status(SubmissionStatus.GRADED)
-                .gradingMethod(GradingMethod.AI)
-                .timeSpent(submission.getTimeSpent())
-                .submittedAt(submission.getSubmittedAt())
-                .taskType(result.getTaskType())
-                .summary(result.getSummary())
-                .improvements(result.getImprovements())
-                .aiModel(submission.getAiModel())
-                .aiPromptVersion(submission.getAiPromptVersion())
-                .aiLatencyMs(submission.getAiLatencyMs())
-                .rawFeedback(result.getFeedbackMap())
-                .build();
+        eventPublisher.publishEvent(new SubmissionGradedEvent(
+                submission.getId(),
+                ctx.userId(),
+                ctx.exerciseId(),
+                ctx.exerciseTitle(),
+                SkillType.WRITING,
+                result.getOverallBand()));
+        if (ctx.teacherId() != null) {
+            eventPublisher.publishEvent(new SubmissionCreatedEvent(
+                    submission.getId(),
+                    ctx.userId(),
+                    ctx.studentName(),
+                    ctx.exerciseId(),
+                    ctx.exerciseTitle(),
+                    SkillType.WRITING,
+                    ctx.courseId(),
+                    ctx.courseTitle(),
+                    ctx.teacherId()));
+        }
     }
 
-    /** Essay type of the exercise (QuestionType ID, e.g. QT_W2_DISCUSSION) stored in exercises.content.task. */
+    private void recordPracticeSuggestions(UUID submissionId) {
+        try {
+            practiceItemService.recordSubmissionSuggestions(submissionId);
+        } catch (Exception ex) {
+            log.warn("Practice suggestions not recorded for submission {}: {}", submissionId, ex.getMessage());
+        }
+    }
+
+    private void updateLearnerProfile(UUID submissionId) {
+        try {
+            learnerProfileService.applySubmission(submissionId);
+        } catch (Exception ex) {
+            log.warn("Learner profile not updated for submission {}: {}", submissionId, ex.getMessage());
+        }
+    }
+
     private static String taskOf(Exercise exercise) {
         Map<String, Object> content = exercise.getContent();
         return content != null && content.get("task") instanceof String task ? task : null;
     }
 
-    /** Task 1: the chart written out as text (exercises.content.chartText, data/courses/build_courses.py). */
     private static String chartTextOf(Exercise exercise) {
         Map<String, Object> content = exercise.getContent();
         return content != null && content.get("chartText") instanceof String text && !text.isBlank() ? text : null;
     }
 
-    /** Short error code kept in ai_feedback of a FAILED submission; details stay in the log only. */
+    private static boolean isQuotaOrKeyFailure(Exception ex) {
+        return ex instanceof LlmQuotaExhaustedException;
+    }
+
     private static String failureCode(Exception ex) {
+        if (ex instanceof LlmQuotaExhaustedException qex) {
+            return qex.getCode();
+        }
+        if (ex instanceof LlmBusyException) {
+            return "LLM_BUSY";
+        }
         if (ex instanceof WritingGradingException wge) {
             return wge.getCode();
         }

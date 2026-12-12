@@ -6,6 +6,10 @@ package com.ielts.backend.exception.customException;
  */
 public class LlmBusyException extends LlmUnavailableException {
 
+    public LlmBusyException(String message) {
+        super(message);
+    }
+
     public LlmBusyException(String message, Throwable cause) {
         super(message, cause);
     }

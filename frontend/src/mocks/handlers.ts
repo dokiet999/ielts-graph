@@ -1977,6 +1977,18 @@ export const handlers = [
     return ok(toBeSubmissionDetail(s))
   }),
 
+  http.post(`${API}/submissions/:id/retry-grading`, async ({ request, params }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    const s = db.submissions.find((x) => x.id === params.id)
+    if (!s) return fail(404, 'NOT_FOUND', 'Submission not found')
+    if (s.userId !== user.id && user.role !== 'ADMIN') {
+      return fail(403, 'FORBIDDEN', 'Access denied to this submission')
+    }
+    return ok(toBeSubmissionDetail(s))
+  }),
+
   // ---------------------------------------------------------------- categories
   http.get(`${API}/categories`, async () => {
     await delay(LATENCY)

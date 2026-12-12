@@ -19,6 +19,7 @@ import com.ielts.backend.mapper.CourseMapper;
 import com.ielts.backend.mapper.LessonMapper;
 import com.ielts.backend.enums.ContentStatus;
 import com.ielts.backend.enums.ExerciseType;
+import com.ielts.backend.notification.event.EnrollmentCreatedEvent;
 import com.ielts.backend.repository.CourseRepository;
 import com.ielts.backend.repository.ExerciseRepository;
 import com.ielts.backend.repository.EnrollmentRepository.CourseEnrollmentCount;
@@ -36,6 +37,7 @@ import com.ielts.backend.service.progress.ExerciseStats;
 import com.ielts.backend.service.progress.LearningProgressReader;
 import com.ielts.backend.service.progress.SkillBandReader;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -77,6 +79,7 @@ public class CourseServiceImpl implements CourseService {
     private final LessonMapper lessonMapper;
     private final LearningProgressReader progressReader;
     private final SkillBandReader skillBandReader;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public Page<CourseResponse> getCourses(CourseFilter filter, Pageable pageable) {
@@ -224,8 +227,18 @@ public class CourseServiceImpl implements CourseService {
         boolean created = enrollmentRepository.insertIfAbsent(users.getId(), course.getId()) == 1;
         Enrollment enrollment = enrollmentRepository.findByUserIdAndCourseId(users.getId(), course.getId())
                 .orElseThrow(() -> new IllegalStateException("Enrollment missing after insert"));
-        if (!enrollment.getIsActive()) {
+        boolean reactivated = !Boolean.TRUE.equals(enrollment.getIsActive());
+        if (reactivated) {
             enrollment.setIsActive(true);
+        }
+        if (created || reactivated) {
+            UUID teacherId = lockedCourse.getTeacher() != null ? lockedCourse.getTeacher().getId() : null;
+            eventPublisher.publishEvent(new EnrollmentCreatedEvent(
+                    lockedCourse.getId(),
+                    lockedCourse.getTitle(),
+                    users.getId(),
+                    users.getFullName(),
+                    teacherId));
         }
 
         return EnrollmentResponse.builder()

@@ -2,6 +2,7 @@ package com.ielts.backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.ielts.backend.job.AiGradingWorkerJob;
 import com.ielts.backend.service.grading.WritingEssayGrader;
 import com.ielts.backend.service.kg.KgGraphClient;
 import com.ielts.backend.service.grading.WritingFeatureScorer;
@@ -58,6 +59,9 @@ class BandCoursesTest {
 
     @Autowired
     JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    AiGradingWorkerJob aiGradingWorkerJob;
 
     @MockitoBean
     LlmClient llmClient;
@@ -173,14 +177,23 @@ class BandCoursesTest {
                 "SELECT id::text FROM exercises WHERE title = 'Writing Task 1 - Favourite Sports'", String.class);
         when(llmClient.chat(any(), any())).thenReturn(task1Feedback());
 
-        mockMvc.perform(post("/api/exercises/{id}/submit/writing", exerciseId)
+        String submitBody = mockMvc.perform(post("/api/exercises/{id}/submit/writing", exerciseId)
                         .with(httpBasic("student_profile", PASSWORD))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("essayText", ESSAY, "timeSpent", 600))))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.status").value("PENDING"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        String submissionId = objectMapper.readTree(submitBody).at("/data/submissionId").asText();
+        aiGradingWorkerJob.processPendingSubmissions();
+
+        mockMvc.perform(get("/api/submissions/{id}/detail", submissionId)
+                        .with(httpBasic("student_profile", PASSWORD)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.taskType").value("QT_W1_BAR"))
-                .andExpect(jsonPath("$.data.aiPromptVersion").value(WritingEssayGrader.TASK_1_PROMPT_VERSION))
-                .andExpect(jsonPath("$.data.rawFeedback.criteria.CRIT_W_TA.band").value(6));
+                .andExpect(jsonPath("$.data.status").value("GRADED"))
+                .andExpect(jsonPath("$.data.aiStructuredFeedback.task").value("QT_W1_BAR"))
+                .andExpect(jsonPath("$.data.aiStructuredFeedback.criteria.CRIT_W_TA.band").value(6));
 
         ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> user = ArgumentCaptor.forClass(String.class);

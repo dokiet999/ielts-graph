@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -214,4 +215,21 @@ public interface ExerciseRepository extends JpaRepository<Exercise, UUID>, JpaSp
             order by s.band_min, e.ordering
             """, nativeQuery = true)
     List<TopicPromptRow> findTopicPrompts(@Param("skill") String skill);
+
+    @Query("""
+            select e from Exercise e
+            join fetch e.lesson l
+            join fetch l.section s
+            join fetch s.course c
+            where e.dueAt is not null
+              and e.dueAt > :from
+              and e.dueAt <= :to
+              and l.status = :approvedStatus
+              and c.status = :approvedStatus
+              and c.isActive = true
+              and c.publishedAt is not null
+            """)
+    List<Exercise> findDueInWindow(@Param("from") LocalDateTime from,
+                                   @Param("to") LocalDateTime to,
+                                   @Param("approvedStatus") ContentStatus approvedStatus);
 }

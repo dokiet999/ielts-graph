@@ -1,11 +1,15 @@
 package com.ielts.backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ielts.backend.exception.customException.LlmQuotaExhaustedException;
 import com.ielts.backend.exception.customException.SpeakingAsrException;
+import com.ielts.backend.job.AiGradingWorkerJob;
 import com.ielts.backend.service.SpeakingSubmissionService;
 import com.ielts.backend.service.llm.LlmClient;
 import com.ielts.backend.service.speaking.SpeakingAsrClient;
 import com.ielts.backend.service.speaking.SpeakingAsrResult;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +29,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,6 +43,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -58,6 +64,12 @@ class SpeakingSubmissionControllerTest {
 
     @Autowired
     SpeakingSubmissionService speakingSubmissionService;
+
+    @Autowired
+    AiGradingWorkerJob aiGradingWorkerJob;
+
+    @PersistenceContext
+    EntityManager entityManager;
 
     @MockitoBean
     SpeakingAsrClient speakingAsrClient;
@@ -124,41 +136,54 @@ class SpeakingSubmissionControllerTest {
         return mockMvc.perform(req);
     }
 
+    private void runWorkerToCompletion() {
+        for (int i = 0; i < 3; i++) {
+            int processed = aiGradingWorkerJob.processDueSubmissions(LocalDateTime.now().plusMinutes(5));
+            if (processed == 0) {
+                break;
+            }
+        }
+        entityManager.flush();
+        entityManager.clear();
+    }
+
     @Test
-    void submit_validAudio_returns200WithStructuredFeedback() throws Exception {
+    void submit_validAudio_returns202AndWorkerGradesWithStructuredFeedback() throws Exception {
         when(speakingAsrClient.transcribe(any(), any())).thenReturn(sampleAsrResult);
         when(llmClient.chat(any(), any())).thenReturn(sampleFeedbackJson);
 
         MockMultipartFile audio = new MockMultipartFile(
                 "audio", "recording.webm", "audio/webm", dummyAudioBytes);
 
-        submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 38)
-                .andExpect(status().isOk())
+        String body = submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 38)
+                .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.data.submissionId").isNotEmpty())
                 .andExpect(jsonPath("$.data.exerciseId").value(SPEAKING_EXERCISE_ID.toString()))
                 .andExpect(jsonPath("$.data.attemptNumber").value(1))
                 .andExpect(jsonPath("$.data.part").value("QT_S_PART2"))
-                .andExpect(jsonPath("$.data.overallBand").value(6.0))
-                .andExpect(jsonPath("$.data.outOfCalibrationRange").value(false))
-                .andExpect(jsonPath("$.data.status").value("GRADED"))
+                .andExpect(jsonPath("$.data.status").value("PENDING"))
                 .andExpect(jsonPath("$.data.gradingMethod").value("AI"))
-                .andExpect(jsonPath("$.data.transcript").isNotEmpty())
-                .andExpect(jsonPath("$.data.features.word_count").value(79))
-                .andExpect(jsonPath("$.data.features.speech_rate_wpm").value(123.4))
-                .andExpect(jsonPath("$.data.pronunciation.accuracy").value(78.5))
-                .andExpect(jsonPath("$.data.summary").isNotEmpty())
-                .andExpect(jsonPath("$.data.improvements", hasSize(3)))
-                .andExpect(jsonPath("$.data.asrModel").value("whisper-small"))
-                .andExpect(jsonPath("$.data.aiModel").value("gemini-2.5-flash"))
-                .andExpect(jsonPath("$.data.rawFeedback.criteria.CRIT_S_FC.band").value(6))
-                .andExpect(jsonPath("$.data.rawFeedback.criteria.CRIT_S_P.band").value(6))
-                .andExpect(jsonPath("$.data.rawFeedback.overall_band").value(6.0))
-                .andExpect(jsonPath("$.data.rawFeedback.part").value("QT_S_PART2"));
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        String submissionId = objectMapper.readTree(body).at("/data/submissionId").asText();
+        runWorkerToCompletion();
 
         Integer submissionCount = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM user_submissions WHERE exercise_id = ?::uuid AND status = 'GRADED'",
                 Integer.class, SPEAKING_EXERCISE_ID.toString());
         assertThat(submissionCount).isEqualTo(1);
+
+        mockMvc.perform(get("/api/submissions/{id}/detail", submissionId).with(httpBasic("student_new", PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("GRADED"))
+                .andExpect(jsonPath("$.data.answers.transcript").isNotEmpty())
+                .andExpect(jsonPath("$.data.answers.features.word_count").value(79))
+                .andExpect(jsonPath("$.data.answers.pronunciation.accuracy").value(78.5))
+                .andExpect(jsonPath("$.data.aiStructuredFeedback.criteria.CRIT_S_FC.band").value(6))
+                .andExpect(jsonPath("$.data.aiStructuredFeedback.criteria.CRIT_S_P.band").value(6))
+                .andExpect(jsonPath("$.data.aiStructuredFeedback.overall_band").value(6.0))
+                .andExpect(jsonPath("$.data.aiStructuredFeedback.part").value("QT_S_PART2"))
+                .andExpect(jsonPath("$.data.aiFeedback").isNotEmpty());
     }
 
     @Test
@@ -170,12 +195,14 @@ class SpeakingSubmissionControllerTest {
                 "audio", "recording.webm", "audio/webm", dummyAudioBytes);
 
         String body = submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 38)
-                .andExpect(status().isOk())
+                .andExpect(status().isAccepted())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         String submissionId = objectMapper.readTree(body).at("/data/submissionId").asText();
+        runWorkerToCompletion();
 
         mockMvc.perform(get("/api/submissions/{id}/detail", submissionId).with(httpBasic("student_new", PASSWORD)))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("GRADED"))
                 .andExpect(jsonPath("$.data.answers.transcript").isNotEmpty())
                 .andExpect(jsonPath("$.data.answers.features.word_count").value(79))
                 .andExpect(jsonPath("$.data.answers.pronunciation.accuracy").value(78.5))
@@ -185,7 +212,7 @@ class SpeakingSubmissionControllerTest {
     }
 
     @Test
-    void submit_nullPronunciation_returns200Safely() throws Exception {
+    void submit_nullPronunciation_gradesSafely() throws Exception {
         SpeakingAsrResult noPronAsr = new SpeakingAsrResult("1.0", "whisper-small", "en",
                 sampleAsrResult.transcript(), sampleAsrResult.features(), null);
         when(speakingAsrClient.transcribe(any(), any())).thenReturn(noPronAsr);
@@ -194,10 +221,17 @@ class SpeakingSubmissionControllerTest {
         MockMultipartFile audio = new MockMultipartFile(
                 "audio", "recording.mp3", "audio/mpeg", dummyAudioBytes);
 
-        submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 38)
+        String body = submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 38)
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String submissionId = objectMapper.readTree(body).at("/data/submissionId").asText();
+        runWorkerToCompletion();
+
+        mockMvc.perform(get("/api/submissions/{id}/detail", submissionId).with(httpBasic("student_new", PASSWORD)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.pronunciation").value(nullValue()))
-                .andExpect(jsonPath("$.data.overallBand").value(6.0));
+                .andExpect(jsonPath("$.data.status").value("GRADED"))
+                .andExpect(jsonPath("$.data.answers.pronunciation").value(nullValue()))
+                .andExpect(jsonPath("$.data.aiStructuredFeedback.overall_band").value(6.0));
     }
 
     @Test
@@ -266,10 +300,12 @@ class SpeakingSubmissionControllerTest {
                 "audio", "recording.webm", "audio/webm", dummyAudioBytes);
 
         submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 60)
-                .andExpect(status().isOk());
+                .andExpect(status().isAccepted());
+        runWorkerToCompletion();
 
         submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 60)
-                .andExpect(status().isOk());
+                .andExpect(status().isAccepted());
+        runWorkerToCompletion();
 
         submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 60)
                 .andExpect(status().isConflict())
@@ -277,7 +313,7 @@ class SpeakingSubmissionControllerTest {
     }
 
     @Test
-    void submit_asrTimeout_returns502AndRecordsFailedSubmission() throws Exception {
+    void submit_asrTimeout_workerRetriesAndRecordsFailedSubmission() throws Exception {
         when(speakingAsrClient.transcribe(any(), any()))
                 .thenThrow(new SpeakingAsrException("ASR_TIMEOUT", "ASR timed out"));
 
@@ -285,11 +321,12 @@ class SpeakingSubmissionControllerTest {
                 "audio", "recording.webm", "audio/webm", dummyAudioBytes);
 
         submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 60)
-                .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.code").value("ASR_TIMEOUT"));
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.status").value("PENDING"));
+        runWorkerToCompletion();
 
         Integer failedCount = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM user_submissions WHERE exercise_id = ?::uuid AND status = 'FAILED'",
+                "SELECT count(*) FROM user_submissions WHERE exercise_id = ?::uuid AND status = 'FAILED' AND grading_error_code = 'ASR_TIMEOUT'",
                 Integer.class, SPEAKING_EXERCISE_ID.toString());
         assertThat(failedCount).isEqualTo(1);
     }
@@ -332,11 +369,11 @@ class SpeakingSubmissionControllerTest {
         when(llmClient.chat(any(), any())).thenReturn(sampleFeedbackJson);
         submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD,
                 new MockMultipartFile("audio", "recording.webm", "audio/webm", dummyAudioBytes), 60)
-                .andExpect(status().isOk());
+                .andExpect(status().isAccepted());
     }
 
     @Test
-    void submit_asrUnavailable_returns503AndRecordsFailedSubmission() throws Exception {
+    void submit_asrUnavailable_workerRetriesAndRecordsFailedSubmission() throws Exception {
         when(speakingAsrClient.transcribe(any(), any()))
                 .thenThrow(new SpeakingAsrException("ASR_UNAVAILABLE", "ASR service down"));
 
@@ -344,13 +381,51 @@ class SpeakingSubmissionControllerTest {
                 "audio", "recording.webm", "audio/webm", dummyAudioBytes);
 
         submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 60)
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.code").value("ASR_UNAVAILABLE"));
+                .andExpect(status().isAccepted());
+        runWorkerToCompletion();
 
         Integer failedCount = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM user_submissions WHERE exercise_id = ?::uuid AND status = 'FAILED'",
+                "SELECT count(*) FROM user_submissions WHERE exercise_id = ?::uuid AND status = 'FAILED' AND grading_error_code = 'ASR_UNAVAILABLE'",
                 Integer.class, SPEAKING_EXERCISE_ID.toString());
         assertThat(failedCount).isEqualTo(1);
+    }
+
+    @Test
+    void submit_llmQuotaExhausted_preservesAudioAndCanRetryGrading() throws Exception {
+        when(speakingAsrClient.transcribe(any(), any())).thenReturn(sampleAsrResult);
+        when(llmClient.chat(any(), any())).thenThrow(
+                new LlmQuotaExhaustedException(LlmQuotaExhaustedException.QUOTA_EXHAUSTED, "Daily quota exhausted"));
+
+        MockMultipartFile audio = new MockMultipartFile(
+                "audio", "recording.webm", "audio/webm", dummyAudioBytes);
+
+        String body = submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 60)
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String submissionId = objectMapper.readTree(body).at("/data/submissionId").asText();
+
+        aiGradingWorkerJob.processDueSubmissions(LocalDateTime.now().plusSeconds(1));
+        entityManager.flush();
+        entityManager.clear();
+
+        String errorCode = jdbcTemplate.queryForObject(
+                "SELECT grading_error_code FROM user_submissions WHERE id = ?::uuid AND status = 'FAILED'",
+                String.class, submissionId);
+        assertThat(errorCode).isEqualTo("LLM_QUOTA_EXHAUSTED");
+
+        doReturn(sampleFeedbackJson).when(llmClient).chat(any(), any());
+        mockMvc.perform(post("/api/submissions/{id}/retry-grading", submissionId)
+                        .with(httpBasic("student_new", PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("PENDING"));
+
+        runWorkerToCompletion();
+
+        mockMvc.perform(get("/api/submissions/{id}/detail", submissionId)
+                        .with(httpBasic("student_new", PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("GRADED"))
+                .andExpect(jsonPath("$.data.aiStructuredFeedback.overall_band").value(6.0));
     }
 
     @Test
@@ -363,14 +438,15 @@ class SpeakingSubmissionControllerTest {
 
         for (int i = 0; i < 2; i++) {
             submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 60)
-                    .andExpect(status().isBadGateway());
+                    .andExpect(status().isAccepted());
+            runWorkerToCompletion();
         }
 
         doReturn(sampleAsrResult).when(speakingAsrClient).transcribe(any(), any());
         when(llmClient.chat(any(), any())).thenReturn(sampleFeedbackJson);
 
         submitSpeaking(SPEAKING_EXERCISE_ID.toString(), "student_new", PASSWORD, audio, 60)
-                .andExpect(status().isOk())
+                .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.data.attemptNumber").value(3));
     }
 }

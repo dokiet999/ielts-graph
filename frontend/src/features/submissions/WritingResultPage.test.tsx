@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
+import { api } from '@/lib/api'
 import type { SubmissionDetail, WritingFeedback } from '@/lib/types'
 import { exercises } from '@/mocks/fixtures/courses'
 import { useWritingResultsStore } from '@/stores/writingResults'
@@ -59,6 +60,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
     kgRecommendations: vi.fn(() => new Promise(() => {})),
     diagnosis: vi.fn(() => new Promise(() => {})),
     sectionExercises: vi.fn(() => Promise.resolve([])),
+    retrySubmissionGrading: vi.fn(),
   },
 }))
 
@@ -84,7 +86,11 @@ describe('WritingResultPage', () => {
   it('shows the four criterion bands next to the overall band', () => {
     renderPage(sub)
     const row = screen.getByRole('list', { name: 'Band theo tiêu chí' })
-    expect(within(row).getAllByRole('listitem').map((li) => li.getAttribute('aria-label'))).toEqual([
+    expect(
+      within(row)
+        .getAllByRole('listitem')
+        .map((li) => li.getAttribute('aria-label')),
+    ).toEqual([
       'Task Response: band 7.0',
       'Coherence & Cohesion: band 6.0',
       'Lexical Resource: band 5.0',
@@ -179,5 +185,31 @@ describe('WritingResultPage', () => {
     expect(screen.getByText(/chỉ xem được ngay sau khi chấm bài/)).toBeInTheDocument()
     expect(screen.getByText(/I think that a technology is useful/)).toBeInTheDocument()
     expect(screen.getByRole('note')).toBeInTheDocument()
+  })
+
+  it('shows async waiting card and hides band score while PENDING', () => {
+    renderPage({ ...sub, status: 'PENDING', score: 0, writingFeedback: null })
+    expect(screen.getByRole('status')).toHaveTextContent('AI đang chấm bài của bạn...')
+    expect(screen.queryByLabelText(/Band tổng/)).not.toBeInTheDocument()
+  })
+
+  it('shows quota exhaustion guidance and lets the learner retry grading when FAILED', async () => {
+    vi.mocked(api.retrySubmissionGrading).mockResolvedValueOnce({
+      ...sub,
+      status: 'PENDING',
+      score: 0,
+      writingFeedback: null,
+    })
+    renderPage({
+      ...sub,
+      status: 'FAILED',
+      score: 0,
+      writingFeedback: null,
+      gradingErrorCode: 'LLM_QUOTA_EXHAUSTED',
+    })
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('hết hạn mức (API key quota)')
+    await userEvent.click(within(alert).getByRole('button', { name: 'Chấm lại bài này' }))
+    expect(api.retrySubmissionGrading).toHaveBeenCalledWith('sub-1')
   })
 })

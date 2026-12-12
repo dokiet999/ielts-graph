@@ -28,7 +28,7 @@ const feedback: WritingFeedback = {
   summary: 'ok',
   improvements: [],
 }
-const graded: WritingSubmitResult = { submissionId: 'sub-1', attemptNumber: 1, feedback }
+const graded: WritingSubmitResult = { submissionId: 'sub-1', attemptNumber: 1, status: 'GRADED', feedback }
 
 function apiError(status: number, code: string) {
   return new AxiosError('failed', 'ERR_BAD_RESPONSE', undefined, undefined, {
@@ -138,6 +138,24 @@ describe('WritingRunner', () => {
     )
     expect(useWritingResultsStore.getState().results['sub-1']).toEqual(feedback)
     expect(useSessionStore.getState().sessions[exercise.id]).toBeUndefined()
+  })
+
+  it('navigates straight to the result page when the backend queues async grading (PENDING)', async () => {
+    vi.mocked(api.submitWriting).mockResolvedValue({
+      submissionId: 'sub-async',
+      attemptNumber: 1,
+      status: 'PENDING',
+      feedback: null,
+    })
+    renderRunner()
+    write(words(60))
+    await userEvent.click(submitButton())
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Nộp bài' }),
+    )
+
+    expect(await screen.findByText('Trang kết quả')).toBeInTheDocument()
+    expect(useWritingResultsStore.getState().results['sub-async']).toBeUndefined()
   })
 
   it('shows the AI waiting state while the essay is graded', async () => {

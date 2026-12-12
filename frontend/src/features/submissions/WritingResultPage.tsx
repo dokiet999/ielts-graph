@@ -24,13 +24,7 @@ import type {
   WritingFeedback,
   WritingUpgrade,
 } from '@/lib/types'
-import {
-  cn,
-  EXERCISE_TYPE_LABEL,
-  formatDateTime,
-  formatDuration,
-  SKILL_LABEL,
-} from '@/lib/utils'
+import { cn, EXERCISE_TYPE_LABEL, formatDateTime, formatDuration, SKILL_LABEL } from '@/lib/utils'
 import {
   AI_DISCLAIMER_SHORT,
   bandTone,
@@ -41,6 +35,7 @@ import {
   evidenceHighlights,
 } from '@/lib/writing'
 import { useWritingResultsStore } from '@/stores/writingResults'
+import { AiGradingStatusCard } from './AiGradingStatusCard'
 import { ExercisePager } from './ExercisePager'
 import { RecommendedPractice } from './RecommendedPractice'
 import { TeacherFeedbackCard } from './TeacherFeedbackCard'
@@ -242,6 +237,8 @@ export function WritingResultPage({ sub }: { sub: SubmissionDetail }) {
   const feedback = sub.writingFeedback ?? cached ?? null
   const essay = sub.essayText ?? ''
   const ex = sub.exercise
+  // Grading runs in the background: until it is done there is no band or comment to show
+  const isGraded = sub.status === 'GRADED'
   const overall = sub.teacherScore ?? feedback?.overallBand ?? sub.score
   const criteria = feedback?.criteria ?? []
   const listTab =
@@ -273,41 +270,47 @@ export function WritingResultPage({ sub }: { sub: SubmissionDetail }) {
         <h1 className="text-2xl font-bold tracking-tight">{sub.exerciseTitle}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{meta.join(' · ')}</p>
 
-        <div className="mt-5 flex flex-wrap items-center gap-5">
-          <div className="rounded-2xl bg-primary-soft/60 px-6 py-3 text-center">
-            <p className="text-xs text-muted-foreground">Band tổng</p>
-            <p
-              className="text-4xl font-bold tabular-nums"
-              aria-label={`Band tổng ${formatBand(overall)}`}
-            >
-              {formatBand(overall)}
-            </p>
-          </div>
-          {criteria.length > 0 && <BandRow criteria={criteria} />}
-        </div>
+        {isGraded && (
+          <>
+            <div className="mt-5 flex flex-wrap items-center gap-5">
+              <div className="rounded-2xl bg-primary-soft/60 px-6 py-3 text-center">
+                <p className="text-xs text-muted-foreground">Band tổng</p>
+                <p
+                  className="text-4xl font-bold tabular-nums"
+                  aria-label={`Band tổng ${formatBand(overall)}`}
+                >
+                  {formatBand(overall)}
+                </p>
+              </div>
+              {criteria.length > 0 && <BandRow criteria={criteria} />}
+            </div>
 
-        {feedback?.summary ? (
-          <p className="mt-5 leading-relaxed">{feedback.summary}</p>
-        ) : (
-          <p className="mt-5 text-sm text-muted-foreground">
-            Nhận xét chi tiết chỉ xem được ngay sau khi chấm bài, nên lần mở lại này chỉ hiển thị
-            band tổng và bài viết của bạn.
-          </p>
+            {feedback?.summary ? (
+              <p className="mt-5 leading-relaxed">{feedback.summary}</p>
+            ) : (
+              <p className="mt-5 text-sm text-muted-foreground">
+                Nhận xét chi tiết chỉ xem được ngay sau khi chấm bài, nên lần mở lại này chỉ hiển
+                thị band tổng và bài viết của bạn.
+              </p>
+            )}
+            {feedback?.outOfCalibrationRange && (
+              <p className="mt-4 flex items-start gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                Band này nằm ngoài vùng 4–8 mà AI được hiệu chuẩn, nên có thể kém chính xác hơn.
+              </p>
+            )}
+            <p role="note" className="mt-4 flex items-start gap-1.5 text-xs text-muted-foreground">
+              <Info className="mt-px size-3.5 shrink-0" /> {AI_DISCLAIMER_SHORT}
+            </p>
+          </>
         )}
-        {feedback?.outOfCalibrationRange && (
-          <p className="mt-4 flex items-start gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-            Band này nằm ngoài vùng 4–8 mà AI được hiệu chuẩn, nên có thể kém chính xác hơn.
-          </p>
-        )}
-        <p role="note" className="mt-4 flex items-start gap-1.5 text-xs text-muted-foreground">
-          <Info className="mt-px size-3.5 shrink-0" /> {AI_DISCLAIMER_SHORT}
-        </p>
       </div>
+
+      {!isGraded && <AiGradingStatusCard sub={sub} />}
 
       <TeacherFeedbackCard sub={sub} />
 
-      {criteria.length > 0 && (
+      {isGraded && criteria.length > 0 && (
         <>
           <h2 className="mb-4 mt-10 text-xl font-semibold">Nhận xét theo tiêu chí</h2>
           <div className="grid gap-4 md:grid-cols-2">
@@ -318,29 +321,31 @@ export function WritingResultPage({ sub }: { sub: SubmissionDetail }) {
         </>
       )}
 
-      <section aria-labelledby="next-steps-heading">
-        <h2
-          id="next-steps-heading"
-          className="mb-4 mt-10 flex items-center gap-2 text-xl font-semibold"
-        >
-          <ListChecks className="size-5 text-primary" /> Việc nên làm tiếp
-        </h2>
-        <div className="space-y-4">
-          <AttemptDiagnosisSummary submissionId={sub.id} />
-          {feedback && feedback.improvements.length > 0 && (
-            <Improvements items={feedback.improvements} />
-          )}
-          {feedback?.upgrades && feedback.upgrades.length > 0 && (
-            <Upgrades items={feedback.upgrades} />
-          )}
-        </div>
-        <RecommendedPractice
-          skill="SKILL_W"
-          criteria={criteria.length > 0 ? criteria : null}
-          overallBand={overall}
-          compact
-        />
-      </section>
+      {isGraded && (
+        <section aria-labelledby="next-steps-heading">
+          <h2
+            id="next-steps-heading"
+            className="mb-4 mt-10 flex items-center gap-2 text-xl font-semibold"
+          >
+            <ListChecks className="size-5 text-primary" /> Việc nên làm tiếp
+          </h2>
+          <div className="space-y-4">
+            <AttemptDiagnosisSummary submissionId={sub.id} />
+            {feedback && feedback.improvements.length > 0 && (
+              <Improvements items={feedback.improvements} />
+            )}
+            {feedback?.upgrades && feedback.upgrades.length > 0 && (
+              <Upgrades items={feedback.upgrades} />
+            )}
+          </div>
+          <RecommendedPractice
+            skill="SKILL_W"
+            criteria={criteria.length > 0 ? criteria : null}
+            overallBand={overall}
+            compact
+          />
+        </section>
+      )}
 
       {essay && (
         <>
@@ -364,9 +369,7 @@ export function WritingResultPage({ sub }: { sub: SubmissionDetail }) {
             <History /> Lịch sử làm bài
           </Link>
         </Button>
-        {sub.status === 'GRADED' && (
-          <AskAssistantButton type="SUBMISSION" id={sub.id} label={sub.exerciseTitle} />
-        )}
+        {isGraded && <AskAssistantButton type="SUBMISSION" id={sub.id} label={sub.exerciseTitle} />}
       </div>
 
       <ExercisePager

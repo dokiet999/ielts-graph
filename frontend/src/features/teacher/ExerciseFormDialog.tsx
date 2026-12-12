@@ -49,11 +49,23 @@ const schema = z.object({
       (v) => v.length === 0 || (/^\d+$/.test(v) && Number(v) >= 0),
       'Thứ tự phải là số nguyên không âm',
     ),
+  dueAt: z.string().trim().optional(),
   audioUrl: z.string().trim().max(512, 'URL tối đa 512 ký tự').optional(),
   instruction: z.string().trim().max(5000).optional(),
 })
 
 type FormValues = z.infer<typeof schema>
+
+function toDateTimeInputValue(iso?: string | null): string {
+  if (!iso) return ''
+  return iso.slice(0, 16)
+}
+
+function toBackendLocalDateTime(value?: string): string | undefined {
+  const trimmed = value?.trim()
+  if (!trimmed) return undefined
+  return trimmed.length === 16 ? `${trimmed}:00` : trimmed
+}
 
 function defaultContentForSkill(skill: SkillType): Record<string, unknown> {
   switch (skill) {
@@ -143,6 +155,7 @@ function ExerciseFormBody({
       maxAttempts: String(exercise?.maxAttempts ?? 3),
       passingScore: String(exercise?.passingScore ?? 0),
       ordering: exercise ? String(exercise.ordering) : '',
+      dueAt: toDateTimeInputValue(exercise?.dueAt),
       audioUrl: exercise?.audioUrl ?? '',
       instruction: exercise?.instruction ?? '',
     },
@@ -160,6 +173,7 @@ function ExerciseFormBody({
       maxAttempts: Number(values.maxAttempts),
       passingScore: Number(values.passingScore),
       ordering: values.ordering.length > 0 ? Number(values.ordering) : undefined,
+      dueAt: toBackendLocalDateTime(values.dueAt),
       audioUrl: values.audioUrl?.trim() || undefined,
       instruction: values.instruction?.trim() || undefined,
     }
@@ -275,17 +289,21 @@ function ExerciseFormBody({
             />
           </Field>
 
-          {selectedSkill === 'LISTENING' && (
-            <Field label="URL file nghe audio" htmlFor="ex-audio" error={errors.audioUrl?.message}>
-              <Input
-                id="ex-audio"
-                placeholder="https://example.com/audio/part1.mp3"
-                aria-invalid={!!errors.audioUrl}
-                {...register('audioUrl')}
-              />
-            </Field>
-          )}
+          <Field label="Hạn nộp bài (tùy chọn)" htmlFor="ex-due-at">
+            <Input id="ex-due-at" type="datetime-local" {...register('dueAt')} />
+          </Field>
         </div>
+
+        {selectedSkill === 'LISTENING' && (
+          <Field label="URL file nghe audio" htmlFor="ex-audio" error={errors.audioUrl?.message}>
+            <Input
+              id="ex-audio"
+              placeholder="https://example.com/audio/part1.mp3"
+              aria-invalid={!!errors.audioUrl}
+              {...register('audioUrl')}
+            />
+          </Field>
+        )}
 
         <Field label="Hướng dẫn làm bài (tùy chọn)" htmlFor="ex-instruction">
           <Textarea

@@ -391,18 +391,21 @@ const writingResult: BeWritingResult = {
 
 describe('toWritingResult', () => {
   it('keeps the backend overall band and orders the criteria', () => {
-    const { submissionId, attemptNumber, feedback } = toWritingResult(writingResult)
+    const { submissionId, attemptNumber, status, feedback } = toWritingResult(writingResult)
     expect(submissionId).toBe('sub-w1')
     expect(attemptNumber).toBe(2)
-    expect(feedback.overallBand).toBe(6.5)
-    expect(feedback.taskType).toBe('QT_W2_DISCUSSION')
-    expect(feedback.criteria.map((c) => c.id)).toEqual(['CRIT_W_TR', 'CRIT_W_LR', 'CRIT_W_GRA'])
-    expect(feedback.summary).toBe('Summary from raw')
-    expect(feedback.improvements).toEqual(['One'])
+    expect(status).toBe('GRADED')
+    expect(feedback).not.toBeNull()
+    expect(feedback!.overallBand).toBe(6.5)
+    expect(feedback!.taskType).toBe('QT_W2_DISCUSSION')
+    expect(feedback!.criteria.map((c) => c.id)).toEqual(['CRIT_W_TR', 'CRIT_W_LR', 'CRIT_W_GRA'])
+    expect(feedback!.summary).toBe('Summary from raw')
+    expect(feedback!.improvements).toEqual(['One'])
   })
 
   it('maps evidence and accepts the older field names', () => {
-    const [tr, lr] = toWritingResult(writingResult).feedback.criteria
+    const { feedback } = toWritingResult(writingResult)
+    const [tr, lr] = feedback!.criteria
     expect(tr.evidence).toEqual([
       { quote: 'a technology', errorType: 'ERR_ARTICLE', suggestion: 'Remove a' },
     ])
@@ -412,9 +415,22 @@ describe('toWritingResult', () => {
 
   it('falls back to the response fields when there is no raw feedback', () => {
     const { feedback } = toWritingResult({ ...writingResult, rawFeedback: null })
-    expect(feedback.criteria).toEqual([])
-    expect(feedback.summary).toBe('Summary of the response')
-    expect(feedback.improvements).toEqual(['Of the response'])
+    expect(feedback!.criteria).toEqual([])
+    expect(feedback!.summary).toBe('Summary of the response')
+    expect(feedback!.improvements).toEqual(['Of the response'])
+  })
+
+  it('returns null feedback when the writing submission is still PENDING', () => {
+    const res = toWritingResult({
+      ...writingResult,
+      status: 'PENDING',
+      overallBand: null,
+      summary: null,
+      improvements: null,
+      rawFeedback: null,
+    })
+    expect(res.status).toBe('PENDING')
+    expect(res.feedback).toBeNull()
   })
 })
 
@@ -522,19 +538,37 @@ const speakingResult: BeSpeakingResult = {
 
 describe('toSpeakingResult & toSubmissionDetail for Speaking', () => {
   it('orders speaking criteria and preserves features & nullable prosody', () => {
-    const { submissionId, feedback } = toSpeakingResult(speakingResult)
+    const { submissionId, status, feedback } = toSpeakingResult(speakingResult)
     expect(submissionId).toBe('sub-spk-1')
-    expect(feedback.overallBand).toBe(6)
-    expect(feedback.part).toBe('QT_S_PART2')
-    expect(feedback.criteria.map((c) => c.id)).toEqual([
+    expect(status).toBe('GRADED')
+    expect(feedback).not.toBeNull()
+    expect(feedback!.overallBand).toBe(6)
+    expect(feedback!.part).toBe('QT_S_PART2')
+    expect(feedback!.criteria.map((c) => c.id)).toEqual([
       'CRIT_S_FC',
       'CRIT_S_LR',
       'CRIT_S_GRA',
       'CRIT_S_P',
     ])
-    expect(feedback.features?.speechRateWpm).toBe(123.4)
-    expect(feedback.pronunciation?.accuracy).toBe(78.5)
-    expect(feedback.pronunciation?.prosody).toBeNull()
+    expect(feedback!.features?.speechRateWpm).toBe(123.4)
+    expect(feedback!.pronunciation?.accuracy).toBe(78.5)
+    expect(feedback!.pronunciation?.prosody).toBeNull()
+  })
+
+  it('returns null feedback when speaking submission is queued PENDING', () => {
+    const res = toSpeakingResult({
+      ...speakingResult,
+      status: 'PENDING',
+      overallBand: null,
+      transcript: null,
+      features: null,
+      pronunciation: null,
+      summary: null,
+      improvements: null,
+      rawFeedback: null,
+    })
+    expect(res.status).toBe('PENDING')
+    expect(res.feedback).toBeNull()
   })
 
   it('keeps a missing completeness as null instead of turning it into 0', () => {
@@ -542,8 +576,8 @@ describe('toSpeakingResult & toSubmissionDetail for Speaking', () => {
       ...speakingResult,
       pronunciation: { accuracy: 78.5, fluency: 72.0, completeness: null, prosody: 68.0 },
     })
-    expect(feedback.pronunciation?.completeness).toBeNull()
-    expect(feedback.pronunciation?.prosody).toBe(68)
+    expect(feedback!.pronunciation?.completeness).toBeNull()
+    expect(feedback!.pronunciation?.prosody).toBe(68)
   })
 
   it('keeps a known pronunciation source and drops unknown or missing ones', () => {
@@ -551,7 +585,7 @@ describe('toSpeakingResult & toSubmissionDetail for Speaking', () => {
       toSpeakingResult({
         ...speakingResult,
         pronunciation: { accuracy: 78.5, fluency: 72.0, completeness: null, prosody: 68.0, source },
-      }).feedback.pronunciation?.source
+      }).feedback!.pronunciation?.source
     expect(sourceOf('gemini')).toBe('gemini')
     expect(sourceOf('azure')).toBeNull()
     expect(sourceOf('whisper')).toBeNull()
@@ -603,5 +637,25 @@ describe('toSpeakingResult & toSubmissionDetail for Speaking', () => {
     expect(sub.speakingFeedback?.overallBand).toBe(6)
     expect(sub.speakingFeedback?.criteria).toHaveLength(4)
     expect(sub.speakingFeedback?.pronunciation).toBeNull()
+
+    const pendingSub = toSubmissionDetail({
+      ...detail,
+      status: 'PENDING',
+      score: '0',
+      aiStructuredFeedback: null,
+      aiFeedback: null,
+    })
+    expect(pendingSub.speakingFeedback).toBeNull()
+
+    const failedSub = toSubmissionDetail({
+      ...detail,
+      status: 'FAILED',
+      score: '0',
+      gradingErrorCode: 'LLM_QUOTA_EXHAUSTED',
+      aiStructuredFeedback: null,
+      aiFeedback: 'LLM_QUOTA_EXHAUSTED',
+    })
+    expect(failedSub.speakingFeedback).toBeNull()
+    expect(failedSub.gradingErrorCode).toBe('LLM_QUOTA_EXHAUSTED')
   })
 })

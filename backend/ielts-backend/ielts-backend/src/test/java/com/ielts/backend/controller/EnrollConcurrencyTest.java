@@ -2,12 +2,16 @@ package com.ielts.backend.controller;
 
 import com.ielts.backend.repository.EnrollmentRepository;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -22,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * Not transactional on purpose: the requests must commit in parallel to hit uq_enrollment.
- * The enrollment created here is removed after the test.
+ * The enrollment created here is removed after the test, with the notifications and the email it triggers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -38,10 +42,26 @@ class EnrollConcurrencyTest {
     @Autowired
     EnrollmentRepository enrollmentRepository;
 
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
+    private Instant start;
+
+    @BeforeEach
+    void rememberStart() {
+        start = Instant.now();
+    }
+
     @AfterEach
     void cleanUp() {
         enrollmentRepository.findByUserIdAndCourseId(STUDENT_NEW, LISTENING_COURSE)
                 .ifPresent(enrollmentRepository::delete);
+        // The committed enrollment notified the learner and the teacher; left behind, they break the notification tests
+        Timestamp since = Timestamp.from(start);
+        jdbcTemplate.update("DELETE FROM notifications WHERE created_at >= ? AND type IN ('ENROLLMENT_CONFIRMED', "
+                + "'NEW_ENROLLMENT')", since);
+        jdbcTemplate.update("DELETE FROM email_outbox WHERE created_at >= ? AND template = 'enrollment-confirmed'",
+                since);
     }
 
     @Test

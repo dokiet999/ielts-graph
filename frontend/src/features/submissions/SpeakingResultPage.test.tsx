@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
+import { api } from '@/lib/api'
 import type { SpeakingFeedback, SubmissionDetail } from '@/lib/types'
 import { exercises } from '@/mocks/fixtures/courses'
 import { useSpeakingResultsStore } from '@/stores/speakingResults'
@@ -77,7 +79,11 @@ const sub: SubmissionDetail = {
 // The recommendations panel has its own tests (RecommendedPractice.test.tsx).
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
-  api: { kgRecommendations: vi.fn(() => new Promise(() => {})), sectionExercises: vi.fn(() => Promise.resolve([])) },
+  api: {
+    kgRecommendations: vi.fn(() => new Promise(() => {})),
+    sectionExercises: vi.fn(() => Promise.resolve([])),
+    retrySubmissionGrading: vi.fn(),
+  },
 }))
 
 const renderPage = (value: SubmissionDetail) =>
@@ -172,5 +178,38 @@ describe('SpeakingResultPage', () => {
     const mark = screen.getByTitle('Ngập ngừng / ngừng lâu')
     expect(mark.tagName).toBe('MARK')
     expect(mark).toHaveTextContent('Um, I want to talk')
+  })
+
+  it('shows async waiting card and hides band score while GRADING', () => {
+    renderPage({ ...sub, status: 'GRADING', score: 0, speakingFeedback: null })
+    expect(screen.getByRole('status')).toHaveTextContent('AI đang chấm bài nói của bạn...')
+    expect(screen.queryByLabelText(/Band tổng/)).not.toBeInTheDocument()
+  })
+
+  it('offers retry for LLM_QUOTA_EXHAUSTED and hides retry button for AUDIO_TOO_SHORT', async () => {
+    vi.mocked(api.retrySubmissionGrading).mockResolvedValueOnce({ ...sub, status: 'PENDING', score: 0, speakingFeedback: null })
+    const { unmount } = renderPage({
+      ...sub,
+      status: 'FAILED',
+      score: 0,
+      speakingFeedback: null,
+      gradingErrorCode: 'LLM_QUOTA_EXHAUSTED',
+    })
+    const quotaAlert = screen.getByRole('alert')
+    expect(quotaAlert).toHaveTextContent('hết hạn mức')
+    await userEvent.click(within(quotaAlert).getByRole('button', { name: 'Chấm lại bài này' }))
+    expect(api.retrySubmissionGrading).toHaveBeenCalledWith('sub-spk-1')
+    unmount()
+
+    renderPage({
+      ...sub,
+      status: 'FAILED',
+      score: 0,
+      speakingFeedback: null,
+      gradingErrorCode: 'AUDIO_TOO_SHORT',
+    })
+    const shortAlert = screen.getByRole('alert')
+    expect(shortAlert).toHaveTextContent('quá ngắn')
+    expect(within(shortAlert).queryByRole('button', { name: 'Chấm lại bài này' })).not.toBeInTheDocument()
   })
 })

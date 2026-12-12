@@ -11,6 +11,7 @@ import com.ielts.backend.exception.customException.BadRequestException;
 import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.UnauthorizedException;
 import com.ielts.backend.mapper.UserMapper;
+import com.ielts.backend.notification.event.TeacherRegisteredEvent;
 import com.ielts.backend.repository.UserRepository;
 import com.ielts.backend.security.DbUserDetailsService;
 import com.ielts.backend.security.JwtTokenService;
@@ -19,6 +20,7 @@ import com.ielts.backend.security.PasswordPolicy;
 import com.ielts.backend.security.UserConflicts;
 import com.ielts.backend.service.AuthService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AccountStatusException;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -44,6 +46,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenService jwtTokenService;
     private final LoginAttemptLimiter loginAttemptLimiter;
     private final UserMapper userMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -84,6 +87,11 @@ public class AuthServiceImpl implements AuthService {
         }
 
         if (teacher) {
+            eventPublisher.publishEvent(new TeacherRegisteredEvent(
+                    user.getId(),
+                    user.getFullName(),
+                    user.getUsername(),
+                    user.getEmail()));
             return AuthResponse.builder().user(userMapper.toResponse(user)).build();
         }
         return tokenResponse(user);

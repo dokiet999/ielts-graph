@@ -16,6 +16,7 @@ import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { ChatWidget } from '@/features/chat/ChatWidget'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { ThemeToggle, UserMenu } from './UserMenu'
 
 const NAV = [
@@ -74,6 +75,7 @@ export function AppLayout() {
           <Logo />
         </div>
         <div className="flex items-center gap-3">
+          <NotificationBell />
           <ThemeToggle />
           <UserMenu />
         </div>

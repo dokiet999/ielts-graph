@@ -15,6 +15,7 @@ import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ForbiddenException;
 import com.ielts.backend.exception.customException.ResourceNotFoundException;
 import com.ielts.backend.exception.customException.UnauthorizedException;
+import com.ielts.backend.notification.event.ContentReviewEvent;
 import com.ielts.backend.repository.CourseRepository;
 import com.ielts.backend.repository.EnrollmentRepository;
 import com.ielts.backend.repository.EnrollmentRepository.CourseEnrollmentCount;
@@ -27,6 +28,7 @@ import com.ielts.backend.repository.UserRepository;
 import com.ielts.backend.security.DbUserDetailsService;
 import com.ielts.backend.service.ContentReviewService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -50,6 +52,7 @@ public class ContentReviewServiceImpl implements ContentReviewService {
     private final ExerciseRepository exerciseRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional(readOnly = true)
@@ -181,7 +184,20 @@ public class ContentReviewServiceImpl implements ContentReviewService {
         lessonRepository.updateBundledLessonsDecision(
                 courseId, ContentStatus.PENDING_REVIEW, ContentStatus.APPROVED, now, reviewerRef, cleanNote);
 
-        return getCourseDetailForAdmin(courseId);
+        AdminCourseDetailResponse detail = getCourseDetailForAdmin(courseId);
+        eventPublisher.publishEvent(new ContentReviewEvent(
+                ContentReviewEvent.TargetType.COURSE,
+                ContentReviewEvent.Action.APPROVED,
+                courseId,
+                detail.getTitle(),
+                null,
+                null,
+                detail.getTeacherId(),
+                detail.getTeacherName(),
+                admin.getId(),
+                admin.getFullName(),
+                cleanNote));
+        return detail;
     }
 
     @Override
@@ -203,7 +219,20 @@ public class ContentReviewServiceImpl implements ContentReviewService {
         lessonRepository.updateBundledLessonsDecision(
                 courseId, ContentStatus.PENDING_REVIEW, ContentStatus.REJECTED, now, reviewerRef, cleanReason);
 
-        return getCourseDetailForAdmin(courseId);
+        AdminCourseDetailResponse detail = getCourseDetailForAdmin(courseId);
+        eventPublisher.publishEvent(new ContentReviewEvent(
+                ContentReviewEvent.TargetType.COURSE,
+                ContentReviewEvent.Action.REJECTED,
+                courseId,
+                detail.getTitle(),
+                null,
+                null,
+                detail.getTeacherId(),
+                detail.getTeacherName(),
+                admin.getId(),
+                admin.getFullName(),
+                cleanReason));
+        return detail;
     }
 
     @Override
@@ -226,6 +255,19 @@ public class ContentReviewServiceImpl implements ContentReviewService {
 
         Lesson reloaded = lessonRepository.findByIdWithSectionAndCourse(lessonId)
                 .orElseThrow(() -> new ResourceNotFoundException("Lesson", lessonId));
+        Course course = reloaded.getSection().getCourse();
+        eventPublisher.publishEvent(new ContentReviewEvent(
+                ContentReviewEvent.TargetType.LESSON,
+                ContentReviewEvent.Action.APPROVED,
+                course.getId(),
+                course.getTitle(),
+                reloaded.getId(),
+                reloaded.getTitle(),
+                course.getTeacher().getId(),
+                course.getTeacher().getFullName(),
+                admin.getId(),
+                admin.getFullName(),
+                cleanNote));
         return toLessonReviewItem(reloaded, now);
     }
 
@@ -249,6 +291,19 @@ public class ContentReviewServiceImpl implements ContentReviewService {
 
         Lesson reloaded = lessonRepository.findByIdWithSectionAndCourse(lessonId)
                 .orElseThrow(() -> new ResourceNotFoundException("Lesson", lessonId));
+        Course course = reloaded.getSection().getCourse();
+        eventPublisher.publishEvent(new ContentReviewEvent(
+                ContentReviewEvent.TargetType.LESSON,
+                ContentReviewEvent.Action.REJECTED,
+                course.getId(),
+                course.getTitle(),
+                reloaded.getId(),
+                reloaded.getTitle(),
+                course.getTeacher().getId(),
+                course.getTeacher().getFullName(),
+                admin.getId(),
+                admin.getFullName(),
+                cleanReason));
         return toLessonReviewItem(reloaded, now);
     }
 
@@ -325,6 +380,18 @@ public class ContentReviewServiceImpl implements ContentReviewService {
         }
 
         lessonRepository.submitCourseLessonsIfAllowed(courseId, allowed, ContentStatus.PENDING_REVIEW, now);
+        eventPublisher.publishEvent(new ContentReviewEvent(
+                ContentReviewEvent.TargetType.COURSE,
+                ContentReviewEvent.Action.SUBMITTED,
+                courseId,
+                course.getTitle(),
+                null,
+                null,
+                teacher.getId(),
+                teacher.getFullName(),
+                teacher.getId(),
+                teacher.getFullName(),
+                null));
         return getCourseDetailForAdmin(courseId);
     }
 
@@ -352,6 +419,18 @@ public class ContentReviewServiceImpl implements ContentReviewService {
 
         Lesson reloaded = lessonRepository.findByIdWithSectionAndCourse(lessonId)
                 .orElseThrow(() -> new ResourceNotFoundException("Lesson", lessonId));
+        eventPublisher.publishEvent(new ContentReviewEvent(
+                ContentReviewEvent.TargetType.LESSON,
+                ContentReviewEvent.Action.SUBMITTED,
+                course.getId(),
+                course.getTitle(),
+                reloaded.getId(),
+                reloaded.getTitle(),
+                teacher.getId(),
+                teacher.getFullName(),
+                teacher.getId(),
+                teacher.getFullName(),
+                null));
         return toLessonReviewItem(reloaded, now);
     }
 

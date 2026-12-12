@@ -19,7 +19,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -70,20 +72,24 @@ public class ExerciseSubmissionController {
     }
 
     @PostMapping("/{id}/submit/writing")
-    @Operation(summary = "Submit a Writing essay (students only). Evaluates via AI and returns detailed band score and feedback")
-    public BaseResponse<WritingSubmissionResultResponse> submitWriting(@PathVariable UUID id,
-                                                         @AuthenticationPrincipal UserDetails principal,
-                                                         @Valid @RequestBody WritingSubmissionRequest request) {
-        return BaseResponse.ofSuccess(writingSubmissionService.submit(id, principal.getUsername(), request));
+    @Operation(summary = "Submit a Writing essay (students only). Queues AI grading and returns 202 Accepted")
+    public ResponseEntity<BaseResponse<WritingSubmissionResultResponse>> submitWriting(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody WritingSubmissionRequest request) {
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(BaseResponse.ofAccepted(writingSubmissionService.submit(id, principal.getUsername(), request)));
     }
 
     @PostMapping(value = "/{id}/submit/speaking", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Submit a Speaking audio recording (students only). Transcribes via ASR, evaluates via AI and returns detailed band score and feedback")
-    public BaseResponse<SpeakingSubmissionResultResponse> submitSpeaking(@PathVariable UUID id,
-                                                           @AuthenticationPrincipal UserDetails principal,
-                                                           @RequestParam(value = "audio", required = false) MultipartFile audio,
-                                                           @RequestParam(value = "timeSpent", required = false) Integer timeSpent) {
-        return BaseResponse.ofSuccess(speakingSubmissionService.submit(id, principal.getUsername(), audio, timeSpent));
+    @Operation(summary = "Submit a Speaking audio recording (students only). Queues ASR + AI grading and returns 202 Accepted")
+    public ResponseEntity<BaseResponse<SpeakingSubmissionResultResponse>> submitSpeaking(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserDetails principal,
+            @RequestParam(value = "audio", required = false) MultipartFile audio,
+            @RequestParam(value = "timeSpent", required = false) Integer timeSpent) {
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(BaseResponse.ofAccepted(speakingSubmissionService.submit(id, principal.getUsername(), audio, timeSpent)));
     }
 
     @PostMapping(value = "/{id}/read-aloud", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

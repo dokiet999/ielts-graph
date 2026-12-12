@@ -1,6 +1,7 @@
 package com.ielts.backend.service.implement;
 
 import com.ielts.backend.dto.response.SpeakingSubmissionResultResponse;
+import com.ielts.backend.entity.Course;
 import com.ielts.backend.entity.Exercise;
 import com.ielts.backend.entity.FinalTestSession;
 import com.ielts.backend.entity.Question;
@@ -14,12 +15,18 @@ import com.ielts.backend.enums.SubmissionStatus;
 import com.ielts.backend.exception.customException.BadRequestException;
 import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ForbiddenException;
+import com.ielts.backend.exception.customException.LlmBusyException;
+import com.ielts.backend.exception.customException.LlmQuotaExhaustedException;
 import com.ielts.backend.exception.customException.LlmTimeoutException;
 import com.ielts.backend.exception.customException.LlmUnavailableException;
 import com.ielts.backend.exception.customException.ResourceNotFoundException;
 import com.ielts.backend.exception.customException.SpeakingAsrException;
 import com.ielts.backend.exception.customException.SpeakingGradingException;
 import com.ielts.backend.exception.customException.UnauthorizedException;
+import com.ielts.backend.notification.event.AiQuotaAlertEvent;
+import com.ielts.backend.notification.event.GradingFailedEvent;
+import com.ielts.backend.notification.event.SubmissionCreatedEvent;
+import com.ielts.backend.notification.event.SubmissionGradedEvent;
 import com.ielts.backend.repository.ExerciseRepository;
 import com.ielts.backend.repository.QuestionAnswerRepository;
 import com.ielts.backend.repository.QuestionRepository;
@@ -40,6 +47,7 @@ import com.ielts.backend.service.speaking.SpeakingAsrResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -64,17 +72,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Submitting IELTS Speaking recordings and grading them with ASR + LLM (FR-8.03).
- * <p>
- * Follows the 3-step transactional pattern:
- * <ol>
- *   <li>short transaction: validate preconditions and insert the submission with status GRADING;</li>
- *   <li>outside transaction: run ASR transcription and LLM grading;</li>
- *   <li>short transaction: store the result (GRADED) or failure (FAILED), and only then throw.</li>
- * </ol>
- * A FAILED submission does not count towards the maximum number of attempts.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -82,7 +79,6 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
 
     private static final String ATTEMPT_CONSTRAINT = "uq_submission_attempt";
     static final String AUDIO_STORAGE_FAILED = "AUDIO_STORAGE_FAILED";
-    /** ASR and LLM succeeded but the result could not be stored (step 3 failed). */
     static final String PERSIST_FAILED = "PERSIST_FAILED";
     private static final BigDecimal MAX_BAND = BigDecimal.valueOf(9.0);
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("webm", "ogg", "mp3", "wav", "m4a");
@@ -113,6 +109,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     private final LearnerProfileService learnerProfileService;
     private final PracticeItemService practiceItemService;
     private final FinalTestGuard finalTestGuard;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${app.speaking.audio-dir:${java.io.tmpdir}/ielts-graph-speaking}")
     private String audioStorageDir;
@@ -129,9 +126,16 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     @Value("${app.speaking.min-transcript-words:10}")
     private int minTranscriptWords = 10;
 
-    private record PendingGrading(UUID submissionId, UUID userId, UUID exerciseId, String exerciseTitle, int attemptNumber,
-                                  String part, String questionPrompt, UUID questionId, String audioFilename,
-                                  Integer timeSpent) {
+    private record QueuedSpeakingSubmission(
+            UUID submissionId, UUID exerciseId, String exerciseTitle, int attemptNumber,
+            String part, String audioFilename, Integer timeSpent, LocalDateTime submittedAt,
+            String aiModel, String aiPromptVersion) {
+    }
+
+    private record QueuedSpeakingContext(
+            UUID submissionId, UUID userId, String studentName, UUID exerciseId, String exerciseTitle,
+            String part, String questionPrompt, UUID questionId, String audioFilename, Integer timeSpent,
+            UUID courseId, String courseTitle, UUID teacherId) {
     }
 
     @Override
@@ -140,81 +144,361 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
             throw new BadRequestException("BAD_REQUEST", "timeSpent must be between 0 and 86400 seconds");
         }
 
-        // Step 1: validate exercise/user/access/attempts + audio file, and record submission as GRADING
-        PendingGrading pending = transactionTemplate.execute(
-                status -> startGrading(exerciseId, username, audio, timeSpent));
+        // Step 1a: validate and insert PENDING with nextGradeAt=null until audio file is safely written
+        QueuedSpeakingSubmission queued = transactionTemplate.execute(
+                status -> createPendingSubmission(exerciseId, username, audio, timeSpent));
 
-        // Step 2: store the audio, transcribe with ASR and grade with LLM outside any transaction.
-        // Storing the audio is inside the try: the GRADING row is already committed, so any failure from here
-        // on must mark it FAILED, otherwise it stays GRADING forever and keeps using up an attempt.
+        // Step 1b: persist audio synchronously before Tomcat disposes of the multipart temp file
+        try {
+            saveAudioFile(audio, queued.audioFilename());
+        } catch (RuntimeException ex) {
+            transactionTemplate.executeWithoutResult(status -> markStorageFailed(queued.submissionId(), ex));
+            throw ex;
+        }
+
+        // Step 1c: audio is safely on disk -> mark ready for AiGradingWorkerJob
+        transactionTemplate.executeWithoutResult(status -> markReadyForQueue(queued.submissionId()));
+
+        return SpeakingSubmissionResultResponse.builder()
+                .submissionId(queued.submissionId())
+                .exerciseId(queued.exerciseId())
+                .exerciseTitle(queued.exerciseTitle())
+                .attemptNumber(queued.attemptNumber())
+                .part(queued.part())
+                .status(SubmissionStatus.PENDING)
+                .gradingMethod(GradingMethod.AI)
+                .timeSpent(queued.timeSpent())
+                .submittedAt(queued.submittedAt())
+                .aiModel(queued.aiModel())
+                .aiPromptVersion(queued.aiPromptVersion())
+                .build();
+    }
+
+    @Override
+    public void processQueuedSubmission(UUID submissionId, int attemptNumber, int maxAttempts) {
+        QueuedSpeakingContext ctx = transactionTemplate.execute(status -> loadQueuedContext(submissionId));
+        if (ctx == null) {
+            return;
+        }
+
         long startNanos = System.nanoTime();
         SpeakingAsrResult asrResult = null;
         SpeakingGradingResult gradingResult = null;
         Exception failure = null;
 
         try {
-            Path savedAudioPath = saveAudioFile(audio, pending.audioFilename());
-            asrResult = speakingAsrClient.transcribe(savedAudioPath, audio.getOriginalFilename());
+            Path savedAudioPath = resolveAudioPath(ctx.audioFilename());
+            asrResult = speakingAsrClient.transcribe(savedAudioPath, ctx.audioFilename());
             validateAsrOutput(asrResult);
-            gradingResult = speakingGrader.grade(pending.part(), pending.questionPrompt(), asrResult);
+            gradingResult = speakingGrader.grade(ctx.part(), ctx.questionPrompt(), asrResult);
         } catch (Exception ex) {
             failure = ex;
         }
         int latencyMs = (int) TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
 
-        // Step 3: update submission record to GRADED or FAILED before re-throwing any exception
         if (failure != null) {
-            if (failure instanceof BadRequestException) {
-                // The learner's recording was not usable (for example too short): not a server error
-                log.warn("Speaking submission rejected for user {} exercise {}: {}", username, exerciseId, failure.getMessage());
-            } else {
-                log.error("Speaking grading failed for user {} exercise {}: {}", username, exerciseId, failure.getMessage());
-            }
-            Exception cause = failure;
-            SpeakingAsrResult partialAsr = asrResult;
-            transactionTemplate.executeWithoutResult(
-                    status -> markFailed(pending.submissionId(), pending.audioFilename(), partialAsr, cause, latencyMs));
-            if (failure instanceof RuntimeException re) {
-                throw re;
-            }
-            throw new SpeakingGradingException("GRADING_FAILED", "Speaking grading failed");
+            handleGradingFailure(ctx, asrResult, failure, latencyMs, attemptNumber, maxAttempts);
+            return;
         }
 
         SpeakingAsrResult finalAsr = asrResult;
         SpeakingGradingResult finalGraded = gradingResult;
-        SpeakingSubmissionResultResponse response;
         try {
-            response = transactionTemplate.execute(status -> markGraded(pending, finalAsr, finalGraded, latencyMs));
+            transactionTemplate.executeWithoutResult(status -> markGraded(ctx, finalAsr, finalGraded, latencyMs));
         } catch (RuntimeException persistError) {
-            // The rollback left the row GRADING: mark it FAILED in a new transaction so the attempt is given back.
-            // If the database is still unreachable, StaleGradingJob fails the row later.
-            log.error("Could not store the Speaking grade of submission {}", pending.submissionId(), persistError);
+            log.error("Could not store the Speaking grade of submission {}", submissionId, persistError);
             SpeakingGradingException persistFailure =
                     new SpeakingGradingException(PERSIST_FAILED, "The grading result could not be saved");
             try {
-                // stored code: PERSIST_FAILED
-                transactionTemplate.executeWithoutResult(status -> markFailed(pending.submissionId(),
-                        pending.audioFilename(), finalAsr, persistFailure, latencyMs));
+                transactionTemplate.executeWithoutResult(status ->
+                        markFailed(ctx, finalAsr, PERSIST_FAILED, latencyMs, false));
             } catch (RuntimeException ex) {
                 log.warn("Could not mark submission {} as FAILED, it is left to StaleGradingJob: {}",
-                        pending.submissionId(), ex.getMessage());
+                        submissionId, ex.getMessage());
             }
-            throw persistFailure;
+            return;
         }
-        updateLearnerProfile(response.getSubmissionId());
-        recordPracticeSuggestions(response.getSubmissionId());
+
+        updateLearnerProfile(submissionId);
+        recordPracticeSuggestions(submissionId);
         try {
-            enrollmentProgressSyncService.syncForUserAndExercise(pending.userId(), pending.exerciseId());
+            enrollmentProgressSyncService.syncForUserAndExercise(ctx.userId(), ctx.exerciseId());
         } catch (Exception ex) {
-            log.warn("Enrollment progress not synced for submission {}: {}", response.getSubmissionId(), ex.getMessage());
+            log.warn("Enrollment progress not synced for submission {}: {}", submissionId, ex.getMessage());
         }
-        return response;
     }
 
-    /**
-     * The "My practice" list is secondary to the grade too: if the Knowledge Graph is down, the attempt is returned
-     * without adding its suggestions (they stay on its result page).
-     */
+    private QueuedSpeakingSubmission createPendingSubmission(
+            UUID exerciseId, String username, MultipartFile audio, Integer timeSpent) {
+        Exercise exercise = exerciseRepository.findById(exerciseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Exercise", exerciseId));
+
+        if (exercise.getSkillType() != SkillType.SPEAKING) {
+            throw new BadRequestException("INVALID_EXERCISE", "This exercise is not a Speaking exercise");
+        }
+
+        Users users = userRepository.findByUsername(DbUserDetailsService.normalize(username))
+                .orElseThrow(() -> new UnauthorizedException("Unknown user"));
+
+        if (users.getRole() != Role.STUDENT) {
+            throw new ForbiddenException("Only students can submit exercises");
+        }
+
+        courseAccessService.checkExerciseSubmittable(exercise, username);
+        FinalTestSession finalTestSession = finalTestGuard.requireOpenSession(exercise, users);
+
+        List<UserSubmission> previous = userSubmissionRepository
+                .findByUserIdAndExerciseIdOrderByAttemptNumberDesc(users.getId(), exerciseId);
+        long usedAttempts = previous.stream().filter(s -> s.getStatus() != SubmissionStatus.FAILED).count();
+        if (exercise.getMaxAttempts() != null && exercise.getMaxAttempts() > 0
+                && usedAttempts >= exercise.getMaxAttempts()) {
+            throw new ConflictException("MAX_ATTEMPTS_REACHED",
+                    "Maximum attempts (" + exercise.getMaxAttempts() + ") reached for this exercise");
+        }
+
+        String extension = validateAudioFile(audio, timeSpent);
+        String audioFilename = UUID.randomUUID() + "." + extension;
+        int attemptNumber = previous.isEmpty() ? 1 : previous.get(0).getAttemptNumber() + 1;
+
+        LocalDateTime now = LocalDateTime.now();
+        UserSubmission submission = saveSubmission(UserSubmission.builder()
+                .user(users)
+                .exercise(exercise)
+                .attemptNumber(attemptNumber)
+                .answers(Map.of("audioFilename", audioFilename))
+                .score(BigDecimal.ZERO)
+                .maxScore(MAX_BAND)
+                .aiModel(llmClient.getModelName())
+                .aiPromptVersion(SpeakingGrader.PROMPT_VERSION)
+                .status(SubmissionStatus.PENDING)
+                .gradingAttempts(0)
+                .nextGradeAt(null)
+                .gradingMethod(GradingMethod.AI)
+                .timeSpent(timeSpent)
+                .submittedAt(now)
+                .build());
+        finalTestGuard.closeSession(finalTestSession, submission.getId());
+
+        return new QueuedSpeakingSubmission(
+                submission.getId(),
+                exercise.getId(),
+                exercise.getTitle(),
+                attemptNumber,
+                partOf(exercise),
+                audioFilename,
+                timeSpent,
+                submission.getSubmittedAt(),
+                submission.getAiModel(),
+                submission.getAiPromptVersion());
+    }
+
+    private void markReadyForQueue(UUID submissionId) {
+        UserSubmission submission = userSubmissionRepository.findById(submissionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Submission", submissionId));
+        if (submission.getStatus() == SubmissionStatus.PENDING && submission.getNextGradeAt() == null) {
+            submission.setNextGradeAt(LocalDateTime.now());
+            userSubmissionRepository.saveAndFlush(submission);
+        }
+    }
+
+    private void markStorageFailed(UUID submissionId, Exception ex) {
+        UserSubmission submission = userSubmissionRepository.findById(submissionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Submission", submissionId));
+        String code = failureCode(ex);
+        submission.setStatus(SubmissionStatus.FAILED);
+        submission.setAiFeedback(code);
+        submission.setGradingErrorCode(code);
+        submission.setNextGradeAt(null);
+        userSubmissionRepository.saveAndFlush(submission);
+        finalTestGuard.reopenAfterFailure(submissionId);
+    }
+
+    private QueuedSpeakingContext loadQueuedContext(UUID submissionId) {
+        UserSubmission submission = userSubmissionRepository.findByIdWithFullCourseHierarchy(submissionId)
+                .orElse(null);
+        if (submission == null || submission.getStatus() != SubmissionStatus.GRADING) {
+            return null;
+        }
+        Exercise exercise = submission.getExercise();
+        Users user = submission.getUser();
+        String audioFilename = submission.getAnswers() != null && submission.getAnswers().get("audioFilename") != null
+                ? String.valueOf(submission.getAnswers().get("audioFilename"))
+                : "";
+        List<Question> questions = questionRepository.findByExerciseIdOrderByOrderingAsc(exercise.getId());
+        Question question = questions.isEmpty() ? null : questions.get(0);
+        String questionPrompt = resolvePrompt(exercise, question);
+
+        Course course = exercise.getLesson() != null ? exercise.getLesson().getSection().getCourse() : null;
+        UUID courseId = course != null ? course.getId() : null;
+        String courseTitle = course != null ? course.getTitle() : null;
+        UUID teacherId = course != null && course.getTeacher() != null ? course.getTeacher().getId() : null;
+
+        return new QueuedSpeakingContext(
+                submission.getId(),
+                user.getId(),
+                user.getFullName(),
+                exercise.getId(),
+                exercise.getTitle(),
+                partOf(exercise),
+                questionPrompt,
+                question != null ? question.getId() : null,
+                audioFilename,
+                submission.getTimeSpent(),
+                courseId,
+                courseTitle,
+                teacherId);
+    }
+
+    private void handleGradingFailure(
+            QueuedSpeakingContext ctx, SpeakingAsrResult partialAsr, Exception failure,
+            int latencyMs, int attemptNumber, int maxAttempts) {
+        String errorCode = failureCode(failure);
+        boolean nonRetryableInput = failure instanceof BadRequestException
+                || (failure instanceof SpeakingGradingException sge && "INVALID_PART".equals(sge.getCode()));
+        boolean quotaOrKeyFailure = failure instanceof LlmQuotaExhaustedException;
+
+        if (!nonRetryableInput && !quotaOrKeyFailure && attemptNumber < maxAttempts) {
+            long delaySec = attemptNumber <= 1 ? 15L : 45L;
+            log.warn("Speaking grading attempt {}/{} failed for submission {} ({}); retrying in {}s",
+                    attemptNumber, maxAttempts, ctx.submissionId(), errorCode, delaySec);
+            transactionTemplate.executeWithoutResult(status ->
+                    reschedulePending(ctx, partialAsr, errorCode, latencyMs, LocalDateTime.now().plusSeconds(delaySec)));
+            return;
+        }
+
+        if (failure instanceof BadRequestException) {
+            log.warn("Speaking submission rejected for submission {}: {}", ctx.submissionId(), failure.getMessage());
+        } else {
+            log.error("Speaking grading failed for submission {} (attempt {}/{}, code {}): {}",
+                    ctx.submissionId(), attemptNumber, maxAttempts, errorCode, failure.getMessage());
+        }
+
+        transactionTemplate.executeWithoutResult(status ->
+                markFailed(ctx, partialAsr, errorCode, latencyMs, quotaOrKeyFailure));
+    }
+
+    private void reschedulePending(
+            QueuedSpeakingContext ctx, SpeakingAsrResult partialAsr, String errorCode,
+            int latencyMs, LocalDateTime nextGradeAt) {
+        UserSubmission submission = userSubmissionRepository.findById(ctx.submissionId())
+                .orElseThrow(() -> new ResourceNotFoundException("Submission", ctx.submissionId()));
+        if (partialAsr != null) {
+            submission.setAnswers(buildAnswersMap(ctx.audioFilename(), partialAsr));
+        }
+        submission.setStatus(SubmissionStatus.PENDING);
+        submission.setGradingErrorCode(errorCode);
+        submission.setNextGradeAt(nextGradeAt);
+        submission.setAiLatencyMs(latencyMs);
+        userSubmissionRepository.saveAndFlush(submission);
+    }
+
+    private void markFailed(
+            QueuedSpeakingContext ctx, SpeakingAsrResult asr, String errorCode,
+            int latencyMs, boolean quotaOrKeyFailure) {
+        UserSubmission submission = userSubmissionRepository.findByIdWithExerciseAndUser(ctx.submissionId())
+                .orElseThrow(() -> new ResourceNotFoundException("Submission", ctx.submissionId()));
+        if (asr != null) {
+            submission.setAnswers(buildAnswersMap(ctx.audioFilename(), asr));
+        }
+        submission.setStatus(SubmissionStatus.FAILED);
+        submission.setAiFeedback(errorCode);
+        submission.setGradingErrorCode(errorCode);
+        submission.setNextGradeAt(null);
+        submission.setAiLatencyMs(latencyMs);
+        userSubmissionRepository.saveAndFlush(submission);
+        finalTestGuard.reopenAfterFailure(ctx.submissionId());
+
+        eventPublisher.publishEvent(new GradingFailedEvent(
+                ctx.submissionId(),
+                ctx.userId(),
+                ctx.exerciseId(),
+                ctx.exerciseTitle(),
+                SkillType.SPEAKING,
+                errorCode));
+
+        if (quotaOrKeyFailure) {
+            eventPublisher.publishEvent(new AiQuotaAlertEvent(SkillType.SPEAKING, errorCode, ctx.submissionId()));
+            if (ctx.teacherId() != null) {
+                eventPublisher.publishEvent(new SubmissionCreatedEvent(
+                        ctx.submissionId(),
+                        ctx.userId(),
+                        ctx.studentName(),
+                        ctx.exerciseId(),
+                        ctx.exerciseTitle(),
+                        SkillType.SPEAKING,
+                        ctx.courseId(),
+                        ctx.courseTitle(),
+                        ctx.teacherId()));
+            }
+        }
+    }
+
+    private void markGraded(
+            QueuedSpeakingContext ctx, SpeakingAsrResult asr, SpeakingGradingResult result, int latencyMs) {
+        UserSubmission submission = userSubmissionRepository.findById(ctx.submissionId())
+                .orElseThrow(() -> new ResourceNotFoundException("Submission", ctx.submissionId()));
+
+        Map<String, Object> answersMap = buildAnswersMap(ctx.audioFilename(), asr);
+        Integer effectiveTimeSpent = ctx.timeSpent() != null
+                ? ctx.timeSpent()
+                : (asr.features() != null ? (int) Math.round(asr.features().durationSec()) : null);
+
+        submission.setAnswers(answersMap);
+        submission.setScore(result.getOverallBand());
+        submission.setAiScore(result.getOverallBand());
+        submission.setAiFeedback(result.getSummary());
+        submission.setAiStructuredFeedback(result.getFeedbackMap());
+        submission.setAiLatencyMs(latencyMs);
+        submission.setTimeSpent(effectiveTimeSpent);
+        submission.setStatus(SubmissionStatus.GRADED);
+        submission.setGradedAt(LocalDateTime.now());
+        submission.setNextGradeAt(null);
+        submission.setGradingErrorCode(null);
+        userSubmissionRepository.saveAndFlush(submission);
+
+        if (ctx.questionId() != null) {
+            questionRepository.findById(ctx.questionId()).ifPresent(question ->
+                    questionAnswerRepository.saveAndFlush(QuestionAnswer.builder()
+                            .submission(submission)
+                            .question(question)
+                            .answerText(asr.transcript())
+                            .mediaUrl(ctx.audioFilename())
+                            .aiPoints(result.getOverallBand())
+                            .aiFeedback(result.getSummary())
+                            .pointsEarned(result.getOverallBand())
+                            .build()));
+        }
+
+        eventPublisher.publishEvent(new SubmissionGradedEvent(
+                submission.getId(),
+                ctx.userId(),
+                ctx.exerciseId(),
+                ctx.exerciseTitle(),
+                SkillType.SPEAKING,
+                result.getOverallBand()));
+        if (ctx.teacherId() != null) {
+            eventPublisher.publishEvent(new SubmissionCreatedEvent(
+                    submission.getId(),
+                    ctx.userId(),
+                    ctx.studentName(),
+                    ctx.exerciseId(),
+                    ctx.exerciseTitle(),
+                    SkillType.SPEAKING,
+                    ctx.courseId(),
+                    ctx.courseTitle(),
+                    ctx.teacherId()));
+        }
+    }
+
+    private Path resolveAudioPath(String audioFilename) {
+        Path baseDir = Paths.get(audioStorageDir).toAbsolutePath().normalize();
+        Path target = baseDir.resolve(audioFilename).normalize();
+        if (!target.startsWith(baseDir)) {
+            throw new BadRequestException("INVALID_AUDIO_FILENAME", "Invalid audio target path");
+        }
+        return target;
+    }
+
     private void recordPracticeSuggestions(UUID submissionId) {
         try {
             practiceItemService.recordSubmissionSuggestions(submissionId);
@@ -223,10 +507,6 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         }
     }
 
-    /**
-     * The learner profile is secondary to the grade: if it cannot be updated now (for example the Knowledge Graph
-     * is down), the graded submission is still returned, and the profile applies it the next time it is read.
-     */
     private void updateLearnerProfile(UUID submissionId) {
         try {
             learnerProfileService.applySubmission(submissionId);
@@ -287,9 +567,6 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         return null;
     }
 
-    /**
-     * Reads the standard 44-byte RIFF/WAVE header if present to compute exact duration from byteRate.
-     */
     private static Double estimateWavDurationSeconds(MultipartFile audio, long totalBytes) {
         if (totalBytes < 44) {
             return 0.0;
@@ -329,7 +606,6 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         } catch (BadRequestException ex) {
             throw ex;
         } catch (IOException | RuntimeException ex) {
-            // RuntimeException too: for example InvalidPathException or a SecurityException from the file system
             log.error("Failed to save uploaded audio file {}", generatedFilename, ex);
             throw new SpeakingGradingException(AUDIO_STORAGE_FAILED, "Could not store the uploaded audio file");
         }
@@ -353,135 +629,6 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
             throw new BadRequestException("AUDIO_TOO_SHORT",
                     "Too little speech was detected. Please speak for longer (at least " + minTranscriptWords + " words)");
         }
-    }
-
-    private PendingGrading startGrading(UUID exerciseId, String username, MultipartFile audio, Integer timeSpent) {
-        Exercise exercise = exerciseRepository.findById(exerciseId)
-                .orElseThrow(() -> new ResourceNotFoundException("Exercise", exerciseId));
-
-        if (exercise.getSkillType() != SkillType.SPEAKING) {
-            throw new BadRequestException("INVALID_EXERCISE", "This exercise is not a Speaking exercise");
-        }
-
-        Users users = userRepository.findByUsername(DbUserDetailsService.normalize(username))
-                .orElseThrow(() -> new UnauthorizedException("Unknown user"));
-
-        if (users.getRole() != Role.STUDENT) {
-            throw new ForbiddenException("Only students can submit exercises");
-        }
-
-        courseAccessService.checkExerciseSubmittable(exercise, username);
-        // Final test: only inside an open session (FR-4.02); the session is closed with this submission
-        FinalTestSession finalTestSession = finalTestGuard.requireOpenSession(exercise, users);
-
-        List<UserSubmission> previous = userSubmissionRepository
-                .findByUserIdAndExerciseIdOrderByAttemptNumberDesc(users.getId(), exerciseId);
-        long usedAttempts = previous.stream().filter(s -> s.getStatus() != SubmissionStatus.FAILED).count();
-        if (exercise.getMaxAttempts() != null && exercise.getMaxAttempts() > 0
-                && usedAttempts >= exercise.getMaxAttempts()) {
-            throw new ConflictException("MAX_ATTEMPTS_REACHED",
-                    "Maximum attempts (" + exercise.getMaxAttempts() + ") reached for this exercise");
-        }
-
-        String extension = validateAudioFile(audio, timeSpent);
-        String audioFilename = UUID.randomUUID() + "." + extension;
-        int attemptNumber = previous.isEmpty() ? 1 : previous.get(0).getAttemptNumber() + 1;
-
-        List<Question> questions = questionRepository.findByExerciseIdOrderByOrderingAsc(exerciseId);
-        Question question = questions.isEmpty() ? null : questions.get(0);
-        String questionPrompt = resolvePrompt(exercise, question);
-
-        UserSubmission submission = saveSubmission(UserSubmission.builder()
-                .user(users)
-                .exercise(exercise)
-                .attemptNumber(attemptNumber)
-                .answers(Map.of("audioFilename", audioFilename))
-                .score(BigDecimal.ZERO)
-                .maxScore(MAX_BAND)
-                .aiModel(llmClient.getModelName())
-                .aiPromptVersion(SpeakingGrader.PROMPT_VERSION)
-                .status(SubmissionStatus.GRADING)
-                .gradingMethod(GradingMethod.AI)
-                .timeSpent(timeSpent)
-                .submittedAt(LocalDateTime.now())
-                .build());
-        finalTestGuard.closeSession(finalTestSession, submission.getId());
-
-        return new PendingGrading(submission.getId(), users.getId(), exercise.getId(), exercise.getTitle(), attemptNumber,
-                partOf(exercise), questionPrompt, question != null ? question.getId() : null, audioFilename, timeSpent);
-    }
-
-    private void markFailed(UUID submissionId, String audioFilename, SpeakingAsrResult asr, Exception failure, int latencyMs) {
-        UserSubmission submission = userSubmissionRepository.findById(submissionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Submission", submissionId));
-        if (asr != null) {
-            submission.setAnswers(buildAnswersMap(audioFilename, asr));
-        }
-        submission.setStatus(SubmissionStatus.FAILED);
-        submission.setAiFeedback(failureCode(failure));
-        submission.setAiLatencyMs(latencyMs);
-        userSubmissionRepository.saveAndFlush(submission);
-        // A failed final test attempt gives its session back, so the learner can try again in the same session
-        finalTestGuard.reopenAfterFailure(submissionId);
-    }
-
-    private SpeakingSubmissionResultResponse markGraded(
-            PendingGrading pending, SpeakingAsrResult asr, SpeakingGradingResult result, int latencyMs) {
-        UserSubmission submission = userSubmissionRepository.findById(pending.submissionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Submission", pending.submissionId()));
-
-        Map<String, Object> answersMap = buildAnswersMap(pending.audioFilename(), asr);
-        Integer effectiveTimeSpent = pending.timeSpent() != null
-                ? pending.timeSpent()
-                : (asr.features() != null ? (int) Math.round(asr.features().durationSec()) : null);
-
-        submission.setAnswers(answersMap);
-        submission.setScore(result.getOverallBand());
-        submission.setAiScore(result.getOverallBand());
-        submission.setAiFeedback(result.getSummary());
-        submission.setAiStructuredFeedback(result.getFeedbackMap());
-        submission.setAiLatencyMs(latencyMs);
-        submission.setTimeSpent(effectiveTimeSpent);
-        submission.setStatus(SubmissionStatus.GRADED);
-        submission.setGradedAt(LocalDateTime.now());
-        userSubmissionRepository.saveAndFlush(submission);
-
-        if (pending.questionId() != null) {
-            questionRepository.findById(pending.questionId()).ifPresent(question ->
-                    questionAnswerRepository.saveAndFlush(QuestionAnswer.builder()
-                            .submission(submission)
-                            .question(question)
-                            .answerText(asr.transcript())
-                            .mediaUrl(pending.audioFilename())
-                            .aiPoints(result.getOverallBand())
-                            .aiFeedback(result.getSummary())
-                            .pointsEarned(result.getOverallBand())
-                            .build()));
-        }
-
-        return SpeakingSubmissionResultResponse.builder()
-                .submissionId(submission.getId())
-                .exerciseId(pending.exerciseId())
-                .exerciseTitle(pending.exerciseTitle())
-                .attemptNumber(pending.attemptNumber())
-                .overallBand(result.getOverallBand())
-                .outOfCalibrationRange(result.isOutOfCalibrationRange())
-                .status(SubmissionStatus.GRADED)
-                .gradingMethod(GradingMethod.AI)
-                .timeSpent(effectiveTimeSpent)
-                .submittedAt(submission.getSubmittedAt())
-                .part(result.getPart())
-                .transcript(asr.transcript())
-                .asrModel(asr.asrModel())
-                .features(asr.toFeaturesMap())
-                .pronunciation(asr.toPronunciationMap())
-                .summary(result.getSummary())
-                .improvements(result.getImprovements())
-                .aiModel(submission.getAiModel())
-                .aiPromptVersion(submission.getAiPromptVersion())
-                .aiLatencyMs(submission.getAiLatencyMs())
-                .rawFeedback(result.getFeedbackMap())
-                .build();
     }
 
     private static Map<String, Object> buildAnswersMap(String audioFilename, SpeakingAsrResult asr) {
@@ -516,6 +663,12 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     }
 
     private static String failureCode(Exception ex) {
+        if (ex instanceof LlmQuotaExhaustedException qex) {
+            return qex.getCode();
+        }
+        if (ex instanceof LlmBusyException) {
+            return "LLM_BUSY";
+        }
         if (ex instanceof BadRequestException bre) {
             return bre.getCode();
         }

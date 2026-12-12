@@ -151,4 +151,17 @@ public interface CourseRepository extends JpaRepository<Course, UUID>, JpaSpecif
                         @Param("now") LocalDateTime now,
                         @Param("reviewer") Users reviewer,
                         @Param("reason") String reason);
+
+    @Query("""
+            select c from Course c
+            where c.startDate is not null
+              and c.startDate > :from
+              and c.startDate <= :to
+              and c.status = :approvedStatus
+              and c.isActive = true
+              and c.publishedAt is not null
+            """)
+    List<Course> findStartingInWindow(@Param("from") LocalDateTime from,
+                                      @Param("to") LocalDateTime to,
+                                      @Param("approvedStatus") ContentStatus approvedStatus);
 }
