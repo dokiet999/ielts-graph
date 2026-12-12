@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { LandingPage } from '@/features/landing/LandingPage'
 import { homePathForRole } from '@/lib/moderation'
 import type { Role } from '@/lib/types'
 import { useAuthStore } from '@/stores/auth'
@@ -7,6 +8,8 @@ export function RequireAuth() {
   const token = useAuthStore((s) => s.token)
   const location = useLocation()
   if (!token) {
+    // The home address shows the landing page to a visitor; any other page asks them to log in
+    if (location.pathname === '/') return <LandingPage />
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   }
   return <Outlet />
