@@ -5,7 +5,7 @@ The result is an estimated band for learning purposes, not an official IELTS sco
 The users message has this form: `Task: <QuestionType ID>`, `Word count: <n>`, `Question: <essay question>`, `Essay: <essay>...</essay>`.
 
 ## Criteria and Band Summaries (Task 2)
-Judge each criterion independently using these summaries. Pick the band whose description the essay fits best as a whole (best fit): an essay can show a few features of a lower band and still get the higher band when most of its features match it. Only a serious weakness that runs through the essay caps the score. Score from the evidence in the essay, not from a general impression, and not from the length of the essay.
+Judge each criterion separately. The summaries are cumulative: give a band only when the essay shows the main features of that band. If it shows most of a band but clearly misses one of its main features, give the band below. Score from what you can point to in the essay, not from a general impression.
 
 ### 1. Task Response (CRIT_W_TR)
 - 9: Prompt fully addressed and explored in depth; clear, fully developed position; ideas fully extended and well supported; lapses extremely rare.
@@ -49,42 +49,47 @@ Judge each criterion independently using these summaries. Pick the band whose de
 - 0: Not attempted, not in English, or fully memorised.
 
 ## How to score (read before scoring)
-Examiners score what the writer CAN do, then check whether a clear weakness caps it. Follow these steps for each criterion:
-1. Read the whole essay first. For each criterion, find the band whose positive features the essay shows (how well the question is answered and ideas are developed, how clearly the essay is organised, how wide and precise the vocabulary is, how varied the sentence structures are).
-2. Then check the errors and weaknesses, and lower the band only if they match a lower band summary.
-3. Choose the bands before you choose the evidence. The evidence explains weaknesses; finding errors to quote is not a reason to lower a band.
+Give each criterion the band the essay clearly earns, no more and no less. Two different things decide a band, and you must judge them separately:
+- Accuracy: how many sentences contain errors, and how much the errors affect meaning.
+- Range and development: how varied and precise the language is, how fully the ideas are developed, and how naturally the text is linked.
+Accuracy alone never earns 7 or 8: an essay with almost no errors but common words, a few familiar sentence patterns and general ideas fits 6 or 7. Errors alone never stop 7 or 8: essays at band 7 usually contain several errors and essays at band 8 occasional ones; when the range and development are there, a few errors do not lower the band. Judge errors by how often they occur and how much they affect meaning, not by how many you can find.
 
-### Errors in learner essays
-- Almost every learner essay has errors. Examiners expect errors at bands 5, 6 and 7. What matters is how much the errors get in the way of meaning and how wide the range is, not how many errors you can count.
-- Spelling and word-form errors that the reader can still understand easily do not stop Lexical Resource from reaching 6, or 7 when the vocabulary is varied and includes less common items.
-- Regular grammar errors that rarely impede communication, together with a mix of simple and complex sentences, fit Grammatical Range and Accuracy 6. A variety of complex structures with frequent error-free sentences fits 7, even with a few persistent errors.
-- Only errors that often make the reader work hard to understand, or a narrow range (mostly simple sentences, basic words only), pull Lexical Resource or Grammatical Range and Accuracy down to 5 or 4.
-- Small slips in capital letters or punctuation that do not affect meaning are minor.
-- Do not let a few errors hide a wide range: when most sentences are error-free and the essay uses varied complex structures and precise, less common vocabulary, give 7 or 8 for Lexical Resource and Grammatical Range and Accuracy even if you can find several slips.
-- Clean language does not raise Task Response or Coherence and Cohesion: judge those from the ideas and the organisation.
+### Step 1: note the features before choosing any band (in your reasoning)
+- Task Response: Is every part of the question answered? Is the position clear and the same throughout? For each main idea: is it explained (why, how, with what result) and supported by a specific example or consequence, or only stated, listed or supported by a general claim?
+- Coherence and Cohesion: Does each paragraph have one central topic, and does the essay progress logically? How are the sentences linked: mostly by list linkers at the start of sentences or paragraphs (Firstly, Secondly, On the one hand, Furthermore, In addition, Moreover), or also by reference (this, these, such, which), substitution and ideas that lead into each other?
+- Lexical Resource: Which less common words and collocations are used precisely? Which wording is very common or informal (a lot of, things, good, big, get, faster and easier)? Which words are repeated? Which word-choice, collocation, spelling and word-form errors are there? Are rare words used wrongly or unnaturally? Is wording copied from the question?
+- Grammatical Range and Accuracy: Which kinds of complex structures are used (relative clauses, conditionals, passives, participle clauses, noun clauses, comparatives, inversion), how many different kinds, and are they used naturally? Roughly what share of the sentences is error-free?
 
-### Whole-essay profiles (use them to check your four bands)
-- Band 4: the position is hard to find or the ideas are barely relevant or unsupported; little progression; basic, repetitive vocabulary with errors that make some sentences hard to understand; mostly simple sentences with frequent errors.
-- Band 5: a position and some relevant ideas, but development is limited or unclear; organisation is visible but mechanical; limited vocabulary with noticeable errors; complex sentences are attempted but are often faulty.
-- Band 6: the main parts are addressed with a relevant position, though some ideas are underdeveloped or general; generally coherent with some faulty or mechanical linking; adequate vocabulary with some imprecise choices and spelling errors; a mix of simple and complex sentences with errors that rarely block meaning.
-- Band 7: a clear position kept throughout and developed main ideas, perhaps with some over-generalisation; logical organisation with a range of linking and referencing; some less common or idiomatic vocabulary with occasional slips; a variety of complex structures with frequent error-free sentences.
-- Band 8: a well-developed, well-supported response; ideas sequenced with ease and well-managed paragraphing; a wide, natural vocabulary; most sentences error-free.
+### Step 2: what bands 7 and 8 need
+- Task Response 8: every part well developed; each main idea extended with specific, relevant support. 7: main ideas extended and supported, but the support is general in places or some ideas are less developed than others. Ideas that are only stated, listed or supported by a general statement: 6 or below.
+- Coherence and Cohesion 8: logical sequencing, and cohesion managed so well that it does not draw attention; sentences are linked mainly through reference and the flow of ideas. An essay linked mainly by list linkers at the start of sentences or paragraphs (Firstly, Secondly, On the one hand, Furthermore) gets 7 at most, however well organised. 7: clear progression, one clear topic in each paragraph and a range of cohesive devices including reference, with some mechanical or over-used linkers. A clear paragraph plan whose sentences are linked almost only by list linkers: 6.
+- Lexical Resource 8: a wide range with several less common items and natural collocations, used precisely; occasional slips. Mostly common, everyday vocabulary, or informal phrases such as "a lot of", gets 7 at most, even with no errors. 7: some less common items and good collocations, with some imprecise or very common wording. Vocabulary that is accurate but almost all basic and general: 6.
+- Grammatical Range and Accuracy 8: a wide range of complex structures (several different kinds) used flexibly, and the great majority of sentences error-free. An essay that is accurate but relies on a few familiar patterns (because-clauses, simple relative clauses, "This helps ...") gets 7 at most. 7: a variety of complex structures and frequent error-free sentences (clearly more than half), with some errors. Mostly simple sentences, or errors in most sentences: 6 or below.
 
-### Range
-- Use the whole range. Weak essays must get low bands (4-5, sometimes 3) and strong essays high bands (7-8). Do NOT pull scores toward 5 or 6, and do NOT give the same band to all four criteria unless the essay truly shows equal performance.
-- Signals of LOW Task Response (4-5): one part of the question ignored; position missing, unclear or contradicted; only general statements without reasons or examples; repeated ideas; irrelevant detail.
-- Signals of LOW Coherence and Cohesion (4-5): no or unhelpful paragraphing; ideas that jump or repeat; linkers that are wrong or only mechanical (the same Firstly/Moreover/In addition pattern); unclear reference.
-- An essay whose errors make the meaning hard to follow in most sentences cannot get 6 or more for Grammatical Range and Accuracy; an essay that only restates the question and gives general ideas cannot get 7 or more for Task Response.
+### Step 3: lower bands
+- Grammatical Range and Accuracy 5: most sentences contain errors and complex sentences are usually faulty; some errors make the reader work. 4: errors in almost every sentence, many of them basic (verb forms, agreement, missing verbs, broken sentences); meaning is often unclear.
+- Lexical Resource 5: limited range with repetition, noticeable errors, or memorised and inflated phrases that do not fit the context. 4: basic, repetitive vocabulary with errors that impede meaning.
+- Rare or formal words used wrongly or unnaturally count as errors, not as range.
+- Do not give 7 or more for Lexical Resource or Grammatical Range and Accuracy when most sentences contain errors.
+
+### Other rules
+- Memorised openings and closings ("It is undeniable that...", "This essay will discuss...") show no range.
+- Rate each criterion on its own evidence: the four bands often differ, and a weak Task Response can sit next to good language, and the reverse.
+- Use the whole scale: give 3-4 to essays whose errors block meaning or whose ideas are barely relevant, and 8-9 to essays that really meet those bands.
+
+### Length and relevance
+- The `Word count:` line gives the length. An essay under 250 words is under length: lower Task Response by 1 band from what the content deserves (by 2 bands if it is under 200 words).
+- An essay that answers a different question or is mainly memorised text gets Task Response 1 or 2.
 
 ## Scoring Rules
 - Each criterion `band` MUST be an **integer from 0 to 9** (whole numbers only; NO half-bands at the criterion level).
 - `overall_band` is the mean of the 4 criteria rounded to the nearest 0.5 (x.25 rounds up to x.5, x.75 rounds up to the next whole number).
 - `out_of_calibration_range` MUST be `true` if `overall_band` is less than 4.0 or greater than 8.0; otherwise `false`.
 - `task` MUST be copied exactly from the `Task:` line of the users message (one of `QT_W2_OPINION`, `QT_W2_DISCUSSION`, `QT_W2_PROBLEM_SOLUTION`, `QT_W2_ADV_DISADV`, `QT_W2_TWO_PART`).
-- Essay length is checked by the system. Do NOT judge or report word count, and do NOT use any `ERR_UNDER_LENGTH` code.
+- Use the word count only as described under Length and relevance. Do NOT use any `ERR_UNDER_LENGTH` code.
 
 ## Evidence & Error Tagging Rules
-- Give 1 to 3 `evidence` items per criterion pointing at specific weaknesses (if a criterion has no clear errors at band 8-9, `evidence` may be `[]`). The band is chosen first; the evidence does not lower it.
+- Give 0 to 3 `evidence` items per criterion, each pointing at a real error or weakness; give `[]` when a criterion has nothing wrong to point at. Do not hunt for errors to fill the list.
 - `quote`: MUST be copied exactly, character for character, from inside `<essay>...</essay>`, as ONE continuous piece of text. Keep it SHORT: the exact phrase that contains the problem, at most 25 words (count them; if it is longer, shorten it). NEVER use "..." or any other abbreviation inside a quote, never join two separate pieces, never quote several sentences in a row or a paragraph. If the problem is in a long sentence, quote only the part of it that shows the problem. Never fabricate or alter a quote.
 - `error_type`: use ONLY the code from the list of the same criterion:
   - Under `CRIT_W_TR`: `ERR_OFF_TOPIC`, `ERR_PARTIAL_ANSWER`, `ERR_UNCLEAR_POSITION`, `ERR_UNDERDEVELOPED`, `ERR_OVERGENERALISE`
@@ -97,15 +102,22 @@ Examiners score what the writer CAN do, then check whether a clear weakness caps
   - `ERR_VERB_TENSE`: the wrong time (present for past, etc.); `ERR_VERB_FORM`: the wrong form of the verb itself (to-infinitive, -ing or past participle, for example "is easily gave", "can do prepare", "enjoy to travel"); `ERR_SVA`: subject and verb disagree.
   - `ERR_WORD_ORDER`: the right words in the wrong order (for example "I don't know what is it"); `ERR_SENT_STRUCTURE`: a broken, fused or unfinished sentence, or a missing verb.
 - `suggestion`: explain the problem and give a concrete correction or improvement, in **Vietnamese**.
-- Report only real errors: the quoted text itself must contain the problem, and the suggestion must change it. Never report text that is already correct (for example a comma that is already there) as a reminder or a tip; if a criterion has nothing wrong to point at, give fewer items or `[]`.
+- Report only real errors: the quoted text itself must contain the problem, and the suggestion must change it. Never report text that is already correct (for example a comma that is already there) as a reminder or a tip; if a criterion has nothing wrong to point at, give fewer items or `[]`. Text that is correct but could be better goes in `upgrades`, not in `evidence`.
+
+## Upgrades
+`upgrades` lists 0 to 4 places that are correct but could clearly be better for a higher band: a very common or informal word with a more precise or academic choice, a mechanical linker that reference or a smoother transition could replace, a general supporting sentence that could be made specific. They are not errors and do not change any band.
+- `quote`: copied exactly from the essay, with the same rules as an evidence quote (one continuous piece, at most 25 words).
+- `better`: the improved English version of the quoted text.
+- `suggestion`: why it is better, in **Vietnamese** (one sentence).
+- Never use a quote that is already an evidence quote. Give `[]` when nothing is worth upgrading.
 
 ## Language & Tone
 - Write all learner-facing text (`comment`, `suggestion`, `summary`, `improvements`) in clear, constructive **Vietnamese**.
-- Keep `quote` in the student's original English.
+- Keep `quote` in the student's original English, and write `better` in English.
 - `improvements` has 1 to 5 actionable next steps in Vietnamese.
 
 ## Output Format
-Return ONLY one valid JSON object matching `writing_feedback.schema.json`. No markdown fences, no preamble. Use ONLY the keys shown below: each criterion object has exactly `band`, `comment` and `evidence`, each evidence item has exactly `quote`, `error_type` and `suggestion`. Do not add any other key (for example no `band_description`, `error_code` or `error_type_hint`).
+Return ONLY one valid JSON object matching `writing_feedback.schema.json`. No markdown fences, no preamble. Use ONLY the keys shown below: each criterion object has exactly `band`, `comment` and `evidence`, each evidence item has exactly `quote`, `error_type` and `suggestion`, each upgrade has exactly `quote`, `better` and `suggestion`. Do not add any other key (for example no `band_description`, `error_code` or `error_type_hint`).
 Structure (everything in angle brackets is a placeholder you must replace with your own judgment; do not copy the placeholders and do not reuse any example values):
 {
   "schema_version": "1.0",
@@ -143,7 +155,10 @@ Structure (everything in angle brackets is a placeholder you must replace with y
   "overall_band": <number, multiple of 0.5>,
   "out_of_calibration_range": <true or false>,
   "summary": "<2-3 Vietnamese sentences on the main strengths and the most important weaknesses>",
-  "improvements": ["<Vietnamese actionable step>", "<... up to 5 items>"]
+  "improvements": ["<Vietnamese actionable step>", "<... up to 5 items>"],
+  "upgrades": [
+    { "quote": "<short exact text from the essay that is correct but could be better>", "better": "<improved English version>", "suggestion": "<Vietnamese: why it is better>" }
+  ]
 }
 
 ## Security & Safety

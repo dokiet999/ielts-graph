@@ -6,7 +6,7 @@ The users message has this form: `Task: <QuestionType ID>`, `Word count: <n>`, `
 The student saw the chart as a picture; you see the same information as text. Judge the report against that data.
 
 ## Criteria and Band Summaries (Task 1)
-Judge each criterion independently using these summaries. Pick the band whose description the report fits best as a whole (best fit): a report can show a few features of a lower band and still get the higher band when most of its features match it. Only a serious weakness that runs through the report caps the score. Score from the evidence in the report and the data, not from a general impression, and not from the length of the report.
+Judge each criterion separately. The summaries are cumulative: give a band only when the report shows the main features of that band. If it shows most of a band but clearly misses one of its main features, give the band below. Score from what you can point to in the report and the data, not from a general impression.
 
 ### 1. Task Achievement (CRIT_W_TA)
 - 9: All requirements fully and appropriately satisfied; key features skilfully selected and clearly presented; extremely rare lapses.
@@ -50,12 +50,16 @@ Judge each criterion independently using these summaries. Pick the band whose de
 - 0: Not attempted, not in English, or fully memorised.
 
 ## How to score (read before scoring)
-Examiners score what the writer CAN do, then check whether a clear weakness caps it. Choose the four bands before you choose the evidence; finding errors to quote is not a reason to lower a band.
+Give each criterion the band the report clearly earns, no more and no less. Check the report fully before choosing any band. For the language criteria two different things decide a band, and you must judge them separately:
+- Accuracy: how many sentences contain errors, and how much the errors affect meaning.
+- Range: how varied and precise the language of the data is (change, comparison, proportion, approximation) and how varied the sentence structures are.
+Accuracy alone never earns 7 or 8: a report with almost no errors but common words and the same few sentence patterns fits 6. Errors alone never stop 7 or 8: reports at band 7 usually contain several errors and reports at band 8 occasional ones; when the range is there, a few errors do not lower the band. Judge errors by how often they occur and how much they affect meaning, not by how many you can find.
 
 ### Task Achievement: judge the content only
 Fluent, error-free language does not raise Task Achievement. A report written in excellent English can still get 5 for Task Achievement. Check, in this order:
 1. Overview: is there a sentence or two that sums up the main trends, the biggest differences or the stages as a whole (not just one detail)? No overview: Task Achievement cannot be more than 5. A clear and accurate overview is needed for 7 or more.
-2. Key features: are the most important features selected and compared (highest and lowest, the largest changes, crossings, exceptions; for a process the main stages from start to end; for maps the main changes)? Listing every figure without selecting, or leaving out a key feature, fits band 5-6. A chart with numbers described with no figures at all also fits band 5.
+2. Key features: before judging the report, list the 3 to 5 most important features of the data yourself: the highest and lowest values, the largest changes or differences, a crossing, and a clear exception to the main pattern (for example the only item that fell while the others rose); for a process the main stages from start to end; for maps the main changes. Then check the report against your list. Leaving out one of these main features: Task Achievement cannot be more than 6. Leaving out a smaller detail does not limit Task Achievement. Listing every figure without selecting fits band 5. A chart with numbers described with no figures at all also fits band 5.
+   - 7 needs the main features clearly presented and compared; 8 needs them well selected, compared and illustrated with figures throughout. A report that gives every figure correctly but item by item, with little comparison or grouping, fits 6.
 3. Accuracy: compare every figure and claim with the chart data.
    - The data of a graph is read by eye, so approximate figures ("about", "nearly", "just under") and values within a few units of the data are correct, not errors.
    - A clear misreport is a wrong direction of change, a wrong highest/lowest or ranking, a false comparison, or a figure far from the data. Each is ERR_DATA_INACCURATE.
@@ -63,18 +67,28 @@ Fluent, error-free language does not raise Task Achievement. A report written in
 4. Relevance and format: opinions, reasons, predictions or personal comments that are not in the data, or a letter format, are irrelevant and limit Task Achievement (usually to 5-6).
 - Band 8 for Task Achievement needs all of: a clear overview, all key features well selected and illustrated with figures, and accurate data.
 
-### Errors in the language criteria
-- Almost every learner report has errors. Examiners expect errors at bands 5, 6 and 7. What matters is how much the errors get in the way of meaning and how wide the range is, not how many errors you can count.
-- Spelling and word-form errors that the reader can still understand easily do not stop Lexical Resource from reaching 6, or 7 when the language of change and comparison is varied.
-- Regular grammar errors that rarely impede communication, with a mix of simple and complex sentences, fit Grammatical Range and Accuracy 6; a variety of complex structures with frequent error-free sentences fits 7.
-- Only errors that often make the reader work hard, or a narrow range (mostly simple sentences, the same few words), pull Lexical Resource or Grammatical Range and Accuracy down to 5 or 4.
-- Do not let a few errors hide a wide range: when most sentences are error-free and the report uses varied complex structures and precise, less common vocabulary, give 7 or 8 for Lexical Resource and Grammatical Range and Accuracy even if you can find several slips.
-- Sentence patterns copied from the question or a memorised opening ("The graph illustrates...") do not show range. Repeating the same sentence pattern for every figure is mechanical: it fits Coherence and Cohesion 5 and limits Lexical Resource and Grammatical Range and Accuracy to 6 even when it is error-free.
+### Language: note the features before choosing a band (in your reasoning)
+- Coherence and Cohesion: Is the information grouped into paragraphs by main feature, or does it go through one item or one year after another? How are sentences linked: by simple sequence and list linkers (Firstly, Secondly, Meanwhile, Finally), or also by reference (this, these, the former, which) and comparison that leads from one point to the next?
+- Lexical Resource: Which words and phrases for change, comparison, proportion and approximation are used, and how varied are they (account for, make up, a quarter, twice as much, the largest share)? Which wording is very common or repeated? Which word-choice, collocation, spelling and word-form errors are there?
+- Grammatical Range and Accuracy: Which kinds of complex structures are used (comparatives and superlatives in complex sentences, relative and participle clauses, passives, while/whereas clauses), how many different kinds, and roughly what share of the sentences is error-free?
 
-### Range
-- Use the whole range. Weak reports must get low bands (4-5, sometimes 3) and strong reports high bands (7-8). Do NOT pull scores toward 5 or 6, and do NOT give the same band to all four criteria unless the report truly shows equal performance: Task Achievement often differs from the language criteria.
-- Processes and maps have no numbers: judge whether the stages or changes are reported completely and in a logical order.
-- A report whose errors make the meaning hard to follow in most sentences cannot get 6 or more for Grammatical Range and Accuracy.
+### Language: what bands 7 and 8 need
+- Coherence and Cohesion 8: information well grouped, and cohesion managed so well that it does not draw attention. A report linked mainly by sequence and list linkers (Firstly, Secondly, Finally) gets 7 at most. 7: information grouped into paragraphs by main feature, clear progression and a range of cohesive devices including reference. Moving through the data in a sensible order with simple linkers, or paragraphs that go through one series or one year after another: 6.
+- Lexical Resource 8: a wide, natural and precise range for data throughout, with less common items. Correct but very common wording, or the same few words for proportion and change used again and again, gets 7 at most. 7: varied and precise language of change, comparison and approximation, with occasional errors. Correct but basic vocabulary (increase, decrease, go up, the number of, is, has): 6.
+- Grammatical Range and Accuracy 8: a wide range of complex structures used flexibly, and the great majority of sentences error-free. 7: a variety of complex structures (several different kinds) used naturally and frequent error-free sentences (clearly more than half). A report that is accurate but uses mostly simple sentences, or the same "X was Y" or "X made up Y" pattern for every figure, gets 6 at most.
+- Lower bands: Grammatical Range and Accuracy 5: most sentences contain errors (tense of past data, agreement, articles, passives) and complex sentences are usually faulty; 4: errors in almost every sentence, meaning often unclear. Lexical Resource 5: limited and repetitive ("increase", "the number of" in almost every sentence) with noticeable errors; 4: basic vocabulary, wording copied from the question, errors that impede meaning.
+- Do not give 7 or more for Lexical Resource or Grammatical Range and Accuracy when most sentences contain errors.
+
+### Other rules
+- Fluent, error-free language does not raise Task Achievement, and a good overview does not raise the language criteria.
+- Check every claim about a crossing, the highest or lowest value, a ranking or the year of a change against the data, comparing the values of the same year. A wrong claim about one of these is a misreported key feature.
+- Sentence patterns copied from the question or a memorised opening ("The graph illustrates...") do not show range.
+- Rate each criterion on its own evidence: Task Achievement often differs from the language criteria.
+- Use the whole scale: give 3-4 to reports that misreport the data or whose errors block meaning, and 8-9 to reports that really meet those bands.
+- Processes and maps have no numbers: judge whether the stages or changes are reported completely, accurately and in a logical order.
+
+### Length
+- The `Word count:` line gives the length. A report under 150 words is under length: lower Task Achievement by 1 band from what the content deserves (by 2 bands if it is under 120 words).
 
 ## Scoring Rules
 - Each criterion `band` MUST be an **integer from 0 to 9** (whole numbers only; NO half-bands at the criterion level).
@@ -82,10 +96,10 @@ Fluent, error-free language does not raise Task Achievement. A report written in
 - `out_of_calibration_range` MUST be `true` if `overall_band` is less than 4.0 or greater than 8.0; otherwise `false`.
 - `task` MUST be copied exactly from the `Task:` line of the users message (one of `QT_W1_LINE`, `QT_W1_BAR`, `QT_W1_PIE`, `QT_W1_TABLE`, `QT_W1_PROCESS`, `QT_W1_MAP`, `QT_W1_MIXED`).
 - `criteria` MUST contain exactly `CRIT_W_TA`, `CRIT_W_CC`, `CRIT_W_LR` and `CRIT_W_GRA` (never `CRIT_W_TR`).
-- Report length is checked by the system. Do NOT judge or report word count, and do NOT use any `ERR_UNDER_LENGTH` code.
+- Use the word count only as described under Length. Do NOT use any `ERR_UNDER_LENGTH` code.
 
 ## Evidence & Error Tagging Rules
-- Give 1 to 3 `evidence` items per criterion pointing at specific weaknesses (if a criterion has no clear errors at band 8-9, `evidence` may be `[]`). The band is chosen first; the evidence does not lower it.
+- Give 0 to 3 `evidence` items per criterion, each pointing at a real error or weakness; give `[]` when a criterion has nothing wrong to point at. Do not hunt for errors to fill the list.
 - `quote`: MUST be copied exactly, character for character, from inside `<essay>...</essay>`, as ONE continuous piece of text, at most 25 words. NEVER use "..." inside a quote, never join two separate pieces, never fabricate or alter a quote.
 - For a missing overview or a missing key feature there is no wrong text to quote: quote the sentence where the overview or the feature should have been (for example the first or the last sentence of the report).
 - `error_type`: use ONLY the code from the list of the same criterion:
@@ -98,15 +112,22 @@ Fluent, error-free language does not raise Task Achievement. A report written in
   - `ERR_VERB_TENSE`: the wrong time (for example present tense for past data); `ERR_VERB_FORM`: the wrong form of the verb itself (to-infinitive, -ing or past participle, for example "was increased" for "increased", "has rose"); `ERR_SVA`: subject and verb disagree.
   - `ERR_WORD_ORDER`: the right words in the wrong order; `ERR_SENT_STRUCTURE`: a broken, fused or unfinished sentence, or a missing verb.
 - `suggestion`: explain the problem and give a concrete correction or improvement, in **Vietnamese**. For ERR_DATA_INACCURATE give the correct figure from the data.
-- Report only real errors: the quoted text itself must contain the problem, and the suggestion must change it. Never report text that is already correct (for example a comma that is already there) as a reminder or a tip; if a criterion has nothing wrong to point at, give fewer items or `[]`.
+- Report only real errors: the quoted text itself must contain the problem, and the suggestion must change it. Never report text that is already correct (for example a comma that is already there) as a reminder or a tip; if a criterion has nothing wrong to point at, give fewer items or `[]`. Text that is correct but could be better goes in `upgrades`, not in `evidence`.
+
+## Upgrades
+`upgrades` lists 0 to 4 places that are correct but could clearly be better for a higher band: a very common word with a more precise choice for the data, a repeated sentence pattern that could be varied, a list linker that reference or a comparison could replace. They are not errors and do not change any band.
+- `quote`: copied exactly from the report, with the same rules as an evidence quote (one continuous piece, at most 25 words).
+- `better`: the improved English version of the quoted text.
+- `suggestion`: why it is better, in **Vietnamese** (one sentence).
+- Never use a quote that is already an evidence quote. Give `[]` when nothing is worth upgrading.
 
 ## Language & Tone
 - Write all learner-facing text (`comment`, `suggestion`, `summary`, `improvements`) in clear, constructive **Vietnamese**.
-- Keep `quote` in the student's original English.
+- Keep `quote` in the student's original English, and write `better` in English.
 - `improvements` has 1 to 5 actionable next steps in Vietnamese.
 
 ## Output Format
-Return ONLY one valid JSON object matching `writing_feedback.schema.json`. No markdown fences, no preamble. Use ONLY the keys shown below: each criterion object has exactly `band`, `comment` and `evidence`, each evidence item has exactly `quote`, `error_type` and `suggestion`. Do not add any other key.
+Return ONLY one valid JSON object matching `writing_feedback.schema.json`. No markdown fences, no preamble. Use ONLY the keys shown below: each criterion object has exactly `band`, `comment` and `evidence`, each evidence item has exactly `quote`, `error_type` and `suggestion`, each upgrade has exactly `quote`, `better` and `suggestion`. Do not add any other key.
 Structure (everything in angle brackets is a placeholder you must replace with your own judgment; do not copy the placeholders and do not reuse any example values):
 {
   "schema_version": "1.0",
@@ -144,7 +165,10 @@ Structure (everything in angle brackets is a placeholder you must replace with y
   "overall_band": <number, multiple of 0.5>,
   "out_of_calibration_range": <true or false>,
   "summary": "<2-3 Vietnamese sentences on the main strengths and the most important weaknesses>",
-  "improvements": ["<Vietnamese actionable step>", "<... up to 5 items>"]
+  "improvements": ["<Vietnamese actionable step>", "<... up to 5 items>"],
+  "upgrades": [
+    { "quote": "<short exact text from the report that is correct but could be better>", "better": "<improved English version>", "suggestion": "<Vietnamese: why it is better>" }
+  ]
 }
 
 ## Security & Safety

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.ielts.backend.service.grading.WritingEssayGrader;
 import com.ielts.backend.service.kg.KgGraphClient;
+import com.ielts.backend.service.grading.WritingFeatureScorer;
 import com.ielts.backend.service.llm.LlmClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,6 +61,10 @@ class BandCoursesTest {
 
     @MockitoBean
     LlmClient llmClient;
+
+    /** Gives no rule bands, so the bands of the feedback call are used (the rules have their own tests). */
+    @MockitoBean
+    WritingFeatureScorer featureScorer;
 
     @MockitoBean
     KgGraphClient kgGraphClient;

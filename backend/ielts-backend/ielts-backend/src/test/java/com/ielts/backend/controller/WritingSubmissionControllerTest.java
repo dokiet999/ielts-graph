@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ielts.backend.dto.request.WritingSubmissionRequest;
 import com.ielts.backend.exception.customException.LlmTimeoutException;
 import com.ielts.backend.exception.customException.LlmUnavailableException;
+import com.ielts.backend.service.grading.WritingFeatureScorer;
 import com.ielts.backend.service.llm.LlmClient;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -59,6 +60,10 @@ class WritingSubmissionControllerTest {
 
     @MockitoBean
     LlmClient llmClient;
+
+    /** Gives no rule bands, so the bands of the feedback call are used (the rules have their own tests). */
+    @MockitoBean
+    WritingFeatureScorer featureScorer;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private String sampleJson;

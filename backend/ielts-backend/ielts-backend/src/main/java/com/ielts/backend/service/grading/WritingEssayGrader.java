@@ -40,18 +40,37 @@ public class WritingEssayGrader {
      * v1.3: the essay can no longer close the {@code <essay>} tag (see {@link PromptSanitizer}).
      * v1.4: positive-first scoring, error tolerance and band profiles (less pull toward 5-6); new codes
      * ERR_OVERGENERALISE, ERR_INFORMAL_STYLE, ERR_VERB_FORM and ERR_WORD_ORDER.
+     * v2.0: weak and short essays were scored too high. Cumulative band summaries, accuracy anchors for Lexical
+     * Resource and Grammatical Range and Accuracy, rules against over-scoring, Task Response lowered for an essay
+     * under 250 words, and Task Response 1-2 for an off-topic essay. Same output schema and error codes.
+     * v3.0: clean but plain essays were scored too high and real learner essays with errors too low. Accuracy and
+     * range are judged apart: the features of each criterion are noted first, bands 7 and 8 need range and
+     * development (not only few errors), a few errors do not stop 7 or 8, the general pull toward lower bands is
+     * gone, evidence may be empty, and correct text that could be better goes in the new optional {@code upgrades}.
      */
-    public static final String PROMPT_VERSION = "writing-v1.5";
+    public static final String PROMPT_VERSION = "writing-v3.0";
     /**
      * Task 1 has its own prompt. v1.1: Task Achievement judged on content only (overview, key features, data
      * accuracy with a tolerance for figures read by eye), same error tolerance as Task 2. The report is sanitized
-     * the same way as a Task 2 essay.
+     * the same way as a Task 2 essay. v2.0: reports were scored too high. The key features are listed from the
+     * data before the report is judged (one missing caps Task Achievement at 6), anchors for Coherence and Cohesion
+     * and the language criteria (accuracy alone does not give 7 or more), and Task Achievement lowered for a report
+     * under 150 words.
+     * v3.0: as Task 2 v3.0 (accuracy and range judged apart, features first, optional {@code upgrades}); the key
+     * features are the 3 to 5 main ones, and leaving out a smaller detail no longer limits Task Achievement.
      */
-    public static final String TASK_1_PROMPT_VERSION = "writing-task1-v1.2";
+    public static final String TASK_1_PROMPT_VERSION = "writing-task1-v3.0";
+    /**
+     * Version stored when the bands come from {@link WritingBandRules} (features prompt + rules) and the prompt
+     * above only writes the feedback.
+     */
+    public static final String RULES_PROMPT_VERSION = PROMPT_VERSION + "+" + WritingBandRules.VERSION;
+    public static final String TASK_1_RULES_PROMPT_VERSION = TASK_1_PROMPT_VERSION + "+" + WritingBandRules.VERSION;
     private static final int MAX_RETRIES = 1;
     private static final int TASK_2_MIN_WORDS = 250;
     private static final int TASK_1_MIN_WORDS = 150;
     private static final int MAX_IMPROVEMENTS = 5;
+    static final int MAX_UPGRADES = 4;
     private static final String UNDER_LENGTH_WARNING = "Bài viết chưa đạt độ dài tối thiểu 250 từ của IELTS Writing Task 2.";
     private static final String TASK_1_UNDER_LENGTH_WARNING =
             "Bài viết chưa đạt độ dài tối thiểu 150 từ của IELTS Writing Task 1.";
@@ -88,6 +107,7 @@ public class WritingEssayGrader {
 
     private final LlmClient llmClient;
     private final ObjectMapper objectMapper;
+    private final WritingFeatureScorer featureScorer;
 
     @Getter
     private String systemPrompt;
@@ -156,6 +176,10 @@ public class WritingEssayGrader {
      * Chấm bài Writing Task 1 hoặc Task 2 với tối đa 1 lần retry nếu lỗi parse/schema.
      * Task 1 (QT_W1_*) dùng prompt riêng và tiêu chí Task Achievement; câu hỏi đã kèm số liệu biểu đồ.
      * Không retry nếu LlmClient ném LlmTimeoutException hoặc LlmUnavailableException.
+     * <p>
+     * Two calls: {@link WritingFeatureScorer} first gives the 4 bands (features + fixed rules), then the feedback
+     * prompt writes the comments, evidence and advice for those bands, which overwrite the ones it gives. When the
+     * features cannot be read, the bands of the feedback call are kept.
      */
     public WritingGradingResult grade(String expectedTask, String questionPrompt, String essayText, int wordCount) {
         String effectiveTask = isTask1(expectedTask) || (expectedTask != null && expectedTask.startsWith("QT_W2_"))
@@ -166,6 +190,11 @@ public class WritingEssayGrader {
         }
         String userPrompt = buildUserPrompt(effectiveTask, questionPrompt, essayText, wordCount);
         String prompt = isTask1(effectiveTask) ? task1SystemPrompt : systemPrompt;
+        List<String> criteriaKeys = criteriaOf(effectiveTask);
+
+        long gradingStart = System.nanoTime();
+        int[] ruleBands = featureScorer.score(isTask1(effectiveTask), userPrompt, wordCount).orElse(null);
+        String feedbackUserPrompt = ruleBands == null ? userPrompt : userPrompt + bandsNote(criteriaKeys, ruleBands);
 
         WritingGradingException lastError = null;
         for (int attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -173,11 +202,10 @@ public class WritingEssayGrader {
                 if (attempt > 0) {
                     log.warn("Retrying LLM essay grading (attempt {})", attempt + 1);
                 }
-                long startNanos = System.nanoTime();
-                String rawResponse = llmClient.chat(prompt, userPrompt);
-                int latencyMs = (int) TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
+                String rawResponse = llmClient.chat(prompt, feedbackUserPrompt);
+                int latencyMs = (int) TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - gradingStart);
 
-                return parseValidateAndPostProcess(rawResponse, effectiveTask, essayText, wordCount, latencyMs);
+                return parseValidateAndPostProcess(rawResponse, effectiveTask, essayText, wordCount, latencyMs, ruleBands);
             } catch (WritingGradingException ex) {
                 log.warn("Grading attempt {} failed: {} - {}", attempt + 1, ex.getCode(), ex.getMessage());
                 lastError = ex;
@@ -185,6 +213,19 @@ public class WritingEssayGrader {
         }
 
         throw lastError != null ? lastError : new WritingGradingException("LLM_INVALID_RESPONSE", "Essay grading failed");
+    }
+
+    /** Tells the feedback call the bands already set, so its comments explain them. */
+    static String bandsNote(List<String> criteriaKeys, int[] bands) {
+        StringBuilder note = new StringBuilder("""
+
+                Bands already set by the scoring rules. Use exactly these numbers as the criterion bands and write \
+                each comment to explain them:
+                """);
+        for (int i = 0; i < criteriaKeys.size(); i++) {
+            note.append("- ").append(criteriaKeys.get(i)).append(": ").append(bands[i]).append('\n');
+        }
+        return note.toString();
     }
 
     /**
@@ -218,6 +259,12 @@ public class WritingEssayGrader {
 
     public WritingGradingResult parseValidateAndPostProcess(
             String rawResponse, String expectedTask, String essayText, int wordCount, int latencyMs) {
+        return parseValidateAndPostProcess(rawResponse, expectedTask, essayText, wordCount, latencyMs, null);
+    }
+
+    /** {@code ruleBands}, when given, overwrite the criterion bands of the response (criteria order). */
+    public WritingGradingResult parseValidateAndPostProcess(
+            String rawResponse, String expectedTask, String essayText, int wordCount, int latencyMs, int[] ruleBands) {
 
         if (rawResponse == null || rawResponse.isBlank()) {
             throw new WritingGradingException("EMPTY_RESPONSE", "LLM returned empty response");
@@ -248,9 +295,19 @@ public class WritingEssayGrader {
             log.warn("Removed {} key(s) the Writing feedback schema does not allow", extraKeys);
         }
 
+        // 1a'. Upgrades are optional advice: a broken one is dropped, never fatal
+        int droppedUpgrades = sanitizeUpgrades(rootNode, essayText);
+        if (droppedUpgrades > 0) {
+            log.warn("Removed {} upgrade(s) that were incomplete, not in the essay or repeated an evidence quote",
+                    droppedUpgrades);
+        }
+
         // 1b. overall_band and out_of_calibration_range are derived from the 4 criterion bands, so set them
         //     before validating: a wrong or missing value from the LLM must not fail the whole grading
         List<String> criteriaKeys = criteriaOf(rootNode.path("task").asText(expectedTask));
+        if (ruleBands != null) {
+            applyRuleBands(rootNode, criteriaKeys, ruleBands);
+        }
         applyDerivedBands(rootNode, criteriaKeys);
 
         // 2. Validate JSON Schema Draft 2020-12
@@ -383,8 +440,49 @@ public class WritingEssayGrader {
                 .feedbackMap(feedbackMap)
                 .rawJson(rootNode)
                 .latencyMs(latencyMs)
-                .promptVersion(task1 ? TASK_1_PROMPT_VERSION : PROMPT_VERSION)
+                .promptVersion(ruleBands != null
+                        ? (task1 ? TASK_1_RULES_PROMPT_VERSION : RULES_PROMPT_VERSION)
+                        : (task1 ? TASK_1_PROMPT_VERSION : PROMPT_VERSION))
                 .build();
+    }
+
+    /**
+     * Keeps the upgrades (correct text that could be better; they change no band) that have a quote, a better
+     * version and a suggestion, whose quote is in the essay and is not also an evidence quote, at most
+     * {@link #MAX_UPGRADES}. A missing or non-array {@code upgrades} is removed. Returns how many were dropped.
+     */
+    int sanitizeUpgrades(ObjectNode rootNode, String essayText) {
+        JsonNode node = rootNode.get("upgrades");
+        if (node == null) {
+            return 0;
+        }
+        if (!node.isArray()) {
+            rootNode.remove("upgrades");
+            return 1;
+        }
+        Set<String> evidenceQuotes = new java.util.HashSet<>();
+        for (JsonNode crit : rootNode.path("criteria")) {
+            for (JsonNode ev : crit.path("evidence")) {
+                evidenceQuotes.add(normalizeForComparison(ev.path("quote").asText("")));
+            }
+        }
+        String normalizedEssay = normalizeForComparison(essayText);
+        ArrayNode kept = objectMapper.createArrayNode();
+        int dropped = 0;
+        for (JsonNode up : node) {
+            String quote = up.path("quote").asText("");
+            boolean complete = up.isObject() && !quote.isBlank()
+                    && up.path("better").isTextual() && !up.path("better").asText().isBlank()
+                    && up.path("suggestion").isTextual() && !up.path("suggestion").asText().isBlank();
+            if (!complete || kept.size() >= MAX_UPGRADES || !isQuoteInEssay(quote, normalizedEssay)
+                    || evidenceQuotes.contains(normalizeForComparison(quote))) {
+                dropped++;
+                continue;
+            }
+            kept.add(up);
+        }
+        rootNode.set("upgrades", kept);
+        return dropped;
     }
 
     /** Mean of the 4 criterion bands rounded to the nearest 0.5 (6.25 -> 6.5, 6.75 -> 7.0). */
@@ -399,6 +497,16 @@ public class WritingEssayGrader {
     private static boolean isOutOfCalibration(BigDecimal overallBand) {
         return overallBand.compareTo(BigDecimal.valueOf(4.0)) < 0
                 || overallBand.compareTo(BigDecimal.valueOf(8.0)) > 0;
+    }
+
+    /** Puts the rule bands in the criteria the response has; a missing criterion is still reported by the schema. */
+    private static void applyRuleBands(ObjectNode rootNode, List<String> criteriaKeys, int[] ruleBands) {
+        JsonNode criteria = rootNode.path("criteria");
+        for (int i = 0; i < criteriaKeys.size() && i < ruleBands.length; i++) {
+            if (criteria.path(criteriaKeys.get(i)) instanceof ObjectNode criterion) {
+                criterion.put("band", ruleBands[i]);
+            }
+        }
     }
 
     /**

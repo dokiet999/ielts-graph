@@ -50,6 +50,12 @@
       "description": "What the learner should work on next.",
       "items": { "type": "string", "minLength": 1 },
       "maxItems": 5
+    },
+    "upgrades": {
+      "type": "array",
+      "description": "Places that are correct but could be better for a higher band. Not errors; they do not change any band.",
+      "items": { "$ref": "#/$defs/upgrade" },
+      "maxItems": 4
     }
   },
   "allOf": [
@@ -82,6 +88,28 @@
         "evidence": {
           "type": "array",
           "items": { "$ref": "#/$defs/evidence" }
+        }
+      }
+    },
+    "upgrade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quote", "better", "suggestion"],
+      "properties": {
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exact phrase copied from the essay; it is correct but could be better."
+        },
+        "better": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The improved English version of the quote."
+        },
+        "suggestion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why the better version is better (Vietnamese)."
         }
       }
     },

@@ -17,11 +17,12 @@ final class FeedbackKeyFilter {
 
     private static final Set<String> CRITERION_KEYS = Set.of("band", "comment", "evidence");
     private static final Set<String> EVIDENCE_KEYS = Set.of("quote", "error_type", "suggestion");
+    private static final Set<String> UPGRADE_KEYS = Set.of("quote", "better", "suggestion");
 
     private FeedbackKeyFilter() {
     }
 
-    /** Removes the keys the schema does not allow in criteria and evidence items; returns how many were removed. */
+    /** Removes the keys the schema does not allow in criteria, evidence items and upgrades; returns how many were removed. */
     static int dropUnknownKeys(JsonNode root) {
         int removed = 0;
         for (JsonNode crit : root.path("criteria")) {
@@ -33,6 +34,11 @@ final class FeedbackKeyFilter {
                 if (ev instanceof ObjectNode evObject) {
                     removed += retain(evObject, EVIDENCE_KEYS);
                 }
+            }
+        }
+        for (JsonNode upgrade : root.path("upgrades")) {
+            if (upgrade instanceof ObjectNode upgradeObject) {
+                removed += retain(upgradeObject, UPGRADE_KEYS);
             }
         }
         return removed;

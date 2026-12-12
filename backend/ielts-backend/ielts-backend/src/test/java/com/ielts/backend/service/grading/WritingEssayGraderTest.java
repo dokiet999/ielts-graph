@@ -17,6 +17,7 @@ import org.springframework.core.io.ClassPathResource;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,6 +28,9 @@ class WritingEssayGraderTest {
 
     @Mock
     private LlmClient llmClient;
+    /** Gives no rule bands unless a test says so: the bands of the feedback call are then kept. */
+    @Mock
+    private WritingFeatureScorer featureScorer;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private WritingEssayGrader grader;
@@ -45,7 +49,7 @@ class WritingEssayGraderTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        grader = new WritingEssayGrader(llmClient, objectMapper);
+        grader = new WritingEssayGrader(llmClient, objectMapper, featureScorer);
         grader.init();
 
         ClassPathResource sampleResource = new ClassPathResource("ai/schema/writing_feedback.sample.json");
@@ -193,6 +197,47 @@ class WritingEssayGraderTest {
     }
 
     @Test
+    void grade_upgrades_keepsTheValidOnesWithoutRetry() throws Exception {
+        ObjectNode json = (ObjectNode) objectMapper.readTree(sampleJson);
+        String evidenceQuote = json.path("criteria").path("CRIT_W_LR").path("evidence").get(0).path("quote").asText();
+        ArrayNode upgrades = json.putArray("upgrades");
+        upgrades.addObject().put("quote", "renewable power protects nature")
+                .put("better", "renewable power safeguards ecosystems").put("suggestion", "Chính xác hơn.")
+                .put("criterion", "added by the LLM");                                   // extra key: dropped
+        upgrades.addObject().put("quote", "not in the essay at all")
+                .put("better", "x").put("suggestion", "y");                              // not in the essay
+        upgrades.addObject().put("quote", evidenceQuote)
+                .put("better", "x").put("suggestion", "y");                              // already an evidence quote
+        upgrades.addObject().put("quote", "green energy creates jobs").put("suggestion", "y"); // no better version
+        for (int i = 0; i < 4; i++) {                                                     // more than 4 valid ones
+            upgrades.addObject().put("quote", "In addition, it reduces bills.")
+                    .put("better", "It also lowers household bills.").put("suggestion", "Tự nhiên hơn.");
+        }
+        when(llmClient.chat(any(), any())).thenReturn(objectMapper.writeValueAsString(json));
+
+        WritingGradingResult result = grader.grade("QT_W2_OPINION", "Prompt", sampleEssay, 300);
+
+        JsonNode kept = result.getRawJson().path("upgrades");
+        assertThat(kept).hasSize(WritingEssayGrader.MAX_UPGRADES);
+        assertThat(kept.get(0).path("better").asText()).isEqualTo("renewable power safeguards ecosystems");
+        assertThat(kept.get(0).has("criterion")).isFalse();
+        assertThat(result.getFeedbackMap()).containsKey("upgrades");
+        assertThat(result.getOverallBand()).isEqualByComparingTo(BigDecimal.valueOf(6.5));
+        verify(llmClient, times(1)).chat(any(), any());
+    }
+
+    @Test
+    void grade_upgradesThatAreNotAList_areRemoved() throws Exception {
+        ObjectNode json = (ObjectNode) objectMapper.readTree(sampleJson);
+        json.put("upgrades", "none");
+        when(llmClient.chat(any(), any())).thenReturn(objectMapper.writeValueAsString(json));
+
+        WritingGradingResult result = grader.grade("QT_W2_OPINION", "Prompt", sampleEssay, 300);
+
+        assertThat(result.getRawJson().has("upgrades")).isFalse();
+    }
+
+    @Test
     void grade_evidenceWithoutErrorType_stillFailsTheSchema() throws Exception {
         ObjectNode json = (ObjectNode) objectMapper.readTree(sampleJson);
         ObjectNode ev = (ObjectNode) json.path("criteria").path("CRIT_W_TR").path("evidence").get(0);
@@ -318,5 +363,47 @@ class WritingEssayGraderTest {
 
         verify(llmClient).chat(eq(grader.getSystemPrompt()), any());
         assertThat(result.getPromptVersion()).isEqualTo(WritingEssayGrader.PROMPT_VERSION);
+    }
+
+    @Test
+    void grade_ruleBandsOverwriteTheFeedbackBands_andAreGivenToTheFeedbackCall() {
+        when(featureScorer.score(eq(false), any(), eq(300))).thenReturn(Optional.of(new int[]{7, 7, 8, 6}));
+        when(llmClient.chat(any(), any())).thenReturn(sampleJson);
+
+        WritingGradingResult result = grader.grade("QT_W2_OPINION", "Prompt", sampleEssay, 300);
+
+        ArgumentCaptor<String> user = ArgumentCaptor.forClass(String.class);
+        verify(llmClient).chat(eq(grader.getSystemPrompt()), user.capture());
+        assertThat(user.getValue()).contains("<essay>")
+                .contains("- CRIT_W_TR: 7").contains("- CRIT_W_CC: 7").contains("- CRIT_W_LR: 8").contains("- CRIT_W_GRA: 6");
+        assertThat(result.getCriteria()).extracting(c -> c.getBand().intValue()).containsExactly(7, 7, 8, 6);
+        assertThat(result.getOverallBand()).isEqualByComparingTo("7.0");
+        assertThat(result.getRawJson().path("criteria").path("CRIT_W_LR").path("band").asInt()).isEqualTo(8);
+        assertThat(result.getRawJson().path("overall_band").asDouble()).isEqualTo(7.0);
+        assertThat(result.getPromptVersion()).isEqualTo(WritingEssayGrader.RULES_PROMPT_VERSION);
+    }
+
+    @Test
+    void grade_task1_ruleBandsUseTheTask1Version() throws Exception {
+        when(featureScorer.score(eq(true), any(), eq(160))).thenReturn(Optional.of(new int[]{5, 6, 6, 5}));
+        when(llmClient.chat(any(), any())).thenReturn(task1Json());
+
+        WritingGradingResult result = grader.grade("QT_W1_BAR", "The bar chart shows...", sampleEssay, 160);
+
+        assertThat(result.getCriteria()).extracting(c -> c.getBand().intValue()).containsExactly(5, 6, 6, 5);
+        assertThat(result.getOverallBand()).isEqualByComparingTo("5.5");
+        assertThat(result.getPromptVersion()).isEqualTo(WritingEssayGrader.TASK_1_RULES_PROMPT_VERSION);
+    }
+
+    @Test
+    void grade_withoutRuleBands_theFeedbackCallIsUnchanged() {
+        when(llmClient.chat(any(), any())).thenReturn(sampleJson);
+
+        grader.grade("QT_W2_OPINION", "Prompt", sampleEssay, 300);
+
+        ArgumentCaptor<String> user = ArgumentCaptor.forClass(String.class);
+        verify(llmClient).chat(any(), user.capture());
+        assertThat(user.getValue()).doesNotContain("Bands already set");
+        verify(featureScorer).score(eq(false), any(), eq(300));
     }
 }

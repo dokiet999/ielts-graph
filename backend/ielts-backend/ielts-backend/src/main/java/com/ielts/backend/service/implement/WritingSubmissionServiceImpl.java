@@ -260,6 +260,10 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
         submission.setAiFeedback(result.getSummary());
         submission.setAiStructuredFeedback(result.getFeedbackMap());
         submission.setAiLatencyMs(latencyMs);
+        if (result.getPromptVersion() != null) {
+            // says whether the bands came from the scoring rules or, as a fallback, from the feedback prompt
+            submission.setAiPromptVersion(result.getPromptVersion());
+        }
         submission.setStatus(SubmissionStatus.GRADED);
         submission.setGradedAt(LocalDateTime.now());
         userSubmissionRepository.saveAndFlush(submission);
