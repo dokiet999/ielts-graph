@@ -2,6 +2,7 @@ package com.ielts.backend.service.recommendation;
 
 import com.ielts.backend.config.LearnerProfileConfig;
 import com.ielts.backend.service.profile.EventType;
+import com.ielts.backend.service.profile.ProfileEventBuilder;
 import com.ielts.backend.service.profile.ProfileEvent;
 import com.ielts.backend.service.profile.SkillState;
 import com.ielts.backend.service.profile.SkillStateUpdater;
@@ -36,7 +37,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * truly weakest SubSkills of the 60 synthetic learners (data/learner_sim), week by week.
  * <p>
  * A normal test run only checks loose bounds. With {@code -Dsim.write=true} the results are written to
- * Evidence/W07/metrics.csv and Evidence/W07/comparison.csv.
+ * Evidence/W07/metrics.csv and Evidence/W07/comparison.csv (profile rules of W7), and the results with the profile
+ * rules the system runs now to Evidence/W10/recommendation_metrics.csv and recommendation_comparison.csv.
  */
 class RecommendationOfflineEvaluationTest {
 
@@ -57,6 +59,10 @@ class RecommendationOfflineEvaluationTest {
             GraphMethodRanker.withoutGap());
     private static final String BASELINE = "B2_error_count";
     private static final String GRAPH = "G_graph_method";
+    private static final String METRICS_HEADER =
+            "scenario,method,week,precision_at_3,hit_at_1,spearman,precision_below_target";
+    private static final String COMPARISON_HEADER =
+            "scenario,week,metric,graph_minus_baseline,ci_low,ci_high,verdict";
 
     private static Path root;
     private static Map<String, List<Event>> eventsByUser;
@@ -74,8 +80,15 @@ class RecommendationOfflineEvaluationTest {
     private record Band(String user, Instant time, String criterion, double band) {
     }
 
-    /** A data set and profile rules to evaluate. */
-    private record Scenario(String name, String bandsFile, boolean drillsCount, double weightClean) {
+    /**
+     * A data set and profile rules to evaluate. {@code bandRule}: like {@link ProfileEventBuilder}, a SubSkill of a
+     * whole-answer criterion (TR, TA, CC, FC) without an error is updated from the criterion band (BAND event)
+     * instead of a CLEAN event.
+     */
+    private record Scenario(String name, String bandsFile, boolean drillsCount, double weightClean, boolean bandRule) {
+        Scenario(String name, String bandsFile, boolean drillsCount, double weightClean) {
+            this(name, bandsFile, drillsCount, weightClean, false);
+        }
     }
 
     private record Scores(double precision, double hit, double spearman, Double belowTarget) {
@@ -127,12 +140,46 @@ class RecommendationOfflineEvaluationTest {
                 new Scenario("band_noise_1", "attempt_bands_noise1.csv", true, new LearnerProfileConfig().getWeightClean()),
                 new Scenario("rules_w8", "attempt_bands.csv", false, 0.5));
 
-        List<String> metrics = new ArrayList<>(List.of(
-                "scenario,method,week,precision_at_3,hit_at_1,spearman,precision_below_target"));
-        List<String> comparison = new ArrayList<>(List.of(
-                "scenario,week,metric,graph_minus_baseline,ci_low,ci_high,verdict"));
-        Map<String, Double> mainWeek8 = new HashMap<>();
+        List<String> metrics = new ArrayList<>(List.of(METRICS_HEADER));
+        List<String> comparison = new ArrayList<>(List.of(COMPARISON_HEADER));
+        Map<String, Double> week8 = evaluateAll(scenarios, metrics, comparison);
 
+        assertThat(users).hasSize(60);
+        assertThat(subSkills).hasSize(25);
+        // Loose sanity only: the graph method must beat a random ranking by week 8
+        assertThat(week8.get("main|" + GRAPH)).isGreaterThan(RANDOM_PRECISION);
+        assertThat(metrics).hasSize(1 + scenarios.size() * METHODS.size() * WEEKS);
+
+        if (Boolean.getBoolean("sim.write")) {
+            write("Evidence/W07", "metrics.csv", metrics);
+            write("Evidence/W07", "comparison.csv", comparison);
+        }
+    }
+
+    /** The profile rules the system runs now: drills create no event, CLEAN weight 0.5, BAND events. */
+    @Test
+    void currentProfileRules_graphMethodFindsWeakSubSkills() throws IOException {
+        List<Scenario> scenarios = List.of(
+                new Scenario("current", "attempt_bands.csv", false, 0.5, true),
+                new Scenario("current_noise_1", "attempt_bands_noise1.csv", false, 0.5, true));
+
+        List<String> metrics = new ArrayList<>(List.of(METRICS_HEADER));
+        List<String> comparison = new ArrayList<>(List.of(COMPARISON_HEADER));
+        Map<String, Double> week8 = evaluateAll(scenarios, metrics, comparison);
+
+        assertThat(week8.get("current|" + GRAPH)).isGreaterThan(RANDOM_PRECISION);
+        assertThat(metrics).hasSize(1 + scenarios.size() * METHODS.size() * WEEKS);
+
+        if (Boolean.getBoolean("sim.write")) {
+            write("Evidence/W10", "recommendation_metrics.csv", metrics);
+            write("Evidence/W10", "recommendation_comparison.csv", comparison);
+        }
+    }
+
+    /** Fills the metrics and comparison rows of every scenario; returns precision@3 at week 8 by "scenario|method". */
+    private static Map<String, Double> evaluateAll(List<Scenario> scenarios, List<String> metrics,
+                                                   List<String> comparison) throws IOException {
+        Map<String, Double> week8 = new HashMap<>();
         for (Scenario scenario : scenarios) {
             // scores.get(method).get(week) = per-learner scores, in the order of users
             Map<String, Map<Integer, List<Scores>>> scores = evaluate(scenario);
@@ -145,8 +192,8 @@ class RecommendationOfflineEvaluationTest {
                             fmt(mean(s.stream().mapToDouble(Scores::spearman).toArray())),
                             fmt(mean(s.stream().filter(x -> x.belowTarget() != null)
                                     .mapToDouble(Scores::belowTarget).toArray()))));
-                    if (scenario.name().equals("main") && week == WEEKS) {
-                        mainWeek8.put(method.name(), precision);
+                    if (week == WEEKS) {
+                        week8.put(scenario.name() + "|" + method.name(), precision);
                     }
                 }
             }
@@ -157,23 +204,15 @@ class RecommendationOfflineEvaluationTest {
                         scores.get(GRAPH).get(week), scores.get(BASELINE).get(week), Scores::spearman));
             }
         }
-
-        assertThat(users).hasSize(60);
-        assertThat(subSkills).hasSize(25);
-        // Loose sanity only: the graph method must beat a random ranking by week 8
-        assertThat(mainWeek8.get(GRAPH)).isGreaterThan(RANDOM_PRECISION);
-        assertThat(metrics).hasSize(1 + scenarios.size() * METHODS.size() * WEEKS);
-
-        if (Boolean.getBoolean("sim.write")) {
-            write("metrics.csv", metrics);
-            write("comparison.csv", comparison);
-        }
+        return week8;
     }
 
     /** Per-learner scores of every method, for weeks 1..WEEKS. */
     private static Map<String, Map<Integer, List<Scores>>> evaluate(Scenario scenario) throws IOException {
         Map<String, List<Band>> bandsByUser = new HashMap<>();
+        Map<String, Double> bandOfAttempt = new HashMap<>();  // "source|criterion"
         for (String[] c : rows("data/learner_sim/" + scenario.bandsFile())) {
+            bandOfAttempt.put(c[1] + "|" + c[4], Double.parseDouble(c[5]));
             bandsByUser.computeIfAbsent(c[0], k -> new ArrayList<>())
                     .add(new Band(c[0], Instant.parse(c[2]), c[4], Double.parseDouble(c[5])));
         }
@@ -188,7 +227,7 @@ class RecommendationOfflineEvaluationTest {
         for (int week = 1; week <= WEEKS; week++) {
             Instant cutoff = START.plus(Duration.ofDays(7L * week));
             for (String user : users) {
-                LearnerSnapshot snapshot = snapshot(user, cutoff, scenario, updater, bandsByUser.get(user));
+                LearnerSnapshot snapshot = snapshot(user, cutoff, scenario, updater, bandsByUser.get(user), bandOfAttempt);
                 List<String> trueOrder = new ArrayList<>(subSkills);
                 int w = week;
                 trueOrder.sort(Comparator.comparingDouble(s -> truth.get(user + "|" + w + "|" + s)));
@@ -206,7 +245,7 @@ class RecommendationOfflineEvaluationTest {
 
     /** What the system knows about one learner before {@code cutoff}. */
     private static LearnerSnapshot snapshot(String user, Instant cutoff, Scenario scenario, SkillStateUpdater updater,
-                                            List<Band> bands) {
+                                            List<Band> bands, Map<String, Double> bandOfAttempt) {
         Map<String, SkillState> states = new HashMap<>();
         Map<String, Integer> errors = new HashMap<>();
         Map<String, List<Integer>> observations = new HashMap<>();
@@ -217,8 +256,11 @@ class RecommendationOfflineEvaluationTest {
             }
             boolean drill = e.type() == EventType.DRILL;
             if (!drill || scenario.drillsCount()) {
-                states.put(e.subSkill(), updater.update(states.get(e.subSkill()),
-                        new ProfileEvent(user, e.time(), e.subSkill(), e.type(), e.outcome())));
+                ProfileEvent event = new ProfileEvent(user, e.time(), e.subSkill(), e.type(), e.outcome());
+                if (scenario.bandRule() && e.type() == EventType.CLEAN) {
+                    event = bandEvent(user, e, bandOfAttempt, event);
+                }
+                states.put(e.subSkill(), updater.update(states.get(e.subSkill()), event));
             }
             if (!drill) {
                 latestAttempt = e.source();
@@ -256,6 +298,20 @@ class RecommendationOfflineEvaluationTest {
                 mean(list.subList(Math.max(0, list.size() - RECENT), list.size()).stream()
                         .mapToDouble(Double::doubleValue).toArray())));
         return new LearnerSnapshot(evidence, criterionBands, targets.get(user));
+    }
+
+    /** A CLEAN event of a SubSkill of a whole-answer criterion becomes a BAND event (lowest outcome if several). */
+    private static ProfileEvent bandEvent(String user, Event e, Map<String, Double> bandOfAttempt, ProfileEvent clean) {
+        Double outcome = null;
+        for (String criterion : structure.criteriaOfSubSkill().getOrDefault(e.subSkill(), List.of())) {
+            Double band = ProfileEventBuilder.BAND_ONLY_CRITERIA.contains(criterion)
+                    ? bandOfAttempt.get(e.source() + "|" + criterion) : null;
+            if (band != null) {
+                double o = ProfileEventBuilder.bandOutcome(band);
+                outcome = outcome == null ? o : Math.min(outcome, o);
+            }
+        }
+        return outcome == null ? clean : new ProfileEvent(user, e.time(), e.subSkill(), EventType.BAND, outcome);
     }
 
     /** SubSkills whose true mastery is below the level of the learner's target band, (target - 3.5) / 5. */
@@ -331,8 +387,8 @@ class RecommendationOfflineEvaluationTest {
         return rows;
     }
 
-    private static void write(String fileName, List<String> lines) throws IOException {
-        Path dir = root.resolve("Evidence/W07");
+    private static void write(String folder, String fileName, List<String> lines) throws IOException {
+        Path dir = root.resolve(folder);
         Files.createDirectories(dir);
         Path file = dir.resolve(fileName);
         Files.write(file, lines, StandardCharsets.UTF_8);
