@@ -102,15 +102,16 @@ describe('SpeakingResultPage', () => {
     renderPage(sub)
     expect(screen.getByLabelText('Band tổng 6.0')).toBeInTheDocument()
     expect(screen.getByText('Bài nói trôi chảy ở mức khá.')).toBeInTheDocument()
-    expect(screen.getByText('Speaking Part 2')).toBeInTheDocument()
+    expect(screen.getByText(/· Speaking Part 2 ·/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Fluency & Coherence: band 6.0')).toBeInTheDocument()
     expect(screen.getByRole('note')).toHaveTextContent('không phải điểm thi chính thức')
   })
 
   it('displays speech features and pronunciation scores', () => {
     renderPage(sub)
     expect(screen.getByText('123.4 WPM')).toBeInTheDocument()
-    expect(screen.getByText('78.5 / 100')).toBeInTheDocument()
-    expect(screen.getByText('68.0 / 100')).toBeInTheDocument()
+    expect(screen.getByText('78.5')).toBeInTheDocument()
+    expect(screen.getByText('68.0')).toBeInTheDocument()
   })
 
   it('renders safely when pronunciation is null or prosody is null', () => {
@@ -132,7 +133,7 @@ describe('SpeakingResultPage', () => {
     }
     renderPage(noProsodySub)
     expect(screen.getByLabelText('Đánh giá phát âm')).toBeInTheDocument()
-    expect(screen.queryByText(/Ngữ điệu \(Prosody\)/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Ngữ điệu')).not.toBeInTheDocument()
   })
 
   it('labels Gemini pronunciation scores as an AI estimate and shows no label for an unknown source', () => {
@@ -141,12 +142,12 @@ describe('SpeakingResultPage', () => {
       speakingFeedback: { ...feedback, pronunciation: { ...feedback.pronunciation!, source } },
     })
     const { unmount } = renderPage(withSource('gemini'))
-    expect(screen.getByText(/AI \(Gemini\) nghe bản ghi âm và ước lượng/)).toBeInTheDocument()
+    expect(screen.getByText(/AI ước lượng từ bản ghi âm/)).toBeInTheDocument()
     unmount()
 
     renderPage(withSource(null))
     expect(screen.getByLabelText('Đánh giá phát âm')).toBeInTheDocument()
-    expect(screen.queryByText(/Gemini/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/AI ước lượng/)).not.toBeInTheDocument()
   })
 
   it('hides completeness when it was not measured (unscripted mode)', () => {
@@ -158,11 +159,11 @@ describe('SpeakingResultPage', () => {
       },
     }
     renderPage(unscriptedSub)
-    expect(screen.getByText('78.5 / 100')).toBeInTheDocument()
-    expect(screen.queryByText(/Độ đầy đủ \(Completeness\)/)).not.toBeInTheDocument()
+    expect(screen.getByText('78.5')).toBeInTheDocument()
+    expect(screen.queryByText('Độ đầy đủ')).not.toBeInTheDocument()
   })
 
-  it('renders 4 speaking criteria cards and highlights quotes in transcript', () => {
+  it('renders 4 speaking criteria cards and highlights quotes in transcript', async () => {
     renderPage(sub)
     const cards = screen.getAllByRole('article')
     expect(cards.map((c) => c.getAttribute('aria-label'))).toEqual([
@@ -173,11 +174,18 @@ describe('SpeakingResultPage', () => {
     ])
     const fc = within(cards[0])
     expect(fc.getByText('Band 6.0')).toBeInTheDocument()
+    // The errors open on demand
+    expect(fc.queryByText('Ngập ngừng / ngừng lâu')).not.toBeInTheDocument()
+    await userEvent.click(fc.getByRole('button', { name: 'Xem 1 lỗi' }))
     expect(fc.getByText('Ngập ngừng / ngừng lâu')).toBeInTheDocument()
 
     const mark = screen.getByTitle('Ngập ngừng / ngừng lâu')
     expect(mark.tagName).toBe('MARK')
     expect(mark).toHaveTextContent('Um, I want to talk')
+    // A highlight opens its fix below the transcript
+    await userEvent.click(mark)
+    // once in the opened card, once under the transcript
+    expect(screen.getAllByText('Chuẩn bị sẵn câu mở đầu.')).toHaveLength(2)
   })
 
   it('shows async waiting card and hides band score while GRADING', () => {

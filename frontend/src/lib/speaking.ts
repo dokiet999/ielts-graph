@@ -1,8 +1,8 @@
 import type { Highlight } from './highlight'
 import type { SpeakingCriterionId, SpeakingEvidence, SpeakingPartId } from './types'
-import { AI_DISCLAIMER, bandTone, evidenceHighlights } from './writing'
+import { AI_DISCLAIMER, AI_DISCLAIMER_SHORT, bandTone, evidenceHighlights } from './writing'
 
-export { AI_DISCLAIMER, bandTone }
+export { AI_DISCLAIMER, AI_DISCLAIMER_SHORT, bandTone }
 
 export const SPEAKING_MIN_DURATION_SEC = 5
 /** Same as app.speaking.max-file-size-bytes of the backend. */
@@ -27,6 +27,13 @@ export const SPEAKING_CRITERIA: readonly SpeakingCriterionId[] = [
   'CRIT_S_GRA',
   'CRIT_S_P',
 ]
+
+export const SPEAKING_CRITERION_SHORT: Record<SpeakingCriterionId, string> = {
+  CRIT_S_FC: 'FC',
+  CRIT_S_LR: 'LR',
+  CRIT_S_GRA: 'GRA',
+  CRIT_S_P: 'P',
+}
 
 export const SPEAKING_CRITERIA_LABELS: Record<
   SpeakingCriterionId,
