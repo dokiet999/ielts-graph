@@ -36,9 +36,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Offline evaluation of W7 (docs/offline-evaluation-design.md): how well each {@link WeaknessRanker} finds the
  * truly weakest SubSkills of the 60 synthetic learners (data/learner_sim), week by week.
  * <p>
- * A normal test run only checks loose bounds. With {@code -Dsim.write=true} the results are written to
- * Evidence/W07/metrics.csv and Evidence/W07/comparison.csv (profile rules of W7), and the results with the profile
- * rules the system runs now to Evidence/W10/recommendation_metrics.csv and recommendation_comparison.csv.
+ * A normal test run only checks loose bounds. With {@code -Dsim.write=true} the results with the profile rules the
+ * system runs now are written to Evidence/W10/recommendation_metrics.csv and recommendation_comparison.csv.
  */
 class RecommendationOfflineEvaluationTest {
 
@@ -134,7 +133,7 @@ class RecommendationOfflineEvaluationTest {
     }
 
     @Test
-    void graphMethodFindsWeakSubSkills_andTheComparisonIsWritten() throws IOException {
+    void w7ProfileRules_graphMethodFindsWeakSubSkills() throws IOException {
         List<Scenario> scenarios = List.of(
                 new Scenario("main", "attempt_bands.csv", true, new LearnerProfileConfig().getWeightClean()),
                 new Scenario("band_noise_1", "attempt_bands_noise1.csv", true, new LearnerProfileConfig().getWeightClean()),
@@ -149,11 +148,6 @@ class RecommendationOfflineEvaluationTest {
         // Loose sanity only: the graph method must beat a random ranking by week 8
         assertThat(week8.get("main|" + GRAPH)).isGreaterThan(RANDOM_PRECISION);
         assertThat(metrics).hasSize(1 + scenarios.size() * METHODS.size() * WEEKS);
-
-        if (Boolean.getBoolean("sim.write")) {
-            write("Evidence/W07", "metrics.csv", metrics);
-            write("Evidence/W07", "comparison.csv", comparison);
-        }
     }
 
     /** The profile rules the system runs now: drills create no event, CLEAN weight 0.5, BAND events. */

@@ -35,7 +35,7 @@ for n in 1 2; do
 done
 
 # 3. Recommendation (weak SubSkill ranking) on the synthetic learners, with the profile rules the system runs now
-#    (Java 21; no database, no Neo4j, no Gemini). Also rewrites Evidence/W07 with the same values as before.
+#    (Java 21; no database, no Neo4j, no Gemini).
 (cd ../../backend/ielts-backend/ielts-backend && ./mvnw -q test -Dtest=RecommendationOfflineEvaluationTest -Dsim.write=true)
 
 # 4. Pronunciation against experts (scorer called directly, same code as the ASR service)
