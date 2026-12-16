@@ -30,6 +30,7 @@ SAMPLE = HERE / "speaking_sample.csv"  # git-ignored, made by select_speaking.py
 LEARNER, PASSWORD = "student_enrolled", "Demo@123"
 MIN_GAP_SEC = 10  # Gemini key limits: 15 requests and 250K tokens per minute, 500 requests per day
 MAX_SUBMITS = 60  # per run, changed with --max-submits
+POLL_SEC = 3  # the result page polls the same way while the worker grades
 SPEAKING_PART = "QT_S_PART3"  # S&I Part 3: 60 s opinion answer with reasons; IELTS Part 2 expects 1-2 min
 
 
@@ -79,8 +80,8 @@ class Client:
         self.submits = 0
         self.max_submits = MAX_SUBMITS
 
-    def call(self, path, body, headers, timeout=300):
-        req = urllib.request.Request(self.base + path, data=body, method="POST")
+    def call(self, path, body, headers, timeout=300, method="POST"):
+        req = urllib.request.Request(self.base + path, data=body, method=method)
         req.add_header("Authorization", self.auth)
         for k, v in headers.items():
             req.add_header(k, v)
@@ -106,9 +107,48 @@ class Client:
         if wait > 0:
             time.sleep(wait)
         self.submits += 1
+        started = time.time()
         status, payload = self.call(path, body, headers)
+        if status == 202:  # grading runs in the background: wait for the worker, as the result page does
+            status, payload = self.wait_graded((payload.get("data") or {}).get("submissionId"))
+        if status == 200:
+            payload["data"]["endToEndMs"] = int((time.time() - started) * 1000)
         self.last = time.time() + (30 if status in (429, 502, 503, 504, 599) else 0)  # back off after a failure
         return status, payload
+
+    def wait_graded(self, submission_id, limit_sec=600):
+        """Polls the submission until the worker ends (GRADED or FAILED), then reads the stored result. A FAILED
+        grading returns 500 with the error code, so the item is retried in the next pass."""
+        deadline = time.time() + limit_sec
+        while time.time() < deadline:
+            time.sleep(POLL_SEC)
+            status, payload = self.call(f"/api/submissions/{submission_id}/detail", None, {}, method="GET")
+            d = payload.get("data") or {}
+            if status != 200:
+                continue
+            if d.get("status") == "GRADED":
+                return 200, {"data": stored_result(submission_id, d)}
+            if d.get("status") == "FAILED":
+                return 500, {"raw": d.get("gradingErrorCode"), "submissionId": submission_id}
+        return 599, {"raw": "grading did not end in time", "submissionId": submission_id}
+
+
+def stored_result(submission_id, d):
+    """The detail answer in the shape of the old synchronous answer. The grading time (aiLatencyMs: ASR + LLM for
+    Speaking, LLM for Writing) is not in the API, so it is read from the database through PSQL."""
+    raw = d.get("aiStructuredFeedback") or {}
+    answers = d.get("answers") or {}
+    latency = None
+    if os.environ.get("PSQL"):
+        out = subprocess.run(os.environ["PSQL"].split() + ["-t", "-A", "-c",
+                             f"select ai_latency_ms from user_submissions where id = '{submission_id}'"],
+                             capture_output=True, text=True)
+        latency = int(out.stdout.strip()) if out.stdout.strip().isdigit() else None
+    return {"overallBand": d.get("aiScore") if d.get("aiScore") is not None else d.get("bandScore"),
+            "rawFeedback": raw, "outOfCalibrationRange": raw.get("out_of_calibration_range"),
+            "aiModel": d.get("aiModel"), "aiPromptVersion": d.get("aiPromptVersion"), "aiLatencyMs": latency,
+            "features": answers.get("features"), "pronunciation": answers.get("pronunciation"),
+            "gradingAttempts": d.get("gradingAttempts")}
 
 
 def summary(payload):
@@ -122,11 +162,20 @@ def summary(payload):
                         if isinstance(e, dict) and e.get("error_type")],
         "out_of_calibration": d.get("outOfCalibrationRange"),
         "model": d.get("aiModel"), "prompt_version": d.get("aiPromptVersion"), "latency_ms": d.get("aiLatencyMs"),
+        "end_to_end_ms": d.get("endToEndMs"), "grading_attempts": d.get("gradingAttempts"),
     }
+
+
+ONLY_IDS = None  # --ids: grade only these items (repeat runs for the stability check)
+OUT_SUFFIX = ""  # --out-suffix: writes results/<set><suffix>.jsonl, e.g. _repeat1
+HELDOUT_ONLY = False  # --heldout-only: skip the calibration split (B0 needs only its human scores)
 
 
 def run_items(name, items, grade):
     """Grades every item once. Rows already graded (HTTP 200) are kept, so a rerun only retries the failed ones."""
+    if ONLY_IDS:
+        items = [(i, it) for i, it in items if i in ONLY_IDS]
+    name = name.replace(".jsonl", OUT_SUFFIX + ".jsonl")
     out = HERE / "results" / name
     out.parent.mkdir(exist_ok=True)
     done = {}
@@ -162,7 +211,8 @@ def run_writing(client):
         row.update(summary(payload) if status == 200 else {"error": payload})
         return row
 
-    return run_items("writing.jsonl", [(e["id"], (i, e)) for i, e in enumerate(essays, 1)], grade)
+    return run_items("writing.jsonl", [(e["id"], (i, e)) for i, e in enumerate(essays, 1)
+                                       if not HELDOUT_ONLY or e["split"] == "test"], grade)
 
 
 def to_wav(src, dst):
@@ -201,7 +251,8 @@ def run_speaking(client):
             row["error"] = payload
         return row
 
-    return run_items("speaking.jsonl", [(r["file_id"], r) for r in rows], grade)
+    return run_items("speaking.jsonl", [(r["file_id"], r) for r in rows
+                                        if not HELDOUT_ONLY or r["split"] == "heldout"], grade)
 
 
 def main():
@@ -211,11 +262,18 @@ def main():
     ap.add_argument("--base", default="http://localhost:8081")
     ap.add_argument("--max-submits", type=int, default=MAX_SUBMITS, help="request budget of this run")
     ap.add_argument("--passes", type=int, default=4, help="passes over the items not graded yet")
+    ap.add_argument("--ids", default="", help="comma-separated item ids to grade (default: all)")
+    ap.add_argument("--out-suffix", default="", help="suffix of the result file, e.g. _repeat1")
+    ap.add_argument("--heldout-only", action="store_true", help="grade only the held-out split")
     args = ap.parse_args()
     if args.what == "sql":
         make_sql()
         return
     MAX_SUBMITS = args.max_submits
+    global ONLY_IDS, OUT_SUFFIX, HELDOUT_ONLY
+    HELDOUT_ONLY = args.heldout_only
+    ONLY_IDS = set(args.ids.split(",")) if args.ids else None
+    OUT_SUFFIX = args.out_suffix
     client = Client(args.base)
     run = run_writing if args.what == "writing" else run_speaking
     for n in range(args.passes):

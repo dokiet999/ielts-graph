@@ -1,11 +1,10 @@
-"""Agreement between the AI grader and human scores, before and after calibration. Writes metrics.csv, errors.csv,
-calibration.json and latency.csv from results/writing.jsonl, results/speaking.jsonl and pron_speechocean.csv.
-Standard library only.
+"""Agreement between the AI grader and human scores on the held-out split, against the constant baseline B0, the
+grading time and the stability over repeated gradings. Writes metrics.csv, errors.csv, baseline.json, latency.csv
+and stability.csv from results/*.jsonl and pron_speechocean.csv. Standard library only.
 
 Rules (fixed before looking at the held-out numbers):
-- Calibration is fitted on the calibration split only and applied unchanged to the held-out split.
-  Two calibrations: "offset" (subtract the mean error) and "linear" (least squares human = a * AI + b).
-  Calibrated bands are rounded to the nearest 0.5 and kept in [0, 9].
+- Only the held-out split is graded. B0 always predicts the mean human score of the calibration split, rounded
+  to 0.5; it needs no AI call.
 - Writing: human = reference band of writing_v1 (4 criteria and overall). QWK on half-band classes (overall)
   or whole bands (criteria).
 - Speaking: human = Speak & Improve Part 3 mark (0-6, about CEFR: 3 = B1, 4 = B2, 5 = C1). The AI band is put on the
@@ -14,6 +13,7 @@ Rules (fixed before looking at the held-out numbers):
   QWK on 0.5-step classes of the mark scale.
 - Pronunciation: speechocean762 expert scores (0-10, x 10) against the Gemini scores (0-100).
 - Large error: |AI - human| >= 1 IELTS band (Writing overall, Speaking after conversion).
+- Stability: items graded 3 times (results/<skill>_repeat1/2.jsonl); range of the overall band over the 3 gradings.
 """
 import csv
 import json
@@ -21,6 +21,7 @@ import math
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
 CRIT_W = ["CRIT_W_TR", "CRIT_W_CC", "CRIT_W_LR", "CRIT_W_GRA"]
 
 
@@ -85,22 +86,6 @@ def half(x):
     return min(9.0, max(0.0, math.floor(x * 2 + 0.5) / 2))
 
 
-def fit(ai, human):
-    offset = mean([h - a for a, h in zip(ai, human)])
-    ma, mh = mean(ai), mean(human)
-    var = sum((a - ma) ** 2 for a in ai)
-    slope = sum((a - ma) * (h - mh) for a, h in zip(ai, human)) / var if var else 1.0
-    return {"offset": round(offset, 4), "linear": {"a": round(slope, 4), "b": round(mh - slope * ma, 4)}}
-
-
-def apply(cal, kind, x):
-    if kind == "raw":
-        return x
-    if kind == "offset":
-        return half(x + cal["offset"])
-    return half(cal["linear"]["a"] * x + cal["linear"]["b"])
-
-
 def stats(ai, human, classes, unit=1.0, within=0.5):
     """ai and human on the same scale; classes(x) gives the integer class for QWK; unit converts errors to bands."""
     err = [(a - h) * unit for a, h in zip(ai, human)]
@@ -115,29 +100,34 @@ def stats(ai, human, classes, unit=1.0, within=0.5):
     }
 
 
-def writing(rows, out, errors, cal_out):
-    ok = [r for r in rows if r.get("ai_overall") is not None]
-    calib = [r for r in ok if r["split"] == "calibration"]
-    cal = fit([r["ai_overall"] for r in calib], [r["human"]["overall"] for r in calib])
-    cal_out["writing_overall"] = cal
-    for split in ("calibration", "heldout"):
-        part = [r for r in ok if r["split"] == split]
-        for kind in ("raw", "offset", "linear"):
-            ai = [apply(cal, kind, r["ai_overall"]) for r in part]
-            out.append({"skill": "writing", "target": "overall", "split": split, "calibration": kind,
-                        **stats(ai, [r["human"]["overall"] for r in part], lambda x: round(x * 2))})
-        for c in CRIT_W:
-            pairs = [(r["ai_criteria"].get(c), r["human"][c]) for r in part if r["ai_criteria"].get(c) is not None]
-            out.append({"skill": "writing", "target": c, "split": split, "calibration": "raw",
-                        **stats([p[0] for p in pairs], [p[1] for p in pairs], round, within=0.0)})
+def b0_writing():
+    """B0: the mean reference band of the calibration split, rounded to 0.5 (needs no AI call)."""
+    essays = json.load(open(ROOT / "data" / "writing_v1" / "essays.json", encoding="utf-8"))
+    return half(mean([e["reference_bands"]["overall"] for e in essays if e["split"] == "dev"]))
+
+
+def writing(rows, out, errors, b0):
+    ok = [r for r in rows if r.get("ai_overall") is not None and r["split"] == "heldout"]
+    human = [r["human"]["overall"] for r in ok]
+    b0["writing"] = b0_writing()
+    out.append({"skill": "writing", "target": "overall", "split": "heldout", "method": "B0",
+                **stats([b0["writing"]] * len(ok), human, lambda x: round(x * 2))})
+    out.append({"skill": "writing", "target": "overall", "split": "heldout", "method": "AI",
+                **stats([r["ai_overall"] for r in ok], human, lambda x: round(x * 2))})
+    for c in CRIT_W:
+        pairs = [(r["ai_criteria"].get(c), r["human"][c]) for r in ok if r["ai_criteria"].get(c) is not None]
+        out.append({"skill": "writing", "target": c, "split": "heldout", "method": "AI",
+                    **stats([p[0] for p in pairs], [p[1] for p in pairs], round, within=0.0)})
     for r in ok:
         diff = r["ai_overall"] - r["human"]["overall"]
         if abs(diff) >= 1.0:
             worst = max(CRIT_W, key=lambda c: abs((r["ai_criteria"].get(c) or 0) - r["human"][c]))
-            errors.append({"skill": "writing", "id": r["id"], "split": r["split"], "human": r["human"]["overall"],
+            errors.append({"skill": "writing", "id": r["id"], "human": r["human"]["overall"],
                            "ai": r["ai_overall"], "diff_band": diff, "kind": kind_of(diff, r["human"]["overall"]),
+                           "ai_criteria": " ".join(str(r["ai_criteria"].get(c)) for c in CRIT_W),
+                           "human_criteria": " ".join(str(r["human"][c]) for c in CRIT_W),
                            "largest_criterion_gap": worst, "word_count": r["word_count"], "task": r["task"],
-                           "duration_sec": "", "speech_rate_wpm": ""})
+                           "duration_sec": "", "speech_rate_wpm": "", "pronunciation": ""})
 
 
 def to_mark(band):
@@ -154,42 +144,48 @@ def kind_of(diff, human_band):
     return "over-scored, low band" if human_band <= 5 else "over-scored"
 
 
-def speaking(rows, out, errors, cal_out):
-    ok = [r for r in rows if r.get("ai_overall") is not None]
-    calib = [r for r in ok if r["split"] == "calibration"]
-    # Calibration in band units: AI band -> IELTS band equivalent of the human mark
-    cal = fit([r["ai_overall"] for r in calib], [to_band(r["human_p3"]) for r in calib])
-    cal_out["speaking_overall"] = cal
+def b0_speaking():
+    """B0: the mean IELTS band equivalent of the calibration split marks, rounded to 0.5 (needs no AI call)."""
+    rows = list(csv.DictReader(open(HERE / "speaking_sample.csv", encoding="utf-8")))
+    return half(mean([to_band(float(r["human_p3"])) for r in rows if r["split"] == "calibration"]))
+
+
+def speaking(rows, out, errors, b0):
+    ok = [r for r in rows if r.get("ai_overall") is not None and r["split"] == "heldout"]
+    human = [r["human_p3"] for r in ok]
     classes = lambda m: round(m * 2)
-    for split in ("calibration", "heldout"):
-        part = [r for r in ok if r["split"] == split]
-        human = [r["human_p3"] for r in part]
-        for kind in ("raw", "offset", "linear"):
-            ai = [to_mark(apply(cal, kind, r["ai_overall"])) for r in part]
-            out.append({"skill": "speaking", "target": "overall vs P3 mark", "split": split, "calibration": kind,
-                        **stats(ai, human, classes, unit=1.5, within=0.5)})
-        for c in ("CRIT_S_FC", "CRIT_S_LR", "CRIT_S_GRA", "CRIT_S_P"):
-            ai = [r["ai_criteria"].get(c) for r in part]
-            pairs = [(a, h) for a, h in zip(ai, human) if a is not None]
-            out.append({"skill": "speaking", "target": f"{c} vs P3 mark (rank only)", "split": split,
-                        "calibration": "raw", "n": len(pairs),
-                        "spearman": round(spearman([p[0] for p in pairs], [p[1] for p in pairs]), 3)})
-        for k in ("accuracy", "fluency", "prosody"):
-            pairs = [((r.get("pronunciation") or {}).get(k), r["human_p3"]) for r in part]
-            pairs = [p for p in pairs if p[0] is not None]
-            out.append({"skill": "speaking", "target": f"pronunciation {k} vs P3 mark (rank only)", "split": split,
-                        "calibration": "raw", "n": len(pairs),
-                        "spearman": round(spearman([p[0] for p in pairs], [p[1] for p in pairs]), 3)})
+    b0["speaking"] = b0_speaking()
+    out.append({"skill": "speaking", "target": "overall vs P3 mark", "split": "heldout", "method": "B0",
+                **stats([to_mark(b0["speaking"])] * len(ok), human, classes, unit=1.5, within=0.5)})
+    out.append({"skill": "speaking", "target": "overall vs P3 mark", "split": "heldout", "method": "AI",
+                **stats([to_mark(r["ai_overall"]) for r in ok], human, classes, unit=1.5, within=0.5)})
+    for c in ("CRIT_S_FC", "CRIT_S_LR", "CRIT_S_GRA", "CRIT_S_P"):
+        pairs = [(r["ai_criteria"].get(c), h) for r, h in zip(ok, human) if r["ai_criteria"].get(c) is not None]
+        out.append({"skill": "speaking", "target": f"{c} vs P3 mark (rank only)", "split": "heldout",
+                    "method": "AI", "n": len(pairs),
+                    "spearman": round(spearman([p[0] for p in pairs], [p[1] for p in pairs]), 3)})
+    for k in ("accuracy", "fluency", "prosody"):
+        pairs = [((r.get("pronunciation") or {}).get(k), r["human_p3"]) for r in ok]
+        pairs = [p for p in pairs if p[0] is not None]
+        out.append({"skill": "speaking", "target": f"pronunciation {k} vs P3 mark (rank only)", "split": "heldout",
+                    "method": "AI", "n": len(pairs),
+                    "spearman": round(spearman([p[0] for p in pairs], [p[1] for p in pairs]), 3)})
     for r in ok:
         diff = r["ai_overall"] - to_band(r["human_p3"])
         if abs(diff) >= 1.0:
             worst = max(("CRIT_S_FC", "CRIT_S_LR", "CRIT_S_GRA", "CRIT_S_P"),
                         key=lambda c: abs((r["ai_criteria"].get(c) or 0) - to_band(r["human_p3"])))
-            errors.append({"skill": "speaking", "id": r["id"], "split": r["split"],
+            p = r.get("pronunciation") or {}
+            errors.append({"skill": "speaking", "id": r["id"],
                            "human": round(to_band(r["human_p3"]), 2), "ai": r["ai_overall"], "diff_band": round(diff, 2),
-                           "kind": kind_of(diff, to_band(r["human_p3"])), "largest_criterion_gap": worst,
+                           "kind": kind_of(diff, to_band(r["human_p3"])),
+                           "ai_criteria": " ".join(str(r["ai_criteria"].get(c))
+                                                   for c in ("CRIT_S_FC", "CRIT_S_LR", "CRIT_S_GRA", "CRIT_S_P")),
+                           "human_criteria": "", "largest_criterion_gap": worst,
                            "word_count": r.get("word_count"), "task": "S&I P3",
-                           "duration_sec": r.get("duration_sec"), "speech_rate_wpm": r.get("speech_rate_wpm")})
+                           "duration_sec": r.get("duration_sec"), "speech_rate_wpm": r.get("speech_rate_wpm"),
+                           "pronunciation": "/".join(str(p.get(k, "")) for k in ("accuracy", "fluency", "prosody"))
+                           if p else ""})
 
 
 def pron(out):
@@ -202,7 +198,7 @@ def pron(out):
         pairs = [(float(r[ai_key]), float(r[human_key]) * 10) for r in rows if r[ai_key] != ""]
         ai, human = [p[0] for p in pairs], [p[1] for p in pairs]
         out.append({"skill": "pronunciation", "target": f"{ai_key} vs expert {human_key} (0-100)",
-                    "split": "heldout", "calibration": "raw", "n": len(pairs),
+                    "split": "heldout", "method": "AI", "n": len(pairs),
                     "mae_band": round(mean([abs(a - h) for a, h in pairs]), 2),
                     "bias_band": round(mean([a - h for a, h in pairs]), 2),
                     "spearman": round(spearman(ai, human), 3), "pearson": round(pearson(ai, human), 3)})
@@ -216,26 +212,53 @@ def percentile(xs, q):
 
 
 def latency(runs):
-    """Grading time per answer as the backend logs it (aiLatencyMs), for the answers that were graded."""
+    """Grading time per answer as the backend stores it (aiLatencyMs: from the start of grading, queue wait not
+    included), and the time from submit to GRADED as the client sees it (end_to_end_ms), for graded answers."""
     with open(HERE / "latency.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["skill", "prompt_version", "answers", "graded", "median_ms", "p90_ms", "max_ms"])
+        w.writerow(["skill", "prompt_version", "answers", "graded", "retried", "median_ms", "p90_ms", "max_ms",
+                    "end_to_end_median_ms", "end_to_end_max_ms"])
         for skill, rows in runs:
             ok = [r for r in rows if r.get("http") == 200]
             ms = [r["latency_ms"] for r in ok if r.get("latency_ms") is not None]
+            e2e = [r["end_to_end_ms"] for r in ok if r.get("end_to_end_ms") is not None]
+            retried = sum(1 for r in ok if (r.get("grading_attempts") or 1) > 1)
             versions = " ".join(sorted({r.get("prompt_version") or "" for r in ok}))
-            w.writerow([skill, versions, len(rows), len(ok)]
-                       + ([percentile(ms, 0.5), percentile(ms, 0.9), max(ms)] if ms else ["", "", ""]))
+            w.writerow([skill, versions, len(rows), len(ok), retried]
+                       + ([percentile(ms, 0.5), percentile(ms, 0.9), max(ms)] if ms else ["", "", ""])
+                       + ([percentile(e2e, 0.5), max(e2e)] if e2e else ["", ""]))
+
+
+def stability():
+    """Repeat grading: the items of results/<skill>_repeat1.jsonl and _repeat2.jsonl, with their first grading in
+    results/<skill>.jsonl, so 3 gradings of the same answer by the same system."""
+    rows = []
+    for skill in ("writing", "speaking"):
+        runs = [{r["id"]: r for r in load_jsonl(f"{skill}{sfx}.jsonl") if r.get("ai_overall") is not None}
+                for sfx in ("", "_repeat1", "_repeat2")]
+        crit = CRIT_W if skill == "writing" else ["CRIT_S_FC", "CRIT_S_LR", "CRIT_S_GRA", "CRIT_S_P"]
+        for item_id in sorted(set(runs[1]) & set(runs[2]) & set(runs[0])):
+            bands = [run[item_id]["ai_overall"] for run in runs]
+            crit_ranges = [max(run[item_id]["ai_criteria"].get(c) or 0 for run in runs)
+                           - min(run[item_id]["ai_criteria"].get(c) or 0 for run in runs) for c in crit]
+            rows.append({"skill": skill, "id": item_id, "overall_1": bands[0], "overall_2": bands[1],
+                         "overall_3": bands[2], "overall_range": max(bands) - min(bands),
+                         "criteria_same": sum(1 for x in crit_ranges if x == 0), "criteria_max_range": max(crit_ranges)})
+    with open(HERE / "stability.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else ["skill", "id"])
+        w.writeheader()
+        w.writerows(rows)
+    return rows
 
 
 def main():
-    out, errors, cal = [], [], {}
-    writing(load_jsonl("writing.jsonl"), out, errors, cal)
+    out, errors, b0 = [], [], {}
+    writing(load_jsonl("writing.jsonl"), out, errors, b0)
     sp = load_jsonl("speaking.jsonl")
     if sp:
-        speaking(sp, out, errors, cal)
+        speaking(sp, out, errors, b0)
     pron(out)
-    fields = ["skill", "target", "split", "calibration", "n", "mae_band", "bias_band", "within_0.5", "within_1.0",
+    fields = ["skill", "target", "split", "method", "n", "mae_band", "bias_band", "within_0.5", "within_1.0",
               "qwk", "spearman", "pearson"]
     with open(HERE / "metrics.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields)
@@ -245,11 +268,12 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(errors[0]) if errors else ["id"])
         w.writeheader()
         w.writerows(errors)
-    (HERE / "calibration.json").write_text(json.dumps(cal, indent=2) + "\n", encoding="utf-8")
+    (HERE / "baseline.json").write_text(json.dumps(b0, indent=2) + "\n", encoding="utf-8")
     latency([("writing", load_jsonl("writing.jsonl")), ("speaking", sp)])
+    stab = stability()
     for r in out:
         print({k: v for k, v in r.items() if v not in ("", None)})
-    print(len(errors), "large errors")
+    print(len(errors), "large errors;", len(stab), "repeated items")
 
 
 if __name__ == "__main__":

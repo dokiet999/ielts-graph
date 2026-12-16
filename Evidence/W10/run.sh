@@ -23,9 +23,16 @@ cd "$HERE"
 PYTHONIOENCODING=utf-8 "$PYTHON" run_eval.py sql > eval_exercises.sql
 $PSQL -q < eval_exercises.sql
 
-# 2. Grade through the system (a rerun retries only the failed items)
-"$PYTHON" run_eval.py writing --base "$BASE"
-"$PYTHON" run_eval.py speaking --base "$BASE"
+# 2. Grade the held-out split through the system (submit, then wait for the grading queue; a rerun retries only
+#    the failed items), then grade 6 + 6 items (spread over the score range) twice more for the stability check
+W_REPEAT=w2_001,w2_010,w2_016,w2_025,w2_032,w2_038
+S_REPEAT=SI114J-00752-P30017,SI127E-00934-P30017,SI127E-01399-P30017,SI127E-01826-P30017,SI1267-00862-P30017,SI12BD-00535-P30017
+"$PYTHON" run_eval.py writing --base "$BASE" --heldout-only
+"$PYTHON" run_eval.py speaking --base "$BASE" --heldout-only
+for n in 1 2; do
+  "$PYTHON" run_eval.py writing --base "$BASE" --ids "$W_REPEAT" --out-suffix "_repeat$n"
+  "$PYTHON" run_eval.py speaking --base "$BASE" --ids "$S_REPEAT" --out-suffix "_repeat$n"
+done
 
 # 3. Recommendation (weak SubSkill ranking) on the synthetic learners, with the profile rules the system runs now
 #    (Java 21; no database, no Neo4j, no Gemini). Also rewrites Evidence/W07 with the same values as before.
@@ -34,7 +41,7 @@ $PSQL -q < eval_exercises.sql
 # 4. Pronunciation against experts (scorer called directly, same code as the ASR service)
 "$PYTHON" eval_pron_speechocean.py --parquet "$SO762"
 
-# 5. Metrics, latency, figure, then the manifest (last, because it hashes the other files)
+# 5. Metrics against B0, latency, stability, figure, then the manifest (last, because it hashes the other files)
 "$PYTHON" analyze.py
 "$PYTHON" make_figures.py
 "$PYTHON" make_manifest.py

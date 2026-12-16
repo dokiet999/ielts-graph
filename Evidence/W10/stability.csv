@@ -1,0 +1,13 @@
+skill,id,overall_1,overall_2,overall_3,overall_range,criteria_same,criteria_max_range
+writing,w2_001,5.5,5.5,5.5,0.0,4,0
+writing,w2_010,6.5,7.5,7.5,1.0,1,2
+writing,w2_016,6.5,6.5,6.5,0.0,4,0
+writing,w2_025,6.5,6.5,6.5,0.0,2,1
+writing,w2_032,8.0,7.5,7.5,0.5,3,1
+writing,w2_038,6.0,6.0,6.5,0.5,3,1
+speaking,SI114J-00752-P30017,4.5,5.0,5.0,0.5,1,1
+speaking,SI1267-00862-P30017,6.5,6.5,6.5,0.0,4,0
+speaking,SI127E-00934-P30017,5.0,5.0,5.0,0.0,3,1
+speaking,SI127E-01399-P30017,5.0,5.0,5.0,0.0,4,0
+speaking,SI127E-01826-P30017,6.0,6.0,5.5,0.5,3,1
+speaking,SI12BD-00535-P30017,6.5,6.5,6.5,0.0,3,1
