@@ -1,0 +1,82 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [integration/full-system]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build Frontend (production, no mock)
+        working-directory: frontend
+        run: |
+          npm ci
+          VITE_USE_MOCK=false VITE_API_URL=/api npm run build
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Build Backend JAR
+        working-directory: backend/ielts-backend/ielts-backend
+        run: chmod +x mvnw && ./mvnw clean package -DskipTests
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Upload Frontend dist, Backend JAR, AI & KG
+        run: |
+          SSH="ssh -i ~/.ssh/id_deploy"
+          TARGET="${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}"
+
+          rsync -az --delete -e "$SSH" frontend/dist/ "$TARGET:/opt/ielts-graph/frontend/dist/"
+
+          scp -i ~/.ssh/id_deploy \
+            backend/ielts-backend/ielts-backend/target/ielts-backend-0.0.1-SNAPSHOT.jar \
+            "$TARGET:/opt/ielts-graph/backend/ielts-backend/ielts-backend/target/ielts-backend.new.jar"
+
+          rsync -az --exclude '.venv' --exclude 'models' --exclude '__pycache__' \
+            -e "$SSH" ai/asr_service/ "$TARGET:/opt/ielts-graph/ai/asr_service/"
+          rsync -az -e "$SSH" kg/ "$TARGET:/opt/ielts-graph/kg/"
+
+      - name: Restart Services & Healthcheck
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            set -e
+            cd /opt/ielts-graph/backend/ielts-backend/ielts-backend/target
+            mv ielts-backend.new.jar ielts-backend-0.0.1-SNAPSHOT.jar
+            sudo systemctl restart ielts-backend
+
+            /opt/ielts-graph/ai/asr_service/.venv/bin/pip install -q -r /opt/ielts-graph/ai/asr_service/requirements.txt
+            sudo systemctl restart ielts-asr
+
+            for i in $(seq 1 20); do
+              if curl -sf http://127.0.0.1:8081/actuator/health | grep -q "UP"; then
+                echo "Backend is UP!"
+                exit 0
+              fi
+              sleep 3
+            done
+            echo "Backend healthcheck failed!"
+            exit 1
+          '
