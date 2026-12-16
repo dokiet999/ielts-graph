@@ -133,6 +133,11 @@ test('speaking: submit audio → errors → recommended exercises and uncovered 
 
   expect(new URL((await kgRequest).url()).searchParams.get('skill')).toBe('SKILL_S')
   const recs = panel(page)
+  // Short list first; the list per error opens on demand.
+  await expect(
+    recs.getByRole('list', { name: 'Bài luyện nên làm trước' }).getByRole('listitem'),
+  ).toHaveCount(3)
+  await recs.getByRole('button', { name: /Xem tất cả bài luyện theo lỗi/ }).click()
   await expect(
     recs.getByRole('list', { name: 'Bài luyện cho lỗi Thì của động từ' }).getByRole('listitem'),
   ).toHaveCount(1)

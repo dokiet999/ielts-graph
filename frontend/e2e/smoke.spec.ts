@@ -33,7 +33,9 @@ test('reading practice: course → exercise → submit → result → review', a
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Bài luyện', exact: true }).click()
-  await page.getByRole('link', { name: /Farming in the Sky/ }).click()
+  // The exercise was done before (mock data): its card opens the attempt history, "Làm lại" starts it again.
+  await page.getByRole('button', { name: /Farming in the Sky/ }).click()
+  await page.getByRole('dialog').getByRole('link', { name: /Làm lại/ }).click()
 
   // Question 1 (true/false) and question 6 (fill in the blank).
   await expect(page.getByText('Farming in the Sky').first()).toBeVisible()
