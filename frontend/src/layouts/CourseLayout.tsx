@@ -4,6 +4,7 @@ import {
   ChevronDown,
   GraduationCap,
   Info,
+  Layers,
   LayoutDashboard,
   ListChecks,
   ListTree,
@@ -23,6 +24,7 @@ import { useCourse } from '@/lib/queries'
 import type { Section } from '@/lib/types'
 import { useCourseContext, type CourseContext } from './courseContext'
 import { cn } from '@/lib/utils'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { ThemeToggle } from './UserMenu'
 
 const GROUPS = [
@@ -37,6 +39,7 @@ const GROUPS = [
     title: 'Bài tập trong khóa',
     items: [
       { to: 'exercises', label: 'Bài luyện', icon: ListChecks },
+      { to: 'vocabulary', label: 'Vocabulary', hint: 'Từ vựng & Flashcard SM-2', icon: Layers },
       { to: 'mock-tests', label: 'Mock test', icon: Timer },
       { to: 'final-test', label: 'Final test', hint: 'Kiểm tra cuối khóa', icon: GraduationCap },
     ],
@@ -99,7 +102,10 @@ export function CourseLayout() {
             {stageLabel(section)} - {section.title}
           </p>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <NotificationBell />
+          <ThemeToggle />
+        </div>
       </header>
 
       <div className="mx-auto flex max-w-7xl flex-col lg:flex-row">
@@ -140,7 +146,7 @@ export function CourseLayout() {
             ))}
           </nav>
         </aside>
-        <main className="min-w-0 flex-1 px-4 py-6 lg:px-12 lg:py-10">
+        <main className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-10">
           <div className="mx-auto max-w-4xl">
             <Outlet context={{ course, section } satisfies CourseContext} />
           </div>

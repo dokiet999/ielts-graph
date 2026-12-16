@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<body style="margin:0;padding:24px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111827;">
+<div style="max-width:580px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;overflow:hidden;">
+    <div th:replace="~{email/fragments :: header('Nhắc hạn làm bài')}"></div>
+    <div style="padding:28px;">
+        <p style="margin:0 0 12px;">Xin chào <strong th:text="${recipientName ?: 'bạn'}">bạn</strong>,</p>
+        <p style="margin:0 0 16px;line-height:1.6;">
+            Bài tập <strong th:text="${exerciseTitle ?: 'bài tập'}">Bài tập</strong>
+            <span th:if="${courseTitle != null}">trong khóa <strong th:text="${courseTitle}">Khóa học</strong></span>
+            sắp đến hạn nộp.
+        </p>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:14px 18px;margin-bottom:20px;">
+            <div style="font-size:13px;color:#92400e;">Hạn nộp bài:</div>
+            <div style="font-size:16px;font-weight:700;color:#78350f;margin-top:2px;" th:text="${dueAtText ?: 'Sắp hết hạn'}">12:00 10/12/2026</div>
+        </div>
+        <a th:if="${actionUrl != null}" th:href="${actionUrl}"
+           style="display:inline-block;background:#d97706;color:#ffffff;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:8px;">
+            Làm bài ngay
+        </a>
+    </div>
+    <div th:replace="~{email/fragments :: footer}"></div>
+</div>
+</body>
+</html>

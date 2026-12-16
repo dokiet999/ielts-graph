@@ -26,12 +26,21 @@ public class DbUserDetailsService implements UserDetailsService {
         return username == null ? null : username.trim().toLowerCase(Locale.ROOT);
     }
 
+    /** Stored trimmed and in lower case, so uniqueness ignores case. */
+    public static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+    }
+
     @Override
     public UserDetails loadUserByUsername(String username) {
         Users users = userRepository.findByUsername(normalize(username))
                 .filter(u -> u.getPasswordHash() != null)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+        return toUserDetails(users);
+    }
 
+    /** Also used for JWT requests, so a token login and a password login see the same account state. */
+    public static UserDetails toUserDetails(Users users) {
         return org.springframework.security.core.userdetails.User
                 .withUsername(users.getUsername())
                 .password(users.getPasswordHash())

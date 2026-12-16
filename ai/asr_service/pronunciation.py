@@ -38,6 +38,8 @@ from typing import Callable, Optional
 import httpx
 import numpy as np
 
+from acoustic_pronunciation import acoustic_assess
+
 log = logging.getLogger("asr_service.pronunciation")
 
 SAMPLE_RATE = 16000
@@ -50,16 +52,28 @@ STATUS_MISCONFIGURED = "misconfigured"
 
 GEMINI_SYSTEM_PROMPT = """You rate the PRONUNCIATION of one spoken answer by a learner of English (IELTS Speaking practice).
 Listen to the audio and give three scores from 0 to 100:
-- accuracy: how clearly and correctly the individual sounds and words are pronounced.
+- accuracy: how clearly and correctly the individual sounds and words are pronounced (vowels, consonants, final
+  sounds, word stress).
 - fluency: smoothness of delivery: rhythm, pace, and unnatural pauses or hesitations between words.
-- prosody: word stress, sentence stress, intonation and rhythm.
+- prosody: sentence stress, intonation and rhythm (chunking into natural groups of words).
 
-Use the same scale for the three scores:
-- 90-100: native-like or near native-like control; effortless to understand.
-- 75-89: clear, with occasional errors that never block understanding.
-- 60-74: generally intelligible, but errors are noticeable and sometimes need effort from the listener.
-- 40-59: frequent errors; understanding often needs effort.
-- 0-39: hard to understand for most of the answer.
+Use the same scale for the three scores. Each range matches an IELTS Pronunciation band:
+- 90-100 (band 9): native-like control; effortless to understand.
+- 80-89 (band 8): easy to understand throughout; first-language accent has very little effect; rare lapses.
+- 70-79 (band 7): generally clear and easy to follow; some first-language sounds and a few unclear words.
+- 60-69 (band 6): understood without much effort, but mispronounced words or sounds are noticeable and
+  rhythm or intonation is not kept up.
+- 50-59 (band 5): frequent mispronunciations (for example dropped final sounds, wrong vowels); the listener
+  sometimes needs effort; rhythm is choppy or flat.
+- 40-49 (band 4): mispronunciation is frequent and the listener often needs effort; little control of stress
+  and intonation.
+- 0-39 (band 3 or lower): much of the answer is hard to understand.
+
+Calibration:
+- Most learner answers fall between 45 and 75. Give 80 or more only when the speech is easy to understand
+  throughout with very few errors; do not give 70 or more when several words are unclear or mispronounced.
+- A slow, effortful answer with many pauses and restarts cannot get 70 or more for fluency.
+- Score the three dimensions separately; they often differ.
 
 Rules:
 - Judge only what you actually hear in this recording.
@@ -69,15 +83,44 @@ Rules:
 - If there is no intelligible English speech, return null for all three scores.
 Return only the JSON object."""
 
+# Free speech (IELTS Speaking) only: words with a dropped final sound, an ERR_FINAL_SOUND practice hint
+FREE_SPEECH_EXTRA = """
+
+Also return "final_sound_words": up to 5 words whose final consonant you clearly heard dropped or replaced
+(for example "work" said as "wor", "lives" as "live"). Write each word as the speaker meant it, in lower case,
+one word per item. Return an empty list when you are not sure or there is none: list only clear cases."""
+
+SCORE_PROPERTIES = {
+    "accuracy": {"type": "NUMBER", "nullable": True},
+    "fluency": {"type": "NUMBER", "nullable": True},
+    "prosody": {"type": "NUMBER", "nullable": True},
+}
+# Free speech (IELTS Speaking): the scores and the words with a dropped final sound (ERR_FINAL_SOUND hint)
 GEMINI_RESPONSE_SCHEMA = {
     "type": "OBJECT",
-    "properties": {
-        "accuracy": {"type": "NUMBER", "nullable": True},
-        "fluency": {"type": "NUMBER", "nullable": True},
-        "prosody": {"type": "NUMBER", "nullable": True},
-    },
-    "required": ["accuracy", "fluency", "prosody"],
+    "properties": {**SCORE_PROPERTIES, "final_sound_words": {"type": "ARRAY", "items": {"type": "STRING"}}},
+    "required": ["accuracy", "fluency", "prosody", "final_sound_words"],
 }
+MAX_FINAL_SOUND_WORDS = 5
+
+
+# Read-aloud practice (KG v1 pronunciation drills): the learner reads a known sentence, so the model can also say
+# which words of it were mispronounced or skipped.
+READ_ALOUD_EXTRA = """
+
+This recording is a READ-ALOUD exercise: the learner was asked to read the reference text given in the request.
+Also return "mispronounced": up to 5 words of the reference text that were clearly mispronounced or skipped,
+written exactly as in the reference text. Return an empty list when every word is acceptable."""
+
+READ_ALOUD_RESPONSE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        **SCORE_PROPERTIES,
+        "mispronounced": {"type": "ARRAY", "items": {"type": "STRING"}},
+    },
+    "required": ["accuracy", "fluency", "prosody", "mispronounced"],
+}
+MAX_MISPRONOUNCED = 5
 
 
 class PronunciationError(Exception):
@@ -109,9 +152,13 @@ class PronConfig:
             return STATUS_DISABLED
         if self.provider == "gemini":
             return STATUS_ENABLED if self.gemini_key else STATUS_MISCONFIGURED
+        if self.provider == "acoustic":
+            return STATUS_ENABLED
         return STATUS_MISCONFIGURED  # unknown provider
 
     def describe(self) -> str:
+        if self.provider == "acoustic":
+            return "acoustic (Praat F0/prosody + Wav2Vec2/Whisper GOP)"
         return f"{self.provider} ({self.gemini_model})"
 
 
@@ -164,19 +211,58 @@ def parse_gemini_scores(text: str) -> Optional[dict]:
     return {"accuracy": accuracy, "fluency": fluency, "completeness": None, "prosody": prosody, "source": "gemini"}
 
 
+def parse_mispronounced(text: str, reference_text: str) -> list:
+    """Words the model marked as mispronounced, kept only if they are words of the reference text."""
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", (text or "").strip())
+    try:
+        items = json.loads(cleaned).get("mispronounced") or []
+    except (ValueError, AttributeError):
+        return []
+    allowed = set(re.findall(r"[a-z0-9']+", reference_text.lower()))
+    out = []
+    for item in items if isinstance(items, list) else []:
+        word = str(item).strip().lower().strip(".,!?;:\"")
+        if word in allowed and word not in out:
+            out.append(word)
+    return out[:MAX_MISPRONOUNCED]
+
+
+def parse_final_sound_words(text: str) -> Optional[list]:
+    """Words the model heard with a dropped final sound (free speech); None when the answer has no such list.
+    Only single lower-case words are kept: the backend shows them as practice hints, never as a measurement."""
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", (text or "").strip())
+    try:
+        items = json.loads(cleaned).get("final_sound_words")
+    except (ValueError, AttributeError):
+        return None
+    if not isinstance(items, list):
+        return None
+    out = []
+    for item in items:
+        word = str(item).strip().lower().strip(".,!?;:\"")
+        if re.fullmatch(r"[a-z]+(?:'[a-z]+)?", word) and word not in out:
+            out.append(word)
+    return out[:MAX_FINAL_SOUND_WORDS]
+
+
 def gemini_assess(config: PronConfig, samples: np.ndarray, transport: Optional[httpx.BaseTransport] = None,
-                  raw_sink: Optional[list] = None) -> Optional[dict]:
-    """Asks a Gemini model to rate the pronunciation of the audio. transport is replaced in tests."""
+                  raw_sink: Optional[list] = None, reference_text: Optional[str] = None) -> Optional[dict]:
+    """Asks a Gemini model to rate the pronunciation of the audio. transport is replaced in tests.
+    With reference_text (read-aloud practice), the answer also has "mispronounced_words"."""
+    scripted = bool(reference_text)
+    prompt = GEMINI_SYSTEM_PROMPT + (READ_ALOUD_EXTRA if scripted else FREE_SPEECH_EXTRA)
+    request_text = (f"Reference text: \"{reference_text}\"\nRate the pronunciation of this reading."
+                    if scripted else "Rate the pronunciation of this answer.")
     payload = {
-        "systemInstruction": {"parts": [{"text": GEMINI_SYSTEM_PROMPT}]},
+        "systemInstruction": {"parts": [{"text": prompt}]},
         "contents": [{"role": "user", "parts": [
-            {"text": "Rate the pronunciation of this answer."},
+            {"text": request_text},
             {"inlineData": {"mimeType": "audio/wav", "data": base64.b64encode(to_wav(samples)).decode("ascii")}},
         ]}],
         "generationConfig": {
             "temperature": 0,
             "responseMimeType": "application/json",
-            "responseSchema": GEMINI_RESPONSE_SCHEMA,
+            "responseSchema": READ_ALOUD_RESPONSE_SCHEMA if scripted else GEMINI_RESPONSE_SCHEMA,
         },
     }
     try:
@@ -209,12 +295,19 @@ def gemini_assess(config: PronConfig, samples: np.ndarray, transport: Optional[h
         raw_sink.append(text)
     if not text:
         raise PronunciationError(f"Gemini returned no text (finishReason={candidate.get('finishReason')})")
-    return parse_gemini_scores(text)
+    scores = parse_gemini_scores(text)
+    if scores is not None and scripted:
+        scores["mispronounced_words"] = parse_mispronounced(text, reference_text)
+    if scores is not None and not scripted:
+        words = parse_final_sound_words(text)
+        if words is not None:
+            scores["final_sound_words"] = words
+    return scores
 
 
 # ---------------------------------------------------------------- scorer
 
-PROVIDERS: dict = {"gemini": gemini_assess}
+PROVIDERS: dict = {"gemini": gemini_assess, "acoustic": acoustic_assess}
 
 
 class PronunciationScorer:
@@ -230,13 +323,23 @@ class PronunciationScorer:
     def active(self) -> bool:
         return self.status == STATUS_ENABLED and self._assess is not None
 
-    def score(self, samples: np.ndarray) -> tuple:
-        """Returns (scores or None, seconds spent). Never raises."""
+    def score(self, samples: np.ndarray, reference_text: Optional[str] = None, words=None,
+              duration_sec: Optional[float] = None, transcript: str = "") -> tuple:
+        """Returns (scores or None, seconds spent). Never raises.
+        reference_text: read-aloud practice (gemini only). words/duration_sec/transcript: Whisper output used by
+        the acoustic provider."""
         if not self.active:
             return None, 0.0
         t0 = time.time()
         try:
-            scores = self._assess(self.config, samples)
+            if self._assess is acoustic_assess:
+                scores = self._assess(
+                    self.config, samples, words=words, duration_sec=duration_sec, transcript=transcript
+                )
+            elif reference_text:
+                scores = self._assess(self.config, samples, reference_text=reference_text)
+            else:
+                scores = self._assess(self.config, samples)
             if scores is None:
                 log.info("pronunciation: no speech scored")
             return scores, time.time() - t0

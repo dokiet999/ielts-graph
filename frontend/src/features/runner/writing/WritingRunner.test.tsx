@@ -28,7 +28,7 @@ const feedback: WritingFeedback = {
   summary: 'ok',
   improvements: [],
 }
-const graded: WritingSubmitResult = { submissionId: 'sub-1', attemptNumber: 1, feedback }
+const graded: WritingSubmitResult = { submissionId: 'sub-1', attemptNumber: 1, status: 'GRADED', feedback }
 
 function apiError(status: number, code: string) {
   return new AxiosError('failed', 'ERR_BAD_RESPONSE', undefined, undefined, {
@@ -37,7 +37,7 @@ function apiError(status: number, code: string) {
   } as never)
 }
 
-function renderRunner() {
+function renderRunner(ex = exercise) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
   const onExit = vi.fn()
   render(
@@ -45,10 +45,7 @@ function renderRunner() {
       <TooltipProvider>
         <MemoryRouter initialEntries={['/run/ex']}>
           <Routes>
-            <Route
-              path="/run/:id"
-              element={<WritingRunner exercise={exercise} onExit={onExit} />}
-            />
+            <Route path="/run/:id" element={<WritingRunner exercise={ex} onExit={onExit} />} />
             <Route path="/submissions/:id" element={<p>Trang kết quả</p>} />
           </Routes>
         </MemoryRouter>
@@ -69,6 +66,29 @@ beforeEach(() => {
 })
 
 describe('WritingRunner', () => {
+  it('Task 1: shows the chart, Task Achievement and a 150-word minimum', () => {
+    renderRunner({
+      ...exercise,
+      title: 'Writing Task 1 - Favourite Sports',
+      content: {
+        task: 'QT_W1_BAR',
+        chart: {
+          type: 'bar',
+          title: 'Favourite sports of 100 students',
+          unit: 'students',
+          categories: ['Football', 'Tennis'],
+          series: [{ name: 'Students', values: [40, 15] }],
+        },
+      } as unknown as typeof exercise.content,
+    })
+    expect(screen.getByText(/Writing Task 1$/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: /Favourite sports of 100 students/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Task Achievement, Coherence/)).toBeInTheDocument()
+    expect(screen.getByText(/0 \/ 150 từ/)).toBeInTheDocument()
+  })
+
   it('shows the prompt, the minimum and a live word count', () => {
     renderRunner()
     expect(screen.getByText(/online learning is more effective/)).toBeInTheDocument()
@@ -118,6 +138,24 @@ describe('WritingRunner', () => {
     )
     expect(useWritingResultsStore.getState().results['sub-1']).toEqual(feedback)
     expect(useSessionStore.getState().sessions[exercise.id]).toBeUndefined()
+  })
+
+  it('navigates straight to the result page when the backend queues async grading (PENDING)', async () => {
+    vi.mocked(api.submitWriting).mockResolvedValue({
+      submissionId: 'sub-async',
+      attemptNumber: 1,
+      status: 'PENDING',
+      feedback: null,
+    })
+    renderRunner()
+    write(words(60))
+    await userEvent.click(submitButton())
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Nộp bài' }),
+    )
+
+    expect(await screen.findByText('Trang kết quả')).toBeInTheDocument()
+    expect(useWritingResultsStore.getState().results['sub-async']).toBeUndefined()
   })
 
   it('shows the AI waiting state while the essay is graded', async () => {

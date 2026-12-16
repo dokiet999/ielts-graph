@@ -31,7 +31,7 @@
         "4": "Prompt handled minimally or somewhat off to the side; position hard to find; main ideas unclear, irrelevant or unsupported; large parts may repeat.",
         "3": "No part of the prompt adequately addressed or it was misunderstood; no relevant position; few ideas, irrelevant or undeveloped."
       },
-      "error_types": ["ERR_OFF_TOPIC", "ERR_PARTIAL_ANSWER", "ERR_UNCLEAR_POSITION", "ERR_UNDERDEVELOPED"]
+      "error_types": ["ERR_OFF_TOPIC", "ERR_PARTIAL_ANSWER", "ERR_UNCLEAR_POSITION", "ERR_UNDERDEVELOPED", "ERR_OVERGENERALISE"]
     },
     "CRIT_W_CC": {
       "name": "Coherence and Cohesion",
@@ -59,7 +59,7 @@
         "4": "Vocabulary limited, basic and repetitive, possibly inadequate for the task; may misuse memorised phrases or wording copied from the prompt; word-choice, word-form or spelling errors can impede meaning.",
         "3": "Vocabulary inadequate (possibly because the essay is far too short); heavy reliance on the prompt or memorised language; errors in word choice and spelling predominate and may block meaning."
       },
-      "error_types": ["ERR_WORD_CHOICE", "ERR_COLLOCATION", "ERR_REPETITION", "ERR_SPELLING", "ERR_WORD_FORM"]
+      "error_types": ["ERR_WORD_CHOICE", "ERR_COLLOCATION", "ERR_REPETITION", "ERR_SPELLING", "ERR_WORD_FORM", "ERR_INFORMAL_STYLE"]
     },
     "CRIT_W_GRA": {
       "name": "Grammatical Range and Accuracy",
@@ -73,7 +73,7 @@
         "4": "Very limited range, mostly simple sentences with few subordinate clauses; some accurate structures but frequent errors that may impede meaning; punctuation often faulty.",
         "3": "Sentence forms attempted but errors predominate, preventing most meaning from coming through; too short to show control of sentence forms."
       },
-      "error_types": ["ERR_ARTICLE", "ERR_VERB_TENSE", "ERR_SVA", "ERR_NOUN_NUM", "ERR_PREP", "ERR_SENT_STRUCTURE", "ERR_PUNCT"]
+      "error_types": ["ERR_ARTICLE", "ERR_VERB_TENSE", "ERR_SVA", "ERR_NOUN_NUM", "ERR_PREP", "ERR_SENT_STRUCTURE", "ERR_PUNCT", "ERR_VERB_FORM", "ERR_WORD_ORDER"]
     }
   },
   "excluded_error_types": {

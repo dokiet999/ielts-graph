@@ -7,6 +7,8 @@ package com.ielts.backend.service.profile;
 public enum EventType {
     ERROR,
     CLEAN,
+    /** A SubSkill of a whole-answer criterion: outcome from the criterion band, see ProfileEventBuilder. */
+    BAND,
     DRILL
 }
 

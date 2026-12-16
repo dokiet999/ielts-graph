@@ -1,0 +1,26 @@
+skill,id,human,ai,diff_band,kind,ai_criteria,human_criteria,largest_criterion_gap,word_count,task,duration_sec,speech_rate_wpm,pronunciation
+writing,w2_001,4.0,5.5,1.5,"over-scored, low band",5 6 5 5,4 4 4 4,CRIT_W_CC,263,QT_W2_PROBLEM_SOLUTION,,,
+writing,w2_002,4.0,5.0,1.0,"over-scored, low band",6 5 5 4,4 4 4 4,CRIT_W_TR,353,QT_W2_DISCUSSION,,,
+writing,w2_004,4.0,6.0,2.0,"over-scored, low band",6 6 5 6,4 4 4 4,CRIT_W_TR,354,QT_W2_ADV_DISADV,,,
+writing,w2_007,5.0,6.0,1.0,"over-scored, low band",6 6 6 6,4 4 6 6,CRIT_W_TR,344,QT_W2_OPINION,,,
+writing,w2_010,5.0,6.5,1.5,"over-scored, low band",7 6 6 7,5 6 4 4,CRIT_W_GRA,255,QT_W2_DISCUSSION,,,
+writing,w2_011,5.0,6.0,1.0,"over-scored, low band",7 6 6 5,6 6 4 4,CRIT_W_LR,380,QT_W2_OPINION,,,
+writing,w2_012,5.0,6.5,1.5,"over-scored, low band",7 6 6 6,6 5 4 4,CRIT_W_LR,332,QT_W2_OPINION,,,
+writing,w2_028,7.0,6.0,-1.0,"under-scored, high band",7 6 6 5,8 6 7 6,CRIT_W_TR,250,QT_W2_OPINION,,,
+writing,w2_032,7.0,8.0,1.0,over-scored,7 8 8 8,7 7 6 7,CRIT_W_LR,326,QT_W2_PROBLEM_SOLUTION,,,
+writing,w2_033,7.5,6.0,-1.5,"under-scored, high band",3 7 6 7,7 9 7 7,CRIT_W_TR,394,QT_W2_PROBLEM_SOLUTION,,,
+writing,w2_034,7.5,6.5,-1.0,"under-scored, high band",7 6 7 5,9 7 7 7,CRIT_W_TR,283,QT_W2_DISCUSSION,,,
+writing,w2_036,8.0,6.0,-2.0,"under-scored, high band",7 6 5 5,9 7 7 8,CRIT_W_GRA,346,QT_W2_PROBLEM_SOLUTION,,,
+writing,w2_037,8.0,7.0,-1.0,"under-scored, high band",6 6 8 7,8 9 7 7,CRIT_W_CC,328,QT_W2_OPINION,,,
+writing,w2_038,8.0,6.0,-2.0,"under-scored, high band",6 6 6 6,7 9 7 9,CRIT_W_CC,259,QT_W2_ADV_DISADV,,,
+speaking,SI137O-00498-P30017,3.0,4.0,1.0,"over-scored, low band",3 4 3 5,,CRIT_S_P,55,S&I P3,60.06,54.9,57.0/52.0/53.0
+speaking,SI114J-00752-P30017,3.0,4.5,1.5,"over-scored, low band",4 4 4 5,,CRIT_S_P,71,S&I P3,48.8,87.3,59.0/52.0/51.0
+speaking,SI12BD-00601-P30017,4.5,5.5,1.0,"over-scored, low band",5 5 5 6,,CRIT_S_P,73,S&I P3,42.14,103.9,69.0/68.0/65.0
+speaking,SI12BD-00189-P30017,6.0,4.5,-1.5,under-scored,4 4 4 6,,CRIT_S_FC,52,S&I P3,59.72,52.2,64.0/58.0/61.0
+speaking,SI137O-00417-P30017,6.75,5.5,-1.25,under-scored,6 5 5 6,,CRIT_S_LR,100,S&I P3,59.55,100.8,66.0/66.0/63.0
+speaking,SI137O-00420-P30017,6.75,5.5,-1.25,under-scored,6 5 5 6,,CRIT_S_LR,111,S&I P3,57.67,115.5,66.0/62.0/65.0
+speaking,SI1267-00862-P30017,7.5,6.5,-1.0,"under-scored, high band",6 6 6 7,,CRIT_S_FC,135,S&I P3,59.04,137.2,73.0/72.0/70.0
+speaking,SI114J-00699-P30017,7.5,6.5,-1.0,"under-scored, high band",6 6 6 7,,CRIT_S_FC,87,S&I P3,56.47,92.4,78.0/74.0/70.0
+speaking,SI114J-00644-P30017,8.25,7.0,-1.25,"under-scored, high band",7 7 7 7,,CRIT_S_FC,122,S&I P3,60.06,121.9,71.0/73.0/70.0
+speaking,SI127E-01688-P30017,8.25,6.5,-1.75,"under-scored, high band",6 7 7 6,,CRIT_S_FC,116,S&I P3,59.77,116.4,66.0/65.0/64.0
+speaking,SI12BD-00535-P30017,8.25,6.5,-1.75,"under-scored, high band",6 6 6 8,,CRIT_S_FC,102,S&I P3,59.89,102.2,81.0/74.0/75.0

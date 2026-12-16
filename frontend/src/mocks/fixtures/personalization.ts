@@ -1,9 +1,15 @@
+import { diagnoseMock } from '../diagnosis'
 import type {
   CriterionProfile,
   KgNodeRef,
   Personalization,
+  PracticeResource,
   ProfileSkill,
+  Recommendation,
   SkillProfile,
+  SkillTarget,
+  Targets,
+  TargetSkill,
   Weakness,
 } from '@/lib/types'
 
@@ -47,6 +53,165 @@ const weakness = (
   resources: [],
   ...w,
 })
+
+const res = (
+  r: Partial<PracticeResource> & Pick<PracticeResource, 'resourceId' | 'nameVi' | 'kind'>,
+): PracticeResource => ({
+  nameEn: null,
+  exerciseId: null,
+  fixesError: false,
+  bands: [6, 7],
+  practicedCount: 0,
+  ...r,
+})
+
+const rec = (r: Recommendation): Recommendation => r
+
+// KG v1 recommendations (three modes), as the backend builds them for this learner
+const WRITING_RECS = {
+  repair: [
+    rec({
+      mode: 'REPAIR',
+      trigger: 'LOOP_GUARD',
+      reasonVi:
+        'Bạn đã làm bài luyện cho lỗi "Kết hợp từ không tự nhiên" 2 lần nhưng lỗi vẫn có trong bài gần nhất. Hãy xem lại phần giải thích trước khi luyện tiếp.',
+      path: [
+        n('ERR_COLLOCATION', 'Kết hợp từ không tự nhiên', 'Unnatural collocation'),
+        n('SUB_COLLOCATION', 'Kết hợp từ (collocation)', 'Collocation'),
+        LR,
+      ],
+      resource: res({
+        resourceId: 'RES_LESSON_COLLOCATION_01',
+        nameVi: 'Bài giải thích: Kết hợp từ tự nhiên',
+        kind: 'lesson',
+        exerciseId: 'a203a373-4799-5b72-b517-fa54e4248fe8',
+        fixesError: true,
+      }),
+    }),
+    rec({
+      mode: 'REPAIR',
+      trigger: 'FIRST_STEP',
+      reasonVi:
+        'Lỗi "Ý chưa được phát triển" có trong 2/3 bài gần nhất, ảnh hưởng tới kỹ năng Phát triển ý (Task Response).',
+      path: [
+        n('ERR_UNDERDEVELOPED', 'Ý chưa được phát triển', 'Underdeveloped ideas'),
+        n('SUB_IDEA_DEV', 'Phát triển ý', 'Idea development'),
+        TR,
+      ],
+      resource: res({
+        resourceId: 'RES_W2_IDEA_DEV_01',
+        nameVi: 'Luyện phát triển ý và dẫn chứng',
+        kind: 'drill',
+        exerciseId: '60000000-0000-0000-0000-000000000017',
+        fixesError: true,
+        bands: [6],
+      }),
+    }),
+  ],
+  bandUp: [
+    rec({
+      mode: 'BAND_UP',
+      trigger: 'BAND_REQUIREMENT',
+      reasonVi:
+        'Lexical Resource của bạn hiện ở band 6.0. Band 7 cần: dùng từ ít phổ biến, có ý thức về văn phong và collocation. Kỹ năng nên luyện: Dùng từ ít phổ biến (chưa có dữ liệu về kỹ năng này).',
+      path: [
+        LR,
+        n('BD_W_LR_7', 'Band 7', 'Band 7'),
+        n('SUB_LESS_COMMON_VOCAB', 'Dùng từ ít phổ biến', 'Less common vocabulary'),
+      ],
+      resource: res({
+        resourceId: 'RES_STRETCH_W_LR_01',
+        nameVi: 'Nâng band: từ vựng chính xác hơn',
+        kind: 'stretch',
+        exerciseId: 'eaa2c22a-c30c-5838-8ca2-2f99e7e637ed',
+        bands: [6, 7, 8],
+      }),
+      nextBand: 7,
+      descriptorVi: 'Vốn từ đủ để diễn đạt linh hoạt và chính xác.',
+    }),
+    rec({
+      mode: 'BAND_UP',
+      trigger: 'BAND_REQUIREMENT',
+      reasonVi:
+        'Grammatical Range & Accuracy của bạn hiện ở band 6.7. Band 7 cần: dùng nhiều cấu trúc phức; nhiều câu không lỗi. Kỹ năng nên luyện: Đa dạng cấu trúc ngữ pháp (chưa có dữ liệu về kỹ năng này).',
+      path: [
+        GRA,
+        n('BD_W_GRA_7', 'Band 7', 'Band 7'),
+        n('SUB_GRAMMAR_RANGE', 'Đa dạng cấu trúc ngữ pháp', 'Range of grammatical structures'),
+      ],
+      resource: res({
+        resourceId: 'RES_STRETCH_W_GRA_01',
+        nameVi: 'Nâng band: cấu trúc câu đa dạng',
+        kind: 'stretch',
+        exerciseId: 'f72b7c3a-be22-5716-9924-444fe6b0123e',
+        bands: [6, 7, 8],
+      }),
+      nextBand: 7,
+      descriptorVi: 'Dùng nhiều cấu trúc phức; nhiều câu không lỗi.',
+    }),
+  ],
+  topic: [
+    rec({
+      mode: 'TOPIC',
+      trigger: 'TOPIC_LEXIS',
+      reasonVi:
+        '2 bài về chủ đề Môi trường có Lexical Resource trung bình 5.5, thấp hơn mức chung của bạn (6.0); lỗi từ vựng: Kết hợp từ không tự nhiên.',
+      path: [n('TOPIC_ENVIRONMENT', 'Môi trường', 'Environment'), LR],
+      resource: res({
+        resourceId: 'RES_TOPIC_ENVIRONMENT_LESSON_01',
+        nameVi: 'Từ vựng chủ đề Môi trường',
+        kind: 'lesson',
+        exerciseId: '450f6310-7704-5c59-baf6-7bc4a0e15232',
+        bands: [5, 6, 7],
+      }),
+    }),
+  ],
+}
+
+const PAUSE_STRATEGY = res({
+  resourceId: 'RES_S_PAUSE_STRAT_01',
+  nameVi: 'Mẹo tránh ngập ngừng lâu',
+  kind: 'strategy',
+  exerciseId: 'e9b85088-1982-5aae-b083-3d734d81186c',
+  fixesError: true,
+  bands: [4, 5, 6, 7],
+})
+
+const SPEAKING_RECS = {
+  repair: [
+    rec({
+      mode: 'REPAIR',
+      trigger: 'NOT_REMEDIABLE',
+      reasonVi:
+        'Lỗi "Ngập ngừng kéo dài" thường là thói quen hoặc sơ suất, một bài luyện ngắn khó sửa được. Hãy xem mẹo để thay đổi cách làm bài.',
+      path: [
+        n('ERR_LONG_PAUSE', 'Ngập ngừng kéo dài', 'Long pause'),
+        n('SUB_FLUENCY', 'Độ trôi chảy', 'Fluency'),
+        S_FC,
+      ],
+      resource: PAUSE_STRATEGY,
+    }),
+  ],
+  bandUp: [
+    rec({
+      mode: 'BAND_UP',
+      trigger: 'BAND_REQUIREMENT',
+      reasonVi:
+        'Fluency & Coherence của bạn hiện ở band 6.0. Band 7 cần: nói dài không gắng sức và không mất mạch. Kỹ năng nên luyện: Độ trôi chảy (mức nắm vững hiện tại 13%).',
+      path: [S_FC, n('BD_S_FC_7', 'Band 7', 'Band 7'), n('SUB_FLUENCY', 'Độ trôi chảy', 'Fluency')],
+      resource: res({
+        resourceId: 'RES_STRETCH_S_FC_01',
+        nameVi: 'Nâng band: trả lời Part 3 dài và mạch lạc',
+        kind: 'stretch',
+        exerciseId: '339657ca-85f8-5cbb-acc3-0dbbb0d5d107',
+        bands: [6, 7, 8],
+      }),
+      nextBand: 7,
+      descriptorVi: 'Nói dài không gắng sức và không mất mạch.',
+    }),
+  ],
+  topic: [],
+}
 
 function criterion(
   c: KgNodeRef,
@@ -118,6 +283,7 @@ function writing(): SkillProfile {
             nameVi: 'Bài tập kết hợp từ (collocation)',
             nameEn: 'Collocation exercise',
             exerciseId: '60000000-0000-0000-0000-000000000008',
+            kind: 'drill',
             fixesError: true,
             bands: [6],
             practicedCount: 0,
@@ -140,6 +306,7 @@ function writing(): SkillProfile {
             nameVi: 'Luyện phát triển ý và dẫn chứng',
             nameEn: 'Idea development',
             exerciseId: '60000000-0000-0000-0000-000000000017',
+            kind: 'drill',
             fixesError: true,
             bands: [6],
             practicedCount: 0,
@@ -164,6 +331,7 @@ function writing(): SkillProfile {
             nameVi: 'Bài tập câu phức',
             nameEn: 'Complex sentences',
             exerciseId: '60000000-0000-0000-0000-000000000005',
+            kind: 'drill',
             fixesError: true,
             bands: [6],
             practicedCount: 1,
@@ -188,6 +356,7 @@ function writing(): SkillProfile {
             nameVi: 'Bài tập thì động từ',
             nameEn: 'Verb tense exercise',
             exerciseId: '60000000-0000-0000-0000-000000000002',
+            kind: 'drill',
             fixesError: true,
             bands: [5],
             practicedCount: 0,
@@ -208,6 +377,7 @@ function writing(): SkillProfile {
       }),
     ],
     gaps: [],
+    recommendations: WRITING_RECS,
   }
 }
 
@@ -246,6 +416,7 @@ function speaking(): SkillProfile {
         mastery: 0.125,
         criterionBand: 6,
         priority: 0.74,
+        resources: [PAUSE_STRATEGY],
       }),
       weakness({
         errorType: n('ERR_SHORT_ANSWER', 'Câu trả lời quá ngắn', 'Answer too short'),
@@ -259,7 +430,67 @@ function speaking(): SkillProfile {
       }),
     ],
     gaps: [],
+    recommendations: SPEAKING_RECS,
   }
+}
+
+/** Structured feedback of the latest attempt of each skill, for its diagnosis. */
+const LATEST_FEEDBACK: Record<ProfileSkill, { id: string; feedback: Record<string, unknown> }> = {
+  WRITING: {
+    id: '91000000-0000-0000-0000-000000000008',
+    feedback: {
+      criteria: {
+        CRIT_W_TR: { band: 7, evidence: [] },
+        CRIT_W_CC: { band: 7, evidence: [] },
+        CRIT_W_LR: {
+          band: 6,
+          evidence: [
+            {
+              error_type: 'ERR_COLLOCATION',
+              quote: 'young people have to do a decision about their future',
+              suggestion: 'Collocation đúng là "make a decision".',
+            },
+          ],
+        },
+        CRIT_W_GRA: {
+          band: 6,
+          evidence: [
+            {
+              error_type: 'ERR_SVA',
+              quote: 'People is more interested in convenience',
+              suggestion:
+                'Chủ ngữ "people" là số nhiều: "People are more interested in convenience."',
+            },
+            {
+              error_type: 'ERR_VERB_TENSE',
+              quote: 'In the past, most families live in small villages',
+              suggestion: 'Dùng quá khứ đơn: "most families lived".',
+            },
+          ],
+        },
+      },
+    },
+  },
+  SPEAKING: {
+    id: '92000000-0000-0000-0000-000000000006',
+    feedback: {
+      criteria: {
+        CRIT_S_FC: {
+          band: 6,
+          evidence: [
+            {
+              error_type: 'ERR_LONG_PAUSE',
+              quote: 'I think... um... the city',
+              suggestion: 'Dùng cụm câu đệm thay vì im lặng.',
+            },
+          ],
+        },
+        CRIT_S_LR: { band: 7, evidence: [] },
+        CRIT_S_GRA: { band: 6, evidence: [] },
+        CRIT_S_P: { band: 7, evidence: [] },
+      },
+    },
+  },
 }
 
 /** Fills the gaps from the target the same way the backend does. */
@@ -289,16 +520,68 @@ function withTarget(profile: SkillProfile, target: number | null): SkillProfile 
     criteria,
     gaps,
     weaknesses: profile.weaknesses.map((w) => ({ ...w, targetBand: target })),
+    latestDiagnosis: diagnoseMock(
+      LATEST_FEEDBACK[profile.skill].id,
+      profile.skill,
+      LATEST_FEEDBACK[profile.skill].feedback,
+      target,
+      new Set(profile.weaknesses.filter((w) => w.occurrences > 1).map((w) => w.errorType.id)),
+    ),
+  }
+}
+
+/** Same split as the backend (TargetPlanner): lowest skill up by 0.5 until the overall band is reached. */
+const MOCK_CURRENT: Record<SkillTarget['skill'], number | null> = {
+  READING: 7.0,
+  LISTENING: 7.5,
+  WRITING: 6.67,
+  SPEAKING: 6.17,
+}
+const ieltsOverall = (bands: number[]) =>
+  Math.round((bands.reduce((s, b) => s + b, 0) / bands.length) * 2) / 2
+
+function targetsOf(targets: Partial<Record<TargetSkill, number>>): Targets {
+  const order = ['READING', 'LISTENING', 'WRITING', 'SPEAKING'] as const
+  const overall = targets.OVERALL ?? null
+  const working = order.map((s) =>
+    MOCK_CURRENT[s] !== null ? Math.floor(MOCK_CURRENT[s]! * 2) / 2 : (overall ?? 6),
+  )
+  const raises = order.map(() => 0)
+  for (let i = 0; overall !== null && i < 64 && ieltsOverall(working) < overall; i++) {
+    let lowest = -1
+    working.forEach((b, j) => {
+      if (b >= 9) return
+      if (
+        lowest < 0 ||
+        b < working[lowest] ||
+        (b === working[lowest] && raises[j] < raises[lowest])
+      )
+        lowest = j
+    })
+    if (lowest < 0) break
+    working[lowest] += 0.5
+    raises[lowest] += 1
+  }
+  return {
+    overallTarget: overall,
+    currentOverall: ieltsOverall(order.map((s) => MOCK_CURRENT[s]!)),
+    skills: order.map((skill, j) => ({
+      skill,
+      currentBand: MOCK_CURRENT[skill],
+      targetBand: targets[skill] ?? null,
+      suggestedBand: overall !== null ? working[j] : null,
+    })),
   }
 }
 
 export function personalizationFixture(
-  targets: Partial<Record<ProfileSkill, number>>,
+  targets: Partial<Record<TargetSkill, number>>,
 ): Personalization {
   return {
     skills: [
       withTarget(writing(), targets.WRITING ?? null),
       withTarget(speaking(), targets.SPEAKING ?? null),
     ],
+    targets: targetsOf(targets),
   }
 }

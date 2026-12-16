@@ -78,9 +78,10 @@ class LearningProgressControllerTest {
         mockMvc.perform(get("/api/courses/my").with(httpBasic("student_enrolled", PASSWORD)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[*].id").value(containsInAnyOrder(READING_COURSE, LISTENING_COURSE, WRITING_COURSE, SPEAKING_COURSE)))
-                // Writing course (V11): the V8 sample and the 16 dev prompts of V10; Speaking course (V12): 3 parts
-                .andExpect(jsonPath("$.data[*].exerciseCount").value(containsInAnyOrder(1, 1, 17, 3)))
-                .andExpect(jsonPath("$.data[?(@.id == '" + READING_COURSE + "')].sectionCount").value(contains(2)))
+                // V26 band sections: Reading 1 + 15 passages, Listening 1 + 9 recordings,
+                // Writing 17 + 45 prompts (V8, V10 and V26), Speaking 3 + 20 prompts
+                .andExpect(jsonPath("$.data[*].exerciseCount").value(containsInAnyOrder(16, 10, 62, 23)))
+                .andExpect(jsonPath("$.data[?(@.id == '" + READING_COURSE + "')].sectionCount").value(contains(7)))
                 .andExpect(jsonPath("$.data[?(@.id == '" + READING_COURSE + "')].teacherName").value(contains("Demo Teacher")))
                 .andExpect(jsonPath("$.data[?(@.id == '" + READING_COURSE + "')].difficultyLevel").value(contains("INTERMEDIATE")));
     }
@@ -101,7 +102,7 @@ class LearningProgressControllerTest {
                 .andExpect(jsonPath("$.data[0].id").value(READING_COURSE))
                 .andExpect(jsonPath("$.data[0].enrolledAt").value(notNullValue()))
                 .andExpect(jsonPath("$.data[0].completedAt").value(nullValue()))
-                .andExpect(jsonPath("$.data[0].exerciseCount").value(1))
+                .andExpect(jsonPath("$.data[0].exerciseCount").value(16))
                 .andExpect(jsonPath("$.data[0].completedExerciseCount").value(0));
 
         submit(READING);
@@ -116,10 +117,14 @@ class LearningProgressControllerTest {
     void courseDetail_anonymous_hasCountsButNoProgress() throws Exception {
         mockMvc.perform(get("/api/courses/{id}", READING_COURSE))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.exerciseCount").value(1))
+                .andExpect(jsonPath("$.data.exerciseCount").value(16))
                 .andExpect(jsonPath("$.data.completedExerciseCount").value(nullValue()))
                 .andExpect(jsonPath("$.data.enrollment").value(nullValue()))
-                .andExpect(jsonPath("$.data.sections[*].exerciseCount").value(contains(1, 0)))
+                // Introduction sections, then the five band sections of V26
+                .andExpect(jsonPath("$.data.sections[*].exerciseCount").value(contains(1, 0, 2, 2, 5, 4, 2)))
+                .andExpect(jsonPath("$.data.sections[2].bandMin").value(1.0))
+                .andExpect(jsonPath("$.data.sections[6].bandMin").value(7.5))
+                .andExpect(jsonPath("$.data.learnerBand").value(nullValue()))
                 .andExpect(jsonPath("$.data.sections[0].completedExerciseCount").value(nullValue()))
                 // "TFNG practice 1/2" have no questions, so they do not count
                 .andExpect(jsonPath("$.data.sections[0].lessons[*].exerciseCount").value(contains(0, 1)))
@@ -135,7 +140,7 @@ class LearningProgressControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.enrollment.enrolledAt").value(notNullValue()))
                 .andExpect(jsonPath("$.data.completedExerciseCount").value(1))
-                .andExpect(jsonPath("$.data.sections[*].completedExerciseCount").value(contains(1, 0)));
+                .andExpect(jsonPath("$.data.sections[*].completedExerciseCount").value(contains(1, 0, 0, 0, 0, 0, 0)));
     }
 
     @Test

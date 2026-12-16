@@ -286,4 +286,43 @@ class SpeakingAsrClientTest {
 
         assertThat(client.transcribe(tempDir.resolve("missing.wav"), "missing.wav")).isNotNull();
     }
+
+    // ---- read-aloud practice (KG v1) ----
+
+    private static final String READ_ALOUD_JSON = """
+            {"schema_version": "1.0", "asr_model": "whisper-small", "reference_text": "She watched the buses.",
+             "transcript": "she watch the buses", "completeness": 75.0, "missed_words": ["watched"],
+             "pronunciation": {"accuracy": 70, "fluency": 80, "completeness": 75.0, "prosody": 60, "source": "gemini"},
+             "mispronounced_words": ["watched"]}
+            """;
+
+    @Test
+    void readAloud_postsTheReferenceToTheReadAloudUrl_andMapsTheResult() {
+        server.expect(requestTo("http://asr.test/read-aloud")).andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess(READ_ALOUD_JSON, MediaType.APPLICATION_JSON));
+
+        ReadAloudResult result = client.readAloud(audio, "take.webm", "She watched the buses.");
+
+        assertThat(result.completeness()).isEqualTo(75.0);
+        assertThat(result.missedWords()).containsExactly("watched");
+        assertThat(result.pronunciation().accuracy()).isEqualTo(70.0);
+        assertThat(result.mispronouncedWords()).containsExactly("watched");
+        server.verify();
+    }
+
+    @Test
+    void readAloud_responseOutsideTheContract_isRejected() {
+        server.expect(requestTo("http://asr.test/read-aloud"))
+                .andRespond(withSuccess("{\"transcript\": \"hi\"}", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.readAloud(audio, "take.webm", "Hi."))
+                .satisfies(t -> assertCode(t, "ASR_BAD_RESPONSE"));
+    }
+
+    @Test
+    void readAloudUrl_defaultsToTheTranscribeHost() {
+        assertThat(config.readAloudUrl()).isEqualTo("http://asr.test/read-aloud");
+        config.setReadAloudUrl("http://other/ra");
+        assertThat(config.readAloudUrl()).isEqualTo("http://other/ra");
+    }
 }

@@ -5,9 +5,12 @@ import com.ielts.backend.dto.request.UnlockFinalTestRequest;
 import com.ielts.backend.dto.response.ExerciseSummaryResponse;
 import com.ielts.backend.dto.response.FinalTestSessionDto;
 import com.ielts.backend.dto.response.FinalTestStatusResponse;
+import com.ielts.backend.dto.response.FlashcardDeckSummaryResponse;
+import com.ielts.backend.service.FlashcardService;
 import com.ielts.backend.service.LessonService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -29,6 +32,15 @@ import java.util.UUID;
 public class SectionController {
 
     private final LessonService lessonService;
+    private final FlashcardService flashcardService;
+
+    @GetMapping("/{id}/flashcard-decks")
+    @Operation(summary = "Flashcard decks of every approved lesson in a section with user progress. Requires enrollment")
+    public BaseResponse<List<FlashcardDeckSummaryResponse>> getSectionFlashcardDecks(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserDetails principal) {
+        return BaseResponse.ofSuccess(flashcardService.getSectionDecks(id, principal.getUsername()));
+    }
 
     @GetMapping("/{id}/exercises")
     @Operation(summary = "Exercises of every lesson in a section with the current user's attempts. Requires enrollment (FR-2.01)")
@@ -52,15 +64,15 @@ public class SectionController {
     }
 
     @PostMapping("/{id}/final-test/unlock")
-    @Operation(summary = "Unlock the section's final test for a number of days (Admin / Demo)")
+    @Operation(summary = "Unlock the section's final test for a number of days (Course Teacher / Admin)")
     public BaseResponse<FinalTestStatusResponse> unlockSectionFinalTest(@PathVariable UUID id,
-                                                          @RequestBody(required = false) UnlockFinalTestRequest request,
+                                                          @RequestBody(required = false) @Valid UnlockFinalTestRequest request,
                                                           @AuthenticationPrincipal UserDetails principal) {
         return BaseResponse.ofSuccess(lessonService.unlockSectionFinalTest(id, request, principal.getUsername()));
     }
 
     @PostMapping("/{id}/final-test/lock")
-    @Operation(summary = "Lock the section's final test (Admin / Demo)")
+    @Operation(summary = "Lock the section's final test (Course Teacher / Admin)")
     public BaseResponse<FinalTestStatusResponse> lockSectionFinalTest(@PathVariable UUID id,
                                                         @RequestParam(required = false) String username,
                                                         @AuthenticationPrincipal UserDetails principal) {

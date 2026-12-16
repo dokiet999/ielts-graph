@@ -24,10 +24,20 @@ desktop.ini
 # Generated listening audio (shared via Drive, see data/manifest.csv)
 data/audio/
 
+# Writing set v1 essays: third-party texts with an unknown licence, kept locally only (see data/writing_v1/DATASET_CARD.md)
+data/writing_v1/essays.json
+
 # Speaking audio samples are shared via Drive (see data/speaking_v1/manifest.csv), never committed
 data/speaking_v1/audio/
 
 # ASR service (venv, local models, test audio, scratch output)
 ai/asr_service/.venv/
 ai/asr_service/__pycache__/
+ai/asr_service/models/
 ai/asr_service/tmp/
+
+# KG v1 build script cache
+kg/build/__pycache__/
+kg/build/content/__pycache__/
+data/courses/__pycache__/
+data/courses/prompts/__pycache__/

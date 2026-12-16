@@ -37,7 +37,7 @@ def read_kg():
     subskills = defaultdict(list)
     with open(ROOT / "kg/data/relationships.csv", encoding="utf-8", newline="") as f:
         for row in csv.DictReader(f):
-            if row["type"] == "HAS_SUBSKILL":
+            if row["type"] == "HAS_SUBSKILL" and row["version"] == "v0":  # synthetic learners use KG v0
                 subskills[row["from_id"]].append(row["to_id"])
     criteria = defaultdict(list)
     for criterion, skill in sorted(skill_of.items()):

@@ -30,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * estimated mastery with the hidden true mastery at the end of each week (docs/learner-profile-rules.md, section 8).
  * <p>
  * A normal test run only checks loose bounds. With {@code -Dsim.write=true} the metrics are also written to
- * Evidence/W06/metrics.csv and Evidence/W06/sensitivity.csv.
+ * Evidence/W10/skillstate_metrics.csv and Evidence/W10/skillstate_sensitivity.csv.
  */
 class SkillStateSimulationTest {
 
@@ -246,9 +246,9 @@ class SkillStateSimulationTest {
     }
 
     private static void write(String fileName, List<String> lines) throws IOException {
-        Path dir = root.resolve("Evidence/W06");
+        Path dir = root.resolve("Evidence/W10");
         Files.createDirectories(dir);
-        Path file = dir.resolve(fileName);
+        Path file = dir.resolve("skillstate_" + fileName);
         Files.write(file, lines, StandardCharsets.UTF_8);
         System.out.println("Wrote " + file.toAbsolutePath().normalize());
     }

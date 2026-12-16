@@ -55,6 +55,7 @@ public class SkillStateUpdater {
         return switch (type) {
             case ERROR -> config.getWeightError();
             case CLEAN -> config.getWeightClean();
+            case BAND -> config.getWeightBand();
             case DRILL -> config.getWeightDrill();
         };
     }

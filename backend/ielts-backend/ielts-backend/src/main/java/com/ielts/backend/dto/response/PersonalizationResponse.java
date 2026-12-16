@@ -20,6 +20,35 @@ import java.util.UUID;
 public class PersonalizationResponse {
 
     private List<SkillProfile> skills;
+    /** Overall target and the target of each of the four skills, with a suggested split of the overall target. */
+    private Targets targets;
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Targets {
+        /** Null when the learner has not set an overall target. */
+        private Double overallTarget;
+        /** IELTS overall band from the current band of the four skills; null unless all four are known. */
+        private Double currentOverall;
+        /** READING, LISTENING, WRITING, SPEAKING. */
+        private List<SkillTarget> skills;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class SkillTarget {
+        private String skill;
+        /** Mean band of the last graded attempts (at most 3); null without data. */
+        private Double currentBand;
+        /** Target set by the learner; null when not set. */
+        private Double targetBand;
+        /** Target that reaches the overall target with the least effort; null without an overall target. */
+        private Double suggestedBand;
+    }
 
     @Data
     @Builder
@@ -41,6 +70,10 @@ public class PersonalizationResponse {
         private List<Weakness> weaknesses;
         /** Criteria whose current band is below the target. */
         private List<CriterionGap> gaps;
+        /** KG v1: practice suggestions in three modes (error repair, band-up, topic), each with its reason. */
+        private Recommendations recommendations;
+        /** Why the latest graded attempt is not at the band aimed at; null without a graded attempt. */
+        private DiagnosisResponse latestDiagnosis;
     }
 
     @Data
@@ -117,6 +150,8 @@ public class PersonalizationResponse {
         private String nameEn;
         /** Exercise to open in the runner (from sql_ref exercises:&lt;uuid&gt;). */
         private UUID exerciseId;
+        /** KG v1 kind: lesson, drill, strategy, stretch, model. */
+        private String kind;
         /** True when the Resource FIXES this error, false when it only PRACTICES the SubSkill. */
         private boolean fixesError;
         private List<Integer> bands;
@@ -145,5 +180,58 @@ public class PersonalizationResponse {
         private String id;
         private String nameVi;
         private String nameEn;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Recommendations {
+        /** Active errors, with a lesson after a drill that did not help and a strategy for non-remediable errors. */
+        private List<Recommendation> repair;
+        /** Criteria below the next band: SubSkills that the next band REQUIRES (BandDescriptor), even without errors. */
+        private List<Recommendation> bandUp;
+        /** Topics where the Lexical Resource band is low or lexical errors recur. */
+        private List<Recommendation> topic;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Recommendation {
+        /** REPAIR, BAND_UP or TOPIC. */
+        private String mode;
+        /**
+         * Why this Resource: FIRST_STEP (a drill for an active error), LOOP_GUARD (the drill was done but the error is
+         * still in the latest attempt, so a lesson comes first), NOT_REMEDIABLE (a strategy for a habit or slip),
+         * BAND_REQUIREMENT (the next band needs a weak SubSkill), TOPIC_LEXIS (low Lexical Resource on a topic),
+         * TOPIC_BAND (the overall band on a topic is clearly below the other topics).
+         */
+        private String trigger;
+        /** The reason shown to the learner (Vietnamese), built from the graph path. */
+        private String reasonVi;
+        /** Graph path of the reason, e.g. ErrorType -> SubSkill -> Criterion or Criterion -> BandDescriptor -> SubSkill. */
+        private List<NodeRef> path;
+        private PracticeResource resource;
+        /** BAND_UP: the band aimed at and what it requires (paraphrase of the IELTS descriptor). */
+        private Integer nextBand;
+        private String descriptorVi;
+        /** TOPIC: a prompt of the same topic at the learner's band, to practise the topic again; may be null. */
+        private PracticePrompt prompt;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PracticePrompt {
+        private UUID exerciseId;
+        private String title;
+        /** Band range of the section the prompt is in. */
+        private Double bandMin;
+        private Double bandMax;
+        /** Graded attempts of the learner on this prompt. */
+        private int attempts;
     }
 }

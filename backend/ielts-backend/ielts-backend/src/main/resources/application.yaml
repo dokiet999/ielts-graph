@@ -2,28 +2,107 @@ spring:
   application:
     name: ielts-backend
 
+  threads:
+    virtual:
+      enabled: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      repositories:
+        enabled: false
+
   # Credentials come from environment variables so they are never committed (see backend/README.md)
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/ielts_graph}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+  # Spring's default, kept so lazy relations can still be read while a response is built; set explicitly to
+  # silence the startup warning
+  jpa:
+    open-in-view: true
+
   servlet:
     multipart:
       max-file-size: ${SPEAKING_MAX_FILE_SIZE:30MB}
       max-request-size: ${SPEAKING_MAX_REQUEST_SIZE:32MB}
 
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_STARTTLS:true}
+          connectiontimeout: 5000
+          timeout: 10000
+          writetimeout: 10000
+
 server:
   port: ${SERVER_PORT:8081}
 
+# Swagger UI and /v3/api-docs: on for development, API_DOCS_ENABLED=false in production
+# (springdoc logs a reminder at startup while they are on)
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
+
 app:
+  security:
+    jwt:
+      # HS256 key, at least 32 bytes (NFR-02: set it in the environment, never in the code).
+      # Required: the app stops at startup without it, unless allow-random-secret is on.
+      secret: ${JWT_SECRET:}
+      # Only for a throwaway local run: a random key, every token is lost on restart
+      allow-random-secret: ${JWT_ALLOW_RANDOM_SECRET:false}
+      ttl: ${JWT_TTL:PT8H}
+    login:
+      # Wrong passwords allowed per username and IP before login is refused for the window
+      max-failures: ${LOGIN_MAX_FAILURES:5}
+      window: ${LOGIN_FAILURE_WINDOW:PT15M}
+    http-basic:
+      # Off: requests use the Bearer token from POST /api/auth/login. The tests turn it on
+      enabled: ${HTTP_BASIC_ENABLED:false}
   llm:
     provider: ${LLM_PROVIDER:gemini}
     api-key: ${GEMINI_API_KEY:${LLM_API_KEY:}}
-    model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
-    temperature: 0.3
+    api-keys: ${GEMINI_API_KEYS:}
+    # The Writing band rules were tuned on the features this model records (features prompt + WritingBandRules)
+    model: ${GEMINI_MODEL:gemini-3.8-flash}
+    # No other model by default: another model records the features differently, so its Writing bands would not
+    # follow the tuned rules. Several keys of the same model (api-keys) are still rotated; a grading that still
+    # fails is queued again.
+    fallback-models: ${GEMINI_FALLBACK_MODELS:}
+    temperature: 0.1   # lower = the same essay gets the same bands more often
     max-tokens: 8192
     timeout-seconds: 60
+    # Chatbot knowledge base (RAG): chunks are embedded with this model and searched in a Neo4j vector index
+    embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+    embedding-dimensions: ${GEMINI_EMBEDDING_DIMENSIONS:768}
+  # Chatbot (GraphRAG): vector search + graph expansion in Neo4j, answer by the Gemini model above
+  chat:
+    top-k: 8
+    context-chunks: 5
+    min-score: ${CHAT_MIN_SCORE:0.70}
+    graph-bonus: 0.05
+    history-turns: 4
+    max-question-chars: 1000
+    rate-limit-messages: ${CHAT_RATE_LIMIT_MESSAGES:20}
+    rate-limit-window: ${CHAT_RATE_LIMIT_WINDOW:PT10M}
+    # Blank: the grading model above. A busy model (429/503) is retried once, then the fallbacks are tried in order
+    model: ${CHAT_MODEL:}
+    fallback-models: ${CHAT_FALLBACK_MODELS:gemini-2.5-flash-lite,gemini-2.5-flash}
+    busy-retry-delay: PT2S
+    # Longest time of one message: above app.llm.timeout-seconds, below the frontend timeout (100 s)
+    answer-deadline: ${CHAT_ANSWER_DEADLINE:PT80S}
   speaking:
     audio-dir: ${SPEAKING_AUDIO_DIR:${java.io.tmpdir}/ielts-graph-speaking}
     max-file-size-bytes: ${SPEAKING_MAX_FILE_SIZE_BYTES:31457280}
@@ -39,7 +118,8 @@ app:
     neo4j:
       uri: ${KG_NEO4J_URI:bolt://localhost:7687}
       username: ${KG_NEO4J_USERNAME:neo4j}
-      password: ${KG_NEO4J_PASSWORD:}
+      # The variable docker-compose.yml gives Neo4j (NEO4J_PASSWORD) works too, so one value sets both
+      password: ${KG_NEO4J_PASSWORD:${NEO4J_PASSWORD:}}
   profile:
     initial-mastery: ${PROFILE_INITIAL_MASTERY:0.5}
     eta-min: ${PROFILE_ETA_MIN:0.10}
@@ -48,6 +128,8 @@ app:
     # 0.5 instead of the 0.3 of the rules draft: drills no longer update the profile, and on the synthetic
     # learners without drill events 0.5 gives the lowest MAE (0.126 vs 0.142 at week 8) and faster recovery.
     weight-clean: ${PROFILE_WEIGHT_CLEAN:0.5}
+    # SubSkills of TR, TA, CC and FC follow the criterion band (their error codes are shown only at band 4 or less)
+    weight-band: ${PROFILE_WEIGHT_BAND:0.5}
     # Only used to replay the synthetic logs; real drills create no profile events.
     weight-drill: ${PROFILE_WEIGHT_DRILL:1.0}
     # Graded Writing/Speaking submissions missed by the profile (KG down) are applied by ProfileBackfillJob
@@ -55,9 +137,46 @@ app:
   grading:
     # A submission GRADING for longer than this is failed by StaleGradingJob (must exceed ASR 180 s + 2 x LLM 60 s)
     stale-after: ${GRADING_STALE_AFTER:PT10M}
+    worker-initial-delay-ms: ${GRADING_WORKER_INITIAL_DELAY_MS:3000}
+    worker-delay-ms: ${GRADING_WORKER_DELAY_MS:3000}
+    max-concurrency: ${GRADING_MAX_CONCURRENCY:3}
+    max-attempts: ${GRADING_MAX_ATTEMPTS:3}
   final-test:
     # Extra seconds after the end of a final test session during which a submission is still accepted
     submit-grace-seconds: ${FINAL_TEST_SUBMIT_GRACE_SECONDS:60}
   jobs:
-    # Background jobs (StaleGradingJob, ProfileBackfillJob)
+    # Background jobs (StaleGradingJob, ProfileBackfillJob, EmailDispatchJob, DeadlineReminderJob)
     enabled: ${APP_JOBS_ENABLED:true}
+  mail:
+    # Off by default: emails are logged by LoggingEmailSender so dev/test never send real SMTP traffic
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:IELTS Graph <no-reply@ielts-graph.local>}
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+  notification:
+    email-dispatch-delay-ms: ${NOTIFICATION_EMAIL_DISPATCH_DELAY_MS:30000}
+    email-batch-size: ${NOTIFICATION_EMAIL_BATCH_SIZE:20}
+    email-max-attempts: ${NOTIFICATION_EMAIL_MAX_ATTEMPTS:5}
+    deadline-check-delay-ms: ${NOTIFICATION_DEADLINE_CHECK_DELAY_MS:900000}
+  conversation:
+    lock:
+      mode: ${VOICE_LOCK_MODE:memory}
+      ttl-seconds: ${VOICE_LOCK_TTL_SECONDS:60}
+      heartbeat-seconds: ${VOICE_LOCK_HEARTBEAT_SECONDS:20}
+    ticket:
+      ttl-seconds: ${WS_TICKET_TTL_SECONDS:30}
+    speech:
+      turn-url: ${CONVERSATION_STT_URL:http://127.0.0.1:8000/transcribe-turn}
+      tts-url: ${CONVERSATION_TTS_URL:http://127.0.0.1:8000/synthesize}
+      tts-enabled: ${CONVERSATION_TTS_ENABLED:true}
+      timeout-seconds: ${CONVERSATION_SPEECH_TIMEOUT:30}
+      fake: ${CONVERSATION_SPEECH_FAKE:false}
+    llm:
+      streaming-model: ${GEMINI_STREAMING_MODEL:gemini-3.5-flash-lite}
+      fake: ${CONVERSATION_LLM_FAKE:false}
+
+management:
+  health:
+    redis:
+      enabled: false
+    mail:
+      enabled: false

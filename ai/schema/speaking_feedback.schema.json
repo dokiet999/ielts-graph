@@ -81,12 +81,13 @@
           "description": "Exact phrase copied from the transcript (the backend drops evidence whose quote is not in the transcript). For a pause or a pronunciation problem, quote the words around the problem."
         },
         "error_type": {
-          "description": "ErrorType ID of ontology v0 (Speaking only). Allowed per criterion (the backend drops evidence with a code of another criterion): CRIT_S_FC -> ERR_LONG_PAUSE, ERR_SELF_CORRECTION, ERR_SHORT_ANSWER; CRIT_S_LR -> ERR_WORD_CHOICE, ERR_COLLOCATION, ERR_REPETITION; CRIT_S_GRA -> ERR_ARTICLE, ERR_VERB_TENSE, ERR_SVA, ERR_NOUN_NUM, ERR_PREP, ERR_SENT_STRUCTURE; CRIT_S_P -> ERR_MISPRONOUNCE, ERR_WORD_STRESS, ERR_MONOTONE. ERR_SPELLING, ERR_WORD_FORM and ERR_PUNCT are Writing only. The backend derives SubSkill from the code through AFFECTS.",
+          "description": "ErrorType ID of ontology v0 (Speaking only). Allowed per criterion (the backend drops evidence with a code of another criterion): CRIT_S_FC -> ERR_LONG_PAUSE, ERR_SELF_CORRECTION, ERR_SHORT_ANSWER; CRIT_S_LR -> ERR_WORD_CHOICE, ERR_COLLOCATION, ERR_REPETITION; CRIT_S_GRA -> ERR_ARTICLE, ERR_VERB_TENSE, ERR_SVA, ERR_NOUN_NUM, ERR_PREP, ERR_SENT_STRUCTURE, ERR_VERB_FORM, ERR_WORD_ORDER; CRIT_S_P -> ERR_MISPRONOUNCE, ERR_WORD_STRESS, ERR_MONOTONE, ERR_FINAL_SOUND. ERR_SPELLING, ERR_WORD_FORM and ERR_PUNCT are Writing only. The backend derives SubSkill from the code through AFFECTS.",
           "enum": [
             "ERR_LONG_PAUSE", "ERR_SELF_CORRECTION", "ERR_SHORT_ANSWER",
             "ERR_WORD_CHOICE", "ERR_COLLOCATION", "ERR_REPETITION",
             "ERR_ARTICLE", "ERR_VERB_TENSE", "ERR_SVA", "ERR_NOUN_NUM", "ERR_PREP", "ERR_SENT_STRUCTURE",
-            "ERR_MISPRONOUNCE", "ERR_WORD_STRESS", "ERR_MONOTONE"
+            "ERR_VERB_FORM", "ERR_WORD_ORDER",
+            "ERR_MISPRONOUNCE", "ERR_WORD_STRESS", "ERR_MONOTONE", "ERR_FINAL_SOUND"
           ]
         },
         "suggestion": {

@@ -16,10 +16,12 @@ from jsonschema import Draft202012Validator
 
 import pronunciation as pron
 from pronunciation import (PronConfig, PronunciationError, PronunciationScorer,
-                           gemini_assess, parse_gemini_scores, to_pcm16, to_wav)
+                           gemini_assess, parse_final_sound_words, parse_gemini_scores, to_pcm16, to_wav)
 
 SCHEMA = json.loads((Path(__file__).parents[1] / "schema" / "speaking_asr.schema.json").read_text(encoding="utf-8"))
 VALIDATOR = Draft202012Validator(SCHEMA)
+READ_ALOUD_VALIDATOR = Draft202012Validator(json.loads(
+    (Path(__file__).parents[1] / "schema" / "read_aloud.schema.json").read_text(encoding="utf-8")))
 GEMINI = PronConfig(enabled=True, provider="gemini", gemini_key="test-key", gemini_model="gemini-test")
 ONE_SECOND = np.zeros(16000, dtype=np.float32)
 
@@ -120,6 +122,36 @@ class ParseGeminiTest(unittest.TestCase):
                      '{"accuracy": true, "fluency": 70, "prosody": 60}'):
             with self.subTest(text=text), self.assertRaises(PronunciationError):
                 parse_gemini_scores(text)
+
+
+class FinalSoundWordsTest(unittest.TestCase):
+    def test_words_are_cleaned_deduplicated_and_capped(self):
+        words = parse_final_sound_words(
+            '{"accuracy": 60, "fluency": 55, "prosody": 50, '
+            '"final_sound_words": ["Work.", "work", "two words", "it\'s", "a1", "lives", "jobs", "asked", "cats"]}')
+        self.assertEqual(words, ["work", "it's", "lives", "jobs", "asked"])
+
+    def test_missing_or_invalid_list_gives_none(self):
+        self.assertIsNone(parse_final_sound_words('{"accuracy": 60, "fluency": 55, "prosody": 50}'))
+        self.assertIsNone(parse_final_sound_words('{"final_sound_words": "work"}'))
+        self.assertIsNone(parse_final_sound_words("not json"))
+
+    def test_free_speech_asks_for_the_words_and_returns_them(self):
+        fake = FakeGemini(gemini_reply('{"accuracy": 60, "fluency": 55, "prosody": 50, "final_sound_words": ["work"]}'))
+        scores = gemini_assess(GEMINI, ONE_SECOND, transport=fake.transport)
+        self.assertEqual(scores["final_sound_words"], ["work"])
+        self.assertEqual(schema_errors(scores), [])
+        body = json.loads(fake.request.content)
+        self.assertIn("final_sound_words", body["generationConfig"]["responseSchema"]["required"])
+        self.assertIn("final_sound_words", body["systemInstruction"]["parts"][0]["text"])
+
+    def test_read_aloud_does_not_ask_for_the_words(self):
+        fake = FakeGemini(gemini_reply('{"accuracy": 70, "fluency": 80, "prosody": 60, "mispronounced": []}'))
+        scores = gemini_assess(GEMINI, ONE_SECOND, transport=fake.transport, reference_text="She watched the buses.")
+        self.assertNotIn("final_sound_words", scores)
+        body = json.loads(fake.request.content)
+        self.assertNotIn("final_sound_words", body["generationConfig"]["responseSchema"]["properties"])
+        self.assertNotIn("final_sound_words", body["systemInstruction"]["parts"][0]["text"])
 
 
 class GeminiAssessTest(unittest.TestCase):
@@ -240,6 +272,15 @@ class TranscribeEndpointTest(unittest.TestCase):
         self.assertIn("x-pronunciation-sec", r.headers)
         self.assertEqual(list(VALIDATOR.iter_errors(body)), [])
 
+    def test_final_sound_words_are_kept_only_when_the_transcript_has_them(self):
+        fake = FakeGemini(gemini_reply(
+            '{"accuracy": 61, "fluency": 58, "prosody": 55, "final_sound_words": ["there", "work"]}'))
+        self.service.pron_scorer = PronunciationScorer(
+            GEMINI, lambda config, samples: gemini_assess(config, samples, transport=fake.transport))
+        body = self.post().json()
+        self.assertEqual(body["pronunciation"]["final_sound_words"], ["there"])
+        self.assertEqual(list(VALIDATOR.iter_errors(body)), [])
+
     def test_provider_failure_keeps_the_transcript_and_sends_null(self):
         fake = FakeGemini(gemini_reply("quota exceeded", status=429))
         self.service.pron_scorer = PronunciationScorer(
@@ -259,6 +300,95 @@ class TranscribeEndpointTest(unittest.TestCase):
     def test_health_reports_the_pronunciation_status(self):
         self.service.pron_scorer = PronunciationScorer(PronConfig(enabled=True, provider="gemini"))
         self.assertEqual(self.client.get("/health").json()["pronunciation"], pron.STATUS_MISCONFIGURED)
+
+
+# ---------------------------------------------------------------- read-aloud practice (KG v1)
+
+class ReadAloudCompareTest(unittest.TestCase):
+
+    def test_practice_marks_are_removed_from_the_reference(self):
+        import read_aloud
+        self.assertEqual(read_aloud.clean_reference("Turn_it_off ↗ and nex(t) week ↘."), "Turn it off and next week .")
+
+    def test_completeness_and_missed_words_follow_the_reference_order(self):
+        import read_aloud
+        result = read_aloud.compare("She watched the buses.", "she watch the buses")
+        self.assertEqual(result, {"completeness": 75.0, "missed_words": ["watched"]})
+        self.assertEqual(read_aloud.compare("Hello there.", "Hello, there!"), {"completeness": 100.0, "missed_words": []})
+        self.assertEqual(read_aloud.compare("...", "anything"), {"completeness": None, "missed_words": []})
+
+
+class ReadAloudGeminiTest(unittest.TestCase):
+
+    def test_reference_text_is_sent_and_only_its_words_are_kept_as_mispronounced(self):
+        fake = FakeGemini(gemini_reply(
+            '{"accuracy": 70, "fluency": 80, "prosody": 60, "mispronounced": ["Watched", "zebra", "watched"]}'))
+        scores = gemini_assess(GEMINI, ONE_SECOND, transport=fake.transport, reference_text="She watched the buses.")
+        self.assertEqual(scores["mispronounced_words"], ["watched"])
+        self.assertEqual(scores["accuracy"], 70.0)
+        body = json.loads(fake.request.content)
+        self.assertIn("She watched the buses.", body["contents"][0]["parts"][0]["text"])
+        self.assertIn("READ-ALOUD", body["systemInstruction"]["parts"][0]["text"])
+        self.assertIn("mispronounced", body["generationConfig"]["responseSchema"]["properties"])
+
+    def test_free_speech_request_is_unchanged(self):
+        fake = FakeGemini(gemini_reply('{"accuracy": 70, "fluency": 80, "prosody": 60}'))
+        scores = gemini_assess(GEMINI, ONE_SECOND, transport=fake.transport)
+        self.assertNotIn("mispronounced_words", scores)
+        body = json.loads(fake.request.content)
+        self.assertNotIn("READ-ALOUD", body["systemInstruction"]["parts"][0]["text"])
+
+
+class ReadAloudEndpointTest(unittest.TestCase):
+    """POST /read-aloud with a fake Whisper ("Hello there") and a fake provider."""
+
+    @classmethod
+    def setUpClass(cls):
+        import app as service
+        from fastapi.testclient import TestClient
+        cls.service = service
+        cls.client = TestClient(service.app)
+
+    def setUp(self):
+        self.saved = (self.service.state["model"], self.service.pron_scorer)
+        self.service.state["model"] = FakeWhisper()
+
+    def tearDown(self):
+        self.service.state["model"], self.service.pron_scorer = self.saved
+
+    def post(self, reference):
+        return self.client.post("/read-aloud", files={"audio": ("a.wav", wav_bytes(), "audio/wav")},
+                                data={"reference_text": reference})
+
+    def test_scores_completeness_and_words(self):
+        fake = FakeGemini(gemini_reply('{"accuracy": 81, "fluency": 74, "prosody": 66, "mispronounced": ["friend"]}'))
+        self.service.pron_scorer = PronunciationScorer(
+            GEMINI, lambda config, samples, reference_text=None: gemini_assess(
+                config, samples, transport=fake.transport, reference_text=reference_text))
+        r = self.post("Hello there, my friend ↘")
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertEqual(body["reference_text"], "Hello there, my friend")
+        self.assertEqual(body["transcript"], "Hello there")
+        self.assertEqual(body["completeness"], 50.0)
+        self.assertEqual(body["missed_words"], ["my", "friend"])
+        self.assertEqual(body["pronunciation"], {"accuracy": 81.0, "fluency": 74.0, "completeness": 50.0,
+                                                 "prosody": 66.0, "source": "gemini"})
+        self.assertEqual(body["mispronounced_words"], ["friend"])
+        self.assertEqual(list(READ_ALOUD_VALIDATOR.iter_errors(body)), [])
+
+    def test_without_scoring_the_comparison_is_still_returned(self):
+        self.service.pron_scorer = PronunciationScorer(PronConfig(enabled=False))
+        body = self.post("Hello there").json()
+        self.assertIsNone(body["pronunciation"])
+        self.assertEqual(body["completeness"], 100.0)
+        self.assertEqual(body["mispronounced_words"], [])
+        self.assertEqual(list(READ_ALOUD_VALIDATOR.iter_errors(body)), [])
+
+    def test_reference_without_words_is_rejected(self):
+        r = self.post("↗ ↘ ...")
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["code"], "BAD_REFERENCE")
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { api, errorMessage } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
+import { ChangePasswordCard } from './ChangePasswordCard'
 
 const schema = z.object({
   fullName: z.string().trim().min(2, 'Vui lòng nhập họ tên'),
@@ -73,8 +74,10 @@ export function ProfilePage() {
         <div className="flex items-center gap-4">
           <Avatar name={name || user.fullName} src={avatar || null} className="size-16 text-lg" />
           <div>
-            <p className="font-semibold">{user.email}</p>
-            <p className="text-sm text-muted-foreground">Học viên</p>
+            <p className="font-semibold">{user.username ? `@${user.username}` : user.fullName}</p>
+            <p className="text-sm text-muted-foreground">
+              Học viên{user.email ? ` · ${user.email}` : ''}
+            </p>
           </div>
         </div>
         <Field label="Họ và tên" htmlFor="fullName" error={errors.fullName?.message}>
@@ -111,6 +114,7 @@ export function ProfilePage() {
           </Button>
         </div>
       </form>
+      <ChangePasswordCard />
     </div>
   )
 }

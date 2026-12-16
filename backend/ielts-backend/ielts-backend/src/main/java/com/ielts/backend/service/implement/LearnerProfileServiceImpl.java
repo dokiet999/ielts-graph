@@ -69,55 +69,68 @@ public class LearnerProfileServiceImpl implements LearnerProfileService {
                 return;
             }
 
-            if (!events.isEmpty()) {
-                // Sorted, so concurrent transactions create and lock the rows in the same order (no deadlock)
-                Set<String> subskillIds = new TreeSet<>();
-                for (ProfileEvent ev : events) {
-                    subskillIds.add(ev.subskillId());
-                }
-
-                // Make sure every row exists before locking: FOR UPDATE does not lock rows that do not exist yet
-                double initialMastery = skillStateUpdater.initialState().mastery();
-                for (String subskillId : subskillIds) {
-                    learnerSkillStateRepository.insertIfMissing(userId, subskillId, initialMastery);
-                }
-
-                List<LearnerSkillState> existingRows = learnerSkillStateRepository
-                        .findByUserIdAndSubskillIdInForUpdate(userId, subskillIds);
-                Map<String, LearnerSkillState> rowBySubskill = new HashMap<>();
-                for (LearnerSkillState row : existingRows) {
-                    rowBySubskill.put(row.getSubskillId(), row);
-                }
-
-                for (ProfileEvent event : events) {
-                    LearnerSkillState entity = rowBySubskill.get(event.subskillId());
-                    SkillState currentState = entity != null
-                            ? toSkillState(entity)
-                            : skillStateUpdater.initialState();
-                    SkillState nextState = skillStateUpdater.update(currentState, event);
-
-                    if (entity == null) {
-                        entity = LearnerSkillState.builder()
-                                .userId(userId)
-                                .subskillId(event.subskillId())
-                                .mastery(nextState.mastery())
-                                .evidence(nextState.evidence())
-                                .lastUpdate(toLocalDateTime(nextState.lastUpdate()))
-                                .build();
-                        rowBySubskill.put(event.subskillId(), entity);
-                    } else {
-                        entity.setMastery(nextState.mastery());
-                        entity.setEvidence(nextState.evidence());
-                        entity.setLastUpdate(toLocalDateTime(nextState.lastUpdate()));
-                    }
-                }
-
-                learnerSkillStateRepository.saveAll(rowBySubskill.values());
-            }
+            applyEventsToLockedRows(userId, events);
 
             lockedSubmission.setProfileAppliedAt(LocalDateTime.now());
             userSubmissionRepository.save(lockedSubmission);
         });
+    }
+
+    @Override
+    public void applyDirectEvents(UUID userId, List<ProfileEvent> events) {
+        if (userId == null || events == null || events.isEmpty()) {
+            return;
+        }
+        transactionTemplate.executeWithoutResult(status -> applyEventsToLockedRows(userId, events));
+    }
+
+    private void applyEventsToLockedRows(UUID userId, List<ProfileEvent> events) {
+        if (events == null || events.isEmpty()) {
+            return;
+        }
+        // Sorted, so concurrent transactions create and lock the rows in the same order (no deadlock)
+        Set<String> subskillIds = new TreeSet<>();
+        for (ProfileEvent ev : events) {
+            subskillIds.add(ev.subskillId());
+        }
+
+        // Make sure every row exists before locking: FOR UPDATE does not lock rows that do not exist yet
+        double initialMastery = skillStateUpdater.initialState().mastery();
+        for (String subskillId : subskillIds) {
+            learnerSkillStateRepository.insertIfMissing(userId, subskillId, initialMastery);
+        }
+
+        List<LearnerSkillState> existingRows = learnerSkillStateRepository
+                .findByUserIdAndSubskillIdInForUpdate(userId, subskillIds);
+        Map<String, LearnerSkillState> rowBySubskill = new HashMap<>();
+        for (LearnerSkillState row : existingRows) {
+            rowBySubskill.put(row.getSubskillId(), row);
+        }
+
+        for (ProfileEvent event : events) {
+            LearnerSkillState entity = rowBySubskill.get(event.subskillId());
+            SkillState currentState = entity != null
+                    ? toSkillState(entity)
+                    : skillStateUpdater.initialState();
+            SkillState nextState = skillStateUpdater.update(currentState, event);
+
+            if (entity == null) {
+                entity = LearnerSkillState.builder()
+                        .userId(userId)
+                        .subskillId(event.subskillId())
+                        .mastery(nextState.mastery())
+                        .evidence(nextState.evidence())
+                        .lastUpdate(toLocalDateTime(nextState.lastUpdate()))
+                        .build();
+                rowBySubskill.put(event.subskillId(), entity);
+            } else {
+                entity.setMastery(nextState.mastery());
+                entity.setEvidence(nextState.evidence());
+                entity.setLastUpdate(toLocalDateTime(nextState.lastUpdate()));
+            }
+        }
+
+        learnerSkillStateRepository.saveAll(rowBySubskill.values());
     }
 
     private static SkillState toSkillState(LearnerSkillState entity) {

@@ -20,4 +20,7 @@ public interface WritingSubmissionService {
      * @return structured grading result
      */
     WritingSubmissionResultResponse submit(UUID exerciseId, String username, WritingSubmissionRequest request);
+
+    /** Processes a claimed GRADING Writing submission on a background worker. */
+    void processQueuedSubmission(UUID submissionId, int attemptNumber, int maxAttempts);
 }

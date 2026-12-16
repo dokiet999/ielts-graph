@@ -1,12 +1,19 @@
 import { Link } from 'react-router-dom'
-import { CalendarDays, CheckCircle2, GraduationCap, ListChecks, UserRound } from 'lucide-react'
+import { CalendarDays, CheckCircle2, GraduationCap, Layers, ListChecks, UserRound } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { ProgressBar } from '@/components/ui/progress'
 import type { CourseSummary } from '@/lib/types'
-import { formatDate, LEVEL_LABEL, percent } from '@/lib/utils'
+import { combinedProgress, formatDate, LEVEL_LABEL } from '@/lib/utils'
 
 export function CourseCard({ course }: { course: CourseSummary }) {
-  const pct = percent(course.completedExerciseCount, course.exerciseCount)
+  const deckTotal = course.flashcardDeckCount ?? 0
+  const deckDone = course.completedFlashcardDeckCount ?? 0
+  const { percent: pct } = combinedProgress(
+    course.completedExerciseCount,
+    course.exerciseCount,
+    deckDone,
+    deckTotal,
+  )
   const completed = course.enrollmentStatus === 'COMPLETED'
   return (
     <Link
@@ -32,6 +39,12 @@ export function CourseCard({ course }: { course: CourseSummary }) {
           <ListChecks className="size-4 text-muted-foreground" />
           Bài luyện: {course.completedExerciseCount}/{course.exerciseCount} bài
         </li>
+        {deckTotal > 0 && (
+          <li className="flex items-center gap-2">
+            <Layers className="size-4 text-muted-foreground" />
+            Flashcards: {deckDone}/{deckTotal} bộ
+          </li>
+        )}
         <li className="flex items-center gap-2">
           <GraduationCap className="size-4 text-muted-foreground" />
           {LEVEL_LABEL[course.level]} · {course.sectionCount} giai đoạn

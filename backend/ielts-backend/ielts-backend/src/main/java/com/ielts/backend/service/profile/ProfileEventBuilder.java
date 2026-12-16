@@ -12,10 +12,12 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
@@ -29,6 +31,13 @@ public class ProfileEventBuilder {
     public static final String SKILL_WRITING = "SKILL_W";
     public static final String SKILL_SPEAKING = "SKILL_S";
     public static final String PRONUNCIATION_CRITERION = "CRIT_S_P";
+
+    /**
+     * Criteria judged on the whole answer (task response, coherence, fluency). The grader's error codes for them are
+     * shown only at a low band (see the graders), so "no error reported" says nothing there: their SubSkills are
+     * updated from the criterion band instead ({@link EventType#BAND}).
+     */
+    public static final Set<String> BAND_ONLY_CRITERIA = Set.of("CRIT_W_TA", "CRIT_W_TR", "CRIT_W_CC", "CRIT_S_FC");
 
     private final KgGraphClient kgGraphClient;
 
@@ -74,6 +83,7 @@ public class ProfileEventBuilder {
         }
 
         List<String> gradedCriteria = new ArrayList<>();
+        Map<String, Double> bandOnlyBands = new LinkedHashMap<>();
         Set<String> reportedErrors = new LinkedHashSet<>();
 
         for (Map.Entry<?, ?> entry : criteriaMap.entrySet()) {
@@ -85,7 +95,16 @@ public class ProfileEventBuilder {
             if (PRONUNCIATION_CRITERION.equals(criterionId) && !hasPronunciationScores(submission)) {
                 continue;
             }
-            gradedCriteria.add(criterionId);
+            if (BAND_ONLY_CRITERIA.contains(criterionId)) {
+                Double band = entry.getValue() instanceof Map<?, ?> body && body.get("band") instanceof Number n
+                        ? n.doubleValue() : null;
+                if (band == null) {
+                    continue;
+                }
+                bandOnlyBands.put(criterionId, band);
+            } else {
+                gradedCriteria.add(criterionId);
+            }
             if (entry.getValue() instanceof Map<?, ?> criterionBody) {
                 Object evidenceObj = criterionBody.get("evidence");
                 if (evidenceObj instanceof Iterable<?> evidenceList) {
@@ -104,7 +123,7 @@ public class ProfileEventBuilder {
             }
         }
 
-        if (gradedCriteria.isEmpty()) {
+        if (gradedCriteria.isEmpty() && bandOnlyBands.isEmpty()) {
             return List.of();
         }
 
@@ -115,22 +134,41 @@ public class ProfileEventBuilder {
             );
         }
 
-        Set<String> criteriaSubSkills = new TreeSet<>(
-                kgGraphClient.findSubSkillsByCriteria(gradedCriteria)
-        );
+        // Outcome of each SubSkill that is not an ERROR: from the band of its whole-answer criterion, else 1 (CLEAN)
+        Map<String, Double> bandOutcomes = new TreeMap<>();
+        for (Map.Entry<String, Double> crit : bandOnlyBands.entrySet()) {
+            for (String subSkillId : kgGraphClient.findSubSkillsByCriteria(List.of(crit.getKey()))) {
+                bandOutcomes.merge(subSkillId, bandOutcome(crit.getValue()), Math::min);
+            }
+        }
+        Set<String> cleanSubSkills = new TreeSet<>();
+        if (!gradedCriteria.isEmpty()) {
+            cleanSubSkills.addAll(kgGraphClient.findSubSkillsByCriteria(gradedCriteria));
+        }
 
-        Set<String> allRelevantSubSkills = new TreeSet<>(criteriaSubSkills);
+        Set<String> allRelevantSubSkills = new TreeSet<>(cleanSubSkills);
+        allRelevantSubSkills.addAll(bandOutcomes.keySet());
         allRelevantSubSkills.addAll(affectedSubSkills);
 
         List<ProfileEvent> events = new ArrayList<>(allRelevantSubSkills.size());
         for (String subSkillId : allRelevantSubSkills) {
             if (affectedSubSkills.contains(subSkillId)) {
                 events.add(new ProfileEvent(userId, eventTime, subSkillId, EventType.ERROR, 0.0));
+            } else if (bandOutcomes.containsKey(subSkillId)) {
+                events.add(new ProfileEvent(userId, eventTime, subSkillId, EventType.BAND, bandOutcomes.get(subSkillId)));
             } else {
                 events.add(new ProfileEvent(userId, eventTime, subSkillId, EventType.CLEAN, 1.0));
             }
         }
         return events;
+    }
+
+    /**
+     * Mastery that a criterion band points to: band 3.5 or less = 0, 6 = 0.5, 8.5 or more = 1 (the same scale as the
+     * synthetic learners, {@code band = 3.5 + 5 x mastery}).
+     */
+    public static double bandOutcome(double band) {
+        return Math.max(0.0, Math.min(1.0, (band - 3.5) / 5.0));
     }
 
     /** A Speaking submission stores the pronunciation scores in answers.pronunciation (null when not scored). */

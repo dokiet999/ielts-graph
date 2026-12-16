@@ -1,24 +1,27 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Activity,
   ArrowLeft,
-  Clock,
+  ChevronDown,
   History,
   Info,
-  Lightbulb,
+  ListChecks,
   Mic,
   RotateCcw,
   TriangleAlert,
-  Volume2,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { AskAssistantButton } from '@/features/chat/AskAssistantButton'
+import { AttemptDiagnosisSummary } from '@/features/diagnosis/DiagnosisPanel'
 import { formatBand } from '@/lib/band'
 import { segmentText } from '@/lib/highlight'
 import {
-  AI_DISCLAIMER,
+  AI_DISCLAIMER_SHORT,
   bandTone,
   SPEAKING_CRITERIA_LABELS,
+  SPEAKING_CRITERION_SHORT,
   speakingErrorLabel,
   speakingEvidenceHighlights,
   speakingPartInfo,
@@ -31,59 +34,111 @@ import type {
   SpeakingPronunciation,
   SubmissionDetail,
 } from '@/lib/types'
-import { EXERCISE_TYPE_LABEL, formatDateTime, formatDuration, SKILL_LABEL } from '@/lib/utils'
+import { cn, EXERCISE_TYPE_LABEL, formatDateTime, formatDuration, SKILL_LABEL } from '@/lib/utils'
 import { countWords } from '@/lib/writing'
 import { useSpeakingResultsStore } from '@/stores/speakingResults'
+import { AiGradingStatusCard } from './AiGradingStatusCard'
 import { ExercisePager } from './ExercisePager'
+import { Improvements } from './Improvements'
 import { RecommendedPractice } from './RecommendedPractice'
+import { TeacherFeedbackCard } from './TeacherFeedbackCard'
 
 /** Where the pronunciation scores come from: an AI estimate must not look like a measurement. */
 const PRONUNCIATION_SOURCE_NOTE: Record<PronunciationSource, string> = {
-  gemini:
-    'Điểm do AI (Gemini) nghe bản ghi âm và ước lượng, không phải phép đo âm học. Chỉ dùng để tham khảo.',
+  gemini: 'AI ước lượng từ bản ghi âm, không phải phép đo âm học.',
 }
+
+const TONE_TEXT = { success: 'text-success', warning: 'text-warning', danger: 'text-danger' }
 
 function BandBadge({ band }: { band: number }) {
   return (
-    <Badge tone={bandTone(band)} className="px-2.5 py-1 text-sm font-bold">
+    <Badge
+      tone={bandTone(band)}
+      className="shrink-0 whitespace-nowrap px-2.5 py-1 text-sm font-bold"
+    >
       Band {formatBand(band)}
     </Badge>
   )
 }
 
-function CriterionCard({ criterion }: { criterion: SpeakingCriterion }) {
-  const label = SPEAKING_CRITERIA_LABELS[criterion.id]
+/** The four criterion bands on one row, next to the overall band. */
+function BandRow({ criteria }: { criteria: SpeakingCriterion[] }) {
   return (
-    <article className="card p-5" aria-label={label.name}>
+    <ul className="grid min-w-64 flex-1 grid-cols-4 gap-2" aria-label="Band theo tiêu chí">
+      {criteria.map((c) => (
+        <li
+          key={c.id}
+          className="rounded-xl bg-muted/60 px-2 py-2 text-center"
+          title={SPEAKING_CRITERIA_LABELS[c.id].name}
+          aria-label={`${SPEAKING_CRITERIA_LABELS[c.id].name}: band ${formatBand(c.band)}`}
+        >
+          <p className="text-xs font-medium text-muted-foreground">
+            {SPEAKING_CRITERION_SHORT[c.id]}
+          </p>
+          <p className={cn('text-xl font-bold tabular-nums', TONE_TEXT[bandTone(c.band)])}>
+            {formatBand(c.band)}
+          </p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Band and one comment; the errors of the criterion open on demand. */
+function CriterionCard({ criterion }: { criterion: SpeakingCriterion }) {
+  const [open, setOpen] = useState(false)
+  const label = SPEAKING_CRITERIA_LABELS[criterion.id]
+  const count = criterion.evidence.length
+  return (
+    <article className="card p-4" aria-label={label.name}>
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="font-semibold">{label.name}</h3>
-          <p className="text-sm text-muted-foreground">{label.hint}</p>
-        </div>
+        <h3 className="font-semibold" title={label.hint}>
+          {label.name}
+        </h3>
         <BandBadge band={criterion.band} />
       </div>
-      {criterion.comment && <p className="mt-3 text-sm leading-relaxed">{criterion.comment}</p>}
-      {criterion.evidence.length > 0 && (
-        <ul className="mt-4 space-y-3">
-          {criterion.evidence.map((e, i) => (
-            <li key={i} className="rounded-xl bg-muted/60 p-3 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="warning">{speakingErrorLabel(e.errorType)}</Badge>
-                <span className="text-xs text-muted-foreground">{e.errorType}</span>
-              </div>
-              <blockquote className="mt-2 border-l-2 border-warning pl-3 italic">
-                “{e.quote}”
-              </blockquote>
-              {e.suggestion && <p className="mt-2 text-muted-foreground">{e.suggestion}</p>}
-            </li>
-          ))}
-        </ul>
+      {criterion.comment && (
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{criterion.comment}</p>
+      )}
+      {count > 0 && (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+          >
+            <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} />
+            {open ? 'Ẩn lỗi' : `Xem ${count} lỗi`}
+          </button>
+          {open && (
+            <ul className="mt-3 space-y-2">
+              {criterion.evidence.map((e, i) => (
+                <li key={i} className="rounded-xl bg-muted/60 p-3 text-sm">
+                  <p className="font-medium">{speakingErrorLabel(e.errorType)}</p>
+                  <p className="mt-1 italic">“{e.quote}”</p>
+                  {e.suggestion && <p className="mt-1 text-muted-foreground">{e.suggestion}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </article>
   )
 }
 
-function SpeechMetricsSection({
+function Stat({ label, value, title }: { label: string; value: string; title?: string }) {
+  return (
+    <div className="rounded-xl bg-muted/60 px-3 py-2" title={title}>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="font-semibold tabular-nums">{value}</p>
+    </div>
+  )
+}
+
+/** Speech rate, pauses and pronunciation scores in one card. */
+function SpeechMetrics({
   features,
   pronunciation,
 }: {
@@ -92,87 +147,38 @@ function SpeechMetricsSection({
 }) {
   if (!features && !pronunciation) return null
   return (
-    <div className="mt-10 grid gap-4 lg:grid-cols-2">
+    <div className="card space-y-4 p-5">
+      <h3 className="flex items-center gap-2 font-semibold">
+        <Activity className="size-4 text-primary" /> Số đo bài nói
+      </h3>
       {features && (
-        <section className="card p-5" aria-label="Chỉ số giọng nói">
-          <h2 className="flex items-center gap-2 font-semibold">
-            <Activity className="size-4 text-primary" /> Chỉ số giọng nói (Speech Features)
-          </h2>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl bg-muted/60 p-3">
-              <p className="text-xs text-muted-foreground">Thời lượng nói</p>
-              <p className="mt-1 text-lg font-bold tabular-nums">
-                {features.durationSec.toFixed(1)}s
-              </p>
-            </div>
-            <div className="rounded-xl bg-muted/60 p-3">
-              <p className="text-xs text-muted-foreground">Số từ</p>
-              <p className="mt-1 text-lg font-bold tabular-nums">{features.wordCount}</p>
-            </div>
-            <div className="rounded-xl bg-muted/60 p-3">
-              <p className="text-xs text-muted-foreground">Tốc độ nói</p>
-              <p className="mt-1 text-lg font-bold tabular-nums">
-                {features.speechRateWpm.toFixed(1)} WPM
-              </p>
-            </div>
-            <div className="rounded-xl bg-muted/60 p-3">
-              <p className="text-xs text-muted-foreground">Số lần ngừng</p>
-              <p className="mt-1 text-lg font-bold tabular-nums">{features.pauseCount}</p>
-            </div>
-            <div className="rounded-xl bg-muted/60 p-3">
-              <p className="text-xs text-muted-foreground">Tổng thời gian ngừng</p>
-              <p className="mt-1 text-lg font-bold tabular-nums">
-                {features.totalPauseSec.toFixed(1)}s
-              </p>
-            </div>
-            <div className="rounded-xl bg-muted/60 p-3">
-              <p className="text-xs text-muted-foreground">Ngừng dài nhất</p>
-              <p className="mt-1 text-lg font-bold tabular-nums">
-                {features.longestPauseSec.toFixed(1)}s
-              </p>
-            </div>
+        <section aria-label="Chỉ số giọng nói">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Stat label="Tốc độ nói" value={`${features.speechRateWpm.toFixed(1)} WPM`} />
+            <Stat label="Số lần ngừng" value={String(features.pauseCount)} />
+            <Stat label="Tổng thời gian ngừng" value={`${features.totalPauseSec.toFixed(1)}s`} />
+            <Stat label="Ngừng dài nhất" value={`${features.longestPauseSec.toFixed(1)}s`} />
           </div>
         </section>
       )}
-
       {pronunciation && (
-        <section className="card p-5" aria-label="Đánh giá phát âm">
-          <h2 className="flex items-center gap-2 font-semibold">
-            <Volume2 className="size-4 text-info" /> Đánh giá phát âm (Pronunciation)
-          </h2>
-          {pronunciation.source && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {PRONUNCIATION_SOURCE_NOTE[pronunciation.source]}
-            </p>
-          )}
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-muted/60 p-3">
-              <p className="text-xs text-muted-foreground">Độ chính xác (Accuracy)</p>
-              <p className="mt-1 text-lg font-bold tabular-nums">
-                {pronunciation.accuracy.toFixed(1)} / 100
-              </p>
-            </div>
-            <div className="rounded-xl bg-muted/60 p-3">
-              <p className="text-xs text-muted-foreground">Độ trôi chảy (Fluency)</p>
-              <p className="mt-1 text-lg font-bold tabular-nums">
-                {pronunciation.fluency.toFixed(1)} / 100
-              </p>
-            </div>
+        <section aria-label="Đánh giá phát âm">
+          <p className="mb-2 text-xs text-muted-foreground">
+            Phát âm (thang 100)
+            {pronunciation.source && <> · {PRONUNCIATION_SOURCE_NOTE[pronunciation.source]}</>}
+          </p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Stat label="Độ chính xác" title="Accuracy" value={pronunciation.accuracy.toFixed(1)} />
+            <Stat label="Độ trôi chảy" title="Fluency" value={pronunciation.fluency.toFixed(1)} />
             {pronunciation.completeness !== null && (
-              <div className="rounded-xl bg-muted/60 p-3">
-                <p className="text-xs text-muted-foreground">Độ đầy đủ (Completeness)</p>
-                <p className="mt-1 text-lg font-bold tabular-nums">
-                  {pronunciation.completeness.toFixed(1)} / 100
-                </p>
-              </div>
+              <Stat
+                label="Độ đầy đủ"
+                title="Completeness"
+                value={pronunciation.completeness.toFixed(1)}
+              />
             )}
             {pronunciation.prosody !== null && (
-              <div className="rounded-xl bg-muted/60 p-3">
-                <p className="text-xs text-muted-foreground">Ngữ điệu (Prosody)</p>
-                <p className="mt-1 text-lg font-bold tabular-nums">
-                  {pronunciation.prosody.toFixed(1)} / 100
-                </p>
-              </div>
+              <Stat label="Ngữ điệu" title="Prosody" value={pronunciation.prosody.toFixed(1)} />
             )}
           </div>
         </section>
@@ -181,6 +187,7 @@ function SpeechMetricsSection({
   )
 }
 
+/** The transcript with each error highlighted; a highlight opens its error and fix below. */
 function TranscriptWithEvidence({
   transcript,
   feedback,
@@ -188,33 +195,67 @@ function TranscriptWithEvidence({
   transcript: string
   feedback: SpeakingFeedback | null
 }) {
+  const [active, setActive] = useState<number | null>(null)
   const evidence = feedback?.criteria.flatMap((c) => c.evidence) ?? []
-  const segments = segmentText(transcript, speakingEvidenceHighlights(transcript, evidence))
+  const highlights = speakingEvidenceHighlights(transcript, evidence)
+  const segments = segmentText(transcript, highlights)
+  const selected = active === null ? null : evidence[active]
+  const toggle = (index: number) => setActive((v) => (v === index ? null : index))
   return (
-    <p className="whitespace-pre-wrap leading-relaxed">
-      {segments.map((seg, i) =>
-        seg.highlight ? (
-          <mark
-            key={i}
-            className="rounded bg-warning-soft px-0.5 text-foreground"
-            title={speakingErrorLabel(evidence[Number(seg.highlight.id.slice(2))].errorType)}
-          >
-            {seg.text}
-          </mark>
-        ) : (
-          <span key={i}>{seg.text}</span>
-        ),
+    <>
+      {highlights.length > 0 && (
+        <p className="mb-3 text-xs text-muted-foreground">
+          Bấm vào phần tô màu để xem lỗi và cách sửa.
+        </p>
       )}
-    </p>
+      <p className="whitespace-pre-wrap leading-relaxed">
+        {segments.map((seg, i) => {
+          if (!seg.highlight) return <span key={i}>{seg.text}</span>
+          const index = Number(seg.highlight.id.slice(2))
+          return (
+            <mark
+              key={i}
+              role="button"
+              tabIndex={0}
+              aria-pressed={active === index}
+              className={cn(
+                'cursor-pointer rounded bg-warning-soft px-0.5 text-foreground',
+                active === index && 'ring-2 ring-warning',
+              )}
+              title={speakingErrorLabel(evidence[index].errorType)}
+              onClick={() => toggle(index)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  toggle(index)
+                }
+              }}
+            >
+              {seg.text}
+            </mark>
+          )
+        })}
+      </p>
+      {selected && (
+        <div role="status" className="mt-4 rounded-xl bg-warning-soft/60 p-3 text-sm">
+          <p className="font-medium">{speakingErrorLabel(selected.errorType)}</p>
+          {selected.suggestion && <p className="mt-1">{selected.suggestion}</p>}
+        </div>
+      )}
+    </>
   )
 }
 
+/** Result of a graded Speaking answer: band per criterion, overall band, comments and evidence. */
 export function SpeakingResultPage({ sub }: { sub: SubmissionDetail }) {
   const cached = useSpeakingResultsStore((s) => s.results[sub.id])
   const feedback = sub.speakingFeedback ?? cached ?? null
   const transcript = sub.transcript || feedback?.transcript || ''
   const ex = sub.exercise
-  const overall = feedback?.overallBand ?? sub.score
+  // Grading runs in the background: until it is done there is no band or comment to show
+  const isGraded = sub.status === 'GRADED'
+  const overall = sub.teacherScore ?? feedback?.overallBand ?? sub.score
+  const criteria = feedback?.criteria ?? []
   const partInfo = speakingPartInfo(feedback?.part)
   const wordCount = feedback?.features?.wordCount ?? countWords(transcript)
   const listTab =
@@ -225,6 +266,15 @@ export function SpeakingResultPage({ sub }: { sub: SubmissionDetail }) {
         : 'exercises'
   const backTo =
     ex.courseId && ex.sectionId ? `/learn/${ex.courseId}/${ex.sectionId}/${listTab}` : '/history'
+  const meta = [
+    SKILL_LABEL[sub.skillType],
+    partInfo.name,
+    EXERCISE_TYPE_LABEL[sub.exerciseType],
+    `Lần ${sub.attemptNumber}`,
+    `Nộp ${formatDateTime(sub.submittedAt)}`,
+    formatDuration(sub.timeSpent),
+    ...(wordCount > 0 ? [`${wordCount} từ`] : []),
+  ]
 
   return (
     <div>
@@ -234,40 +284,29 @@ export function SpeakingResultPage({ sub }: { sub: SubmissionDetail }) {
         </Link>
       </Button>
 
-      <div className="card overflow-hidden">
-        <div className="border-b bg-primary-soft/50 p-6">
-          <div className="flex flex-wrap gap-2">
-            <Badge tone="info">{SKILL_LABEL[sub.skillType]}</Badge>
-            <Badge>{partInfo.name}</Badge>
-            <Badge>{EXERCISE_TYPE_LABEL[sub.exerciseType]}</Badge>
-            <Badge>Lần làm thứ {sub.attemptNumber}</Badge>
-          </div>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight">{sub.exerciseTitle}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Nộp lúc {formatDateTime(sub.submittedAt)}
-          </p>
-        </div>
-        <div className="grid gap-6 p-6 md:grid-cols-[auto_1fr]">
-          <div className="flex flex-col items-center justify-center rounded-2xl bg-muted/60 px-10 py-6 text-center">
-            <p className="text-sm text-muted-foreground">Band tổng</p>
-            <p
-              className="mt-1 text-5xl font-bold tabular-nums"
-              aria-label={`Band tổng ${formatBand(overall)}`}
-            >
-              {formatBand(overall)}
-            </p>
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Clock className="size-3.5" /> {formatDuration(sub.timeSpent)} · {wordCount} từ
-            </p>
-          </div>
-          <div>
+      <div className="card p-6">
+        <h1 className="text-2xl font-bold tracking-tight">{sub.exerciseTitle}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{meta.join(' · ')}</p>
+
+        {isGraded && (
+          <>
+            <div className="mt-5 flex flex-wrap items-center gap-5">
+              <div className="rounded-2xl bg-primary-soft/60 px-6 py-3 text-center">
+                <p className="text-xs text-muted-foreground">Band tổng</p>
+                <p
+                  className="text-4xl font-bold tabular-nums"
+                  aria-label={`Band tổng ${formatBand(overall)}`}
+                >
+                  {formatBand(overall)}
+                </p>
+              </div>
+              {criteria.length > 0 && <BandRow criteria={criteria} />}
+            </div>
+
             {feedback?.summary ? (
-              <>
-                <h2 className="font-semibold">Nhận xét chung</h2>
-                <p className="mt-2 leading-relaxed">{feedback.summary}</p>
-              </>
+              <p className="mt-5 leading-relaxed">{feedback.summary}</p>
             ) : (
-              <p className="text-sm text-muted-foreground">
+              <p className="mt-5 text-sm text-muted-foreground">
                 Nhận xét chi tiết theo từng tiêu chí hiện chưa khả dụng cho lượt nộp này.
               </p>
             )}
@@ -277,56 +316,59 @@ export function SpeakingResultPage({ sub }: { sub: SubmissionDetail }) {
                 Band này nằm ngoài vùng 4–8 mà AI được hiệu chuẩn, nên có thể kém chính xác hơn.
               </p>
             )}
-          </div>
-        </div>
+            <p role="note" className="mt-4 flex items-start gap-1.5 text-xs text-muted-foreground">
+              <Info className="mt-px size-3.5 shrink-0" /> {AI_DISCLAIMER_SHORT}
+            </p>
+          </>
+        )}
       </div>
 
-      <p
-        role="note"
-        className="mt-4 flex items-start gap-2 rounded-xl bg-info-soft px-4 py-3 text-sm text-info"
-      >
-        <Info className="mt-0.5 size-4 shrink-0" /> {AI_DISCLAIMER}
-      </p>
+      {!isGraded && <AiGradingStatusCard sub={sub} />}
 
-      <SpeechMetricsSection
-        features={feedback?.features ?? null}
-        pronunciation={feedback?.pronunciation ?? null}
-      />
+      <TeacherFeedbackCard sub={sub} />
 
-      {feedback && feedback.criteria.length > 0 && (
+      {isGraded && criteria.length > 0 && (
         <>
-          <h2 className="mb-4 mt-10 text-xl font-semibold">Điểm theo tiêu chí</h2>
+          <h2 className="mb-4 mt-10 text-xl font-semibold">Nhận xét theo tiêu chí</h2>
           <div className="grid gap-4 md:grid-cols-2">
-            {feedback.criteria.map((c) => (
+            {criteria.map((c) => (
               <CriterionCard key={c.id} criterion={c} />
             ))}
           </div>
         </>
       )}
 
-      {feedback && feedback.improvements.length > 0 && (
-        <>
-          <h2 className="mb-4 mt-10 flex items-center gap-2 text-xl font-semibold">
-            <Lightbulb className="size-5 text-warning" /> Cần cải thiện
+      {isGraded && (
+        <section aria-labelledby="next-steps-heading">
+          <h2
+            id="next-steps-heading"
+            className="mb-4 mt-10 flex items-center gap-2 text-xl font-semibold"
+          >
+            <ListChecks className="size-5 text-primary" /> Việc nên làm tiếp
           </h2>
-          <ul className="card list-disc space-y-2 py-5 pl-9 pr-5 text-sm leading-relaxed">
-            {feedback.improvements.map((item, i) => (
-              <li key={i}>{item}</li>
-            ))}
-          </ul>
-        </>
+          <div className="space-y-4">
+            <AttemptDiagnosisSummary submissionId={sub.id} />
+            {feedback && feedback.improvements.length > 0 && (
+              <Improvements items={feedback.improvements} />
+            )}
+            <SpeechMetrics
+              features={feedback?.features ?? null}
+              pronunciation={feedback?.pronunciation ?? null}
+            />
+          </div>
+          <RecommendedPractice
+            skill="SKILL_S"
+            criteria={criteria.length > 0 ? criteria : null}
+            overallBand={overall}
+            compact
+          />
+        </section>
       )}
-
-      <RecommendedPractice
-        skill="SKILL_S"
-        criteria={feedback && feedback.criteria.length > 0 ? feedback.criteria : null}
-        overallBand={overall}
-      />
 
       {transcript && (
         <>
           <h2 className="mb-4 mt-10 flex items-center gap-2 text-xl font-semibold">
-            <Mic className="size-5" /> Bản ghi lời nói (Transcript)
+            <Mic className="size-5" /> Bài nói của bạn
           </h2>
           <div className="card p-5">
             <TranscriptWithEvidence transcript={transcript} feedback={feedback} />
@@ -334,7 +376,7 @@ export function SpeakingResultPage({ sub }: { sub: SubmissionDetail }) {
         </>
       )}
 
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div className="mt-8 flex flex-wrap items-center gap-3">
         <Button asChild>
           <Link to={`/run/${sub.exerciseId}`}>
             <RotateCcw /> Làm lại
@@ -345,6 +387,7 @@ export function SpeakingResultPage({ sub }: { sub: SubmissionDetail }) {
             <History /> Lịch sử làm bài
           </Link>
         </Button>
+        {isGraded && <AskAssistantButton type="SUBMISSION" id={sub.id} label={sub.exerciseTitle} />}
       </div>
 
       <ExercisePager

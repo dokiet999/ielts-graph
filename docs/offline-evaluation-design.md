@@ -1,6 +1,7 @@
 # Offline evaluation design: baseline vs graph method (W7)
 
-Written before running the comparison. Results are in `Evidence/W07/`.
+Written before running the comparison. Results (profile rules the system runs now) are in
+`Evidence/W10/recommendation_metrics.csv` and `Evidence/W10/recommendation_comparison.csv`.
 
 ## 1. Question
 

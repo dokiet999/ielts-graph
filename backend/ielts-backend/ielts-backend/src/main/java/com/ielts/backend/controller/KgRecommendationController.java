@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.security.Principal;
+
 @RestController
 @RequestMapping("/api/kg")
 @RequiredArgsConstructor
@@ -25,9 +27,11 @@ public class KgRecommendationController {
             @RequestParam(value = "skill", required = false) String skill,
             @RequestParam(value = "errors", required = false) String errors,
             @RequestParam(value = "band", required = false) String band,
-            @RequestParam(value = "limitPerError", required = false) String limitPerError
+            @RequestParam(value = "limitPerError", required = false) String limitPerError,
+            Principal principal
     ) {
-        return BaseResponse.ofSuccess(kgRecommendationService.getRecommendations(skill, errors, band, limitPerError));
+        return BaseResponse.ofSuccess(kgRecommendationService.getRecommendations(skill, errors, band, limitPerError,
+                principal != null ? principal.getName() : null));
     }
 }
 

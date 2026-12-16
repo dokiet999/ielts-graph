@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { BookA, Volume2, X } from 'lucide-react'
+import { BookA, BookmarkPlus, Check, Volume2, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/states'
+import { errorMessage } from '@/lib/api'
+import { useQuickSaveFlashcard } from '@/lib/queries'
+import { useAuthStore } from '@/stores/auth'
 
 interface DictionaryEntry {
   word: string
@@ -67,6 +71,24 @@ export function LookupPopup({
   const top = below + 260 > window.innerHeight ? Math.max(8, rect.top - 268) : below
   const audio = data?.phonetics?.find((p) => p.audio)?.audio
   const phonetic = data?.phonetic ?? data?.phonetics?.find((p) => p.text)?.text
+  const isStudent = useAuthStore((s) => s.user?.role === 'STUDENT')
+  const quickSave = useQuickSaveFlashcard()
+
+  const firstMeaning = data?.meanings[0]
+  const firstDef = firstMeaning?.definitions[0]
+
+  const handleQuickSave = () => {
+    if (!data || !firstDef || quickSave.isPending || quickSave.isSuccess) return
+    quickSave.mutate({
+      term: data.word || word,
+      phonetic: phonetic ?? undefined,
+      partOfSpeech: firstMeaning?.partOfSpeech,
+      definitionEn: firstDef.definition,
+      definitionVi: firstDef.definition,
+      exampleSentence: firstDef.example,
+      audioUrl: audio ?? undefined,
+    })
+  }
 
   return (
     <div
@@ -86,7 +108,7 @@ export function LookupPopup({
               type="button"
               aria-label="Phát âm"
               className="rounded-md p-1 text-info hover:bg-muted"
-              onClick={() => new Audio(audio).play().catch(() => {})}
+              onClick={() => new Audio(audio).play().catch(() => { })}
             >
               <Volume2 className="size-4" />
             </button>
@@ -112,23 +134,51 @@ export function LookupPopup({
       ) : !data ? (
         <p className="text-sm text-muted-foreground">Không tìm thấy nghĩa của từ này.</p>
       ) : (
-        <ul className="space-y-2 text-sm">
-          {data.meanings.slice(0, 3).map((m, i) => (
-            <li key={i}>
-              <span className="font-medium italic text-info">{m.partOfSpeech}</span>
-              <ol className="ml-4 mt-1 list-decimal space-y-1">
-                {m.definitions.slice(0, 2).map((d, j) => (
-                  <li key={j}>
-                    {d.definition}
-                    {d.example && (
-                      <span className="block text-muted-foreground">“{d.example}”</span>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </li>
-          ))}
-        </ul>
+        <div className="space-y-3">
+          <ul className="space-y-2 text-sm">
+            {data.meanings.slice(0, 3).map((m, i) => (
+              <li key={i}>
+                <span className="font-medium italic text-info">{m.partOfSpeech}</span>
+                <ol className="ml-4 mt-1 list-decimal space-y-1">
+                  {m.definitions.slice(0, 2).map((d, j) => (
+                    <li key={j}>
+                      {d.definition}
+                      {d.example && (
+                        <span className="block text-muted-foreground">“{d.example}”</span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </li>
+            ))}
+          </ul>
+
+          {isStudent && firstDef && (
+            <div className="border-t pt-2.5">
+              <Button
+                size="sm"
+                variant={quickSave.isSuccess ? 'soft' : 'outline'}
+                className="w-full"
+                loading={quickSave.isPending}
+                disabled={quickSave.isSuccess}
+                onClick={handleQuickSave}
+              >
+                {quickSave.isSuccess ? (
+                  <>
+                    <Check /> Đã lưu vào Flashcard
+                  </>
+                ) : (
+                  <>
+                    <BookmarkPlus /> Lưu vào Flashcard
+                  </>
+                )}
+              </Button>
+              {quickSave.error && (
+                <p className="mt-1 text-xs text-danger">{errorMessage(quickSave.error)}</p>
+              )}
+            </div>
+          )}
+        </div>
       )}
     </div>
   )

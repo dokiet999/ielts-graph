@@ -63,6 +63,34 @@ function renderPanel(props: Partial<Parameters<typeof RecommendedPractice>[0]> =
 beforeEach(() => vi.mocked(api.kgRecommendations).mockReset())
 
 describe('RecommendedPractice', () => {
+  it('KG v1: puts the lesson first with a note when the drill did not help', async () => {
+    const drill = response.recommendations[0]
+    vi.mocked(api.kgRecommendations).mockResolvedValue({
+      ...response,
+      recommendations: [
+        {
+          ...drill,
+          resourceId: 'RES_LESSON_ARTICLE_01',
+          nameVi: 'Bài giải thích: Mạo từ a / an / the',
+          kind: 'lesson',
+          trigger: 'LOOP_GUARD',
+          practicedCount: 0,
+        },
+        { ...drill, kind: 'drill', trigger: 'LOOP_GUARD', practicedCount: 2 },
+      ],
+    })
+    renderPanel()
+
+    const lesson = await screen.findByRole('listitem', {
+      name: 'Bài giải thích: Mạo từ a / an / the',
+    })
+    expect(within(lesson).getByText('Bài giải thích')).toBeInTheDocument()
+    expect(lesson).toHaveTextContent('xem bài giải thích trước')
+    const drillCard = screen.getByRole('listitem', { name: 'Bài tập mạo từ cơ bản' })
+    expect(drillCard).toHaveTextContent('Đã làm 2 lần')
+    expect(drillCard).not.toHaveTextContent('xem bài giải thích trước')
+  })
+
   it('asks the KG for the distinct errors and the integer band', async () => {
     vi.mocked(api.kgRecommendations).mockResolvedValue(response)
     renderPanel()
@@ -122,6 +150,47 @@ describe('RecommendedPractice', () => {
     renderPanel({ criteria: null })
     expect(screen.getByText(/không còn danh sách lỗi/)).toBeInTheDocument()
     expect(api.kgRecommendations).not.toHaveBeenCalled()
+  })
+
+  it('compact: lists the first exercises once each, the full list per error on demand', async () => {
+    const drill = response.recommendations[0]
+    const more = (n: number, error: string) => ({
+      ...drill,
+      resourceId: `RES_${n}`,
+      nameVi: `Bài ${n}`,
+      sqlRef: null,
+      path: { ...drill.path, errorType: { id: error, nameVi: null, nameEn: null } },
+    })
+    vi.mocked(api.kgRecommendations).mockResolvedValue({
+      ...response,
+      // The article drill also fixes the sentence-structure error: listed once
+      recommendations: [
+        drill,
+        { ...drill, path: { ...drill.path, errorType: { id: 'ERR_SENT_STRUCTURE', nameVi: null, nameEn: null } } },
+        more(2, 'ERR_SENT_STRUCTURE'),
+        more(3, 'ERR_SENT_STRUCTURE'),
+        more(4, 'ERR_SENT_STRUCTURE'),
+      ],
+      unmatchedErrors: [],
+    })
+    renderPanel({ compact: true })
+
+    const list = await screen.findByRole('list', { name: 'Bài luyện nên làm trước' })
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Bài tập mạo từ cơ bản',
+      'Bài 2',
+      'Bài 3',
+    ])
+    expect(rows[0]).toHaveTextContent('Cho lỗi: Mạo từ')
+    expect(within(rows[0]).getByRole('link', { name: /Luyện ngay/ })).toHaveAttribute(
+      'href',
+      '/run/60000000-0000-0000-0000-000000000001',
+    )
+    expect(screen.getByRole('region', { name: 'Bài luyện gợi ý' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /Xem tất cả bài luyện theo lỗi \(4\)/ }))
+    expect(screen.getByRole('list', { name: 'Bài luyện cho lỗi Cấu trúc câu' })).toBeInTheDocument()
   })
 
   it('uses the Speaking error names for Speaking', async () => {

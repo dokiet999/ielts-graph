@@ -1,0 +1,13 @@
+scenario,week,metric,graph_minus_baseline,ci_low,ci_high,verdict
+current,2,precision_at_3,0.0667,0.0056,0.1278,graph_better
+current,2,spearman,0.1310,0.0931,0.1694,graph_better
+current,4,precision_at_3,0.0222,-0.0444,0.0889,no_clear_difference
+current,4,spearman,0.1481,0.1090,0.1877,graph_better
+current,8,precision_at_3,0.1000,0.0389,0.1611,graph_better
+current,8,spearman,0.0856,0.0453,0.1305,graph_better
+current_noise_1,2,precision_at_3,0.0722,0.0056,0.1333,graph_better
+current_noise_1,2,spearman,0.1031,0.0633,0.1426,graph_better
+current_noise_1,4,precision_at_3,0.0389,-0.0167,0.0944,no_clear_difference
+current_noise_1,4,spearman,0.1314,0.0923,0.1711,graph_better
+current_noise_1,8,precision_at_3,0.1389,0.0722,0.2056,graph_better
+current_noise_1,8,spearman,0.0541,0.0123,0.0973,graph_better

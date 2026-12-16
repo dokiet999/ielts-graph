@@ -25,4 +25,14 @@ public class SpeakingAsrConfig {
     private String fileField = "audio";
     /** When true no request is sent: the client returns ai/schema/speaking_asr.sample.json. */
     private boolean fake = false;
+    /** Read-aloud endpoint (KG v1 pronunciation drills); by default the transcribe URL with /read-aloud. */
+    private String readAloudUrl;
+
+    public String readAloudUrl() {
+        if (readAloudUrl != null && !readAloudUrl.isBlank()) {
+            return readAloudUrl;
+        }
+        return url.endsWith("/transcribe") ? url.substring(0, url.length() - "/transcribe".length()) + "/read-aloud"
+                : url + "/read-aloud";
+    }
 }

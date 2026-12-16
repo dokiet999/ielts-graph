@@ -1,0 +1,19 @@
+skill,target,split,method,n,mae_band,bias_band,within_0.5,within_1.0,qwk,spearman,pearson
+writing,overall,heldout,B0,24,1.062,-0.104,0.333,0.667,0.0,nan,
+writing,overall,heldout,AI,24,0.896,0.021,0.417,0.708,0.392,0.453,
+writing,CRIT_W_TR,heldout,AI,24,1.25,0.25,0.292,0.583,0.158,0.35,
+writing,CRIT_W_CC,heldout,AI,24,0.875,-0.042,0.458,0.75,0.326,0.559,
+writing,CRIT_W_LR,heldout,AI,24,1.0,0.0,0.25,0.75,0.329,0.372,
+writing,CRIT_W_GRA,heldout,AI,24,1.208,-0.292,0.333,0.583,0.192,0.238,
+speaking,overall vs P3 mark,heldout,B0,22,1.443,-0.33,0.273,0.409,-0.0,nan,
+speaking,overall vs P3 mark,heldout,AI,22,0.875,-0.307,0.364,0.682,0.723,0.892,
+speaking,CRIT_S_FC vs P3 mark (rank only),heldout,AI,22,,,,,,0.894,
+speaking,CRIT_S_LR vs P3 mark (rank only),heldout,AI,22,,,,,,0.839,
+speaking,CRIT_S_GRA vs P3 mark (rank only),heldout,AI,22,,,,,,0.873,
+speaking,CRIT_S_P vs P3 mark (rank only),heldout,AI,22,,,,,,0.731,
+speaking,pronunciation accuracy vs P3 mark (rank only),heldout,AI,22,,,,,,0.711,
+speaking,pronunciation fluency vs P3 mark (rank only),heldout,AI,22,,,,,,0.732,
+speaking,pronunciation prosody vs P3 mark (rank only),heldout,AI,22,,,,,,0.791,
+pronunciation,ai_accuracy vs expert human_accuracy (0-100),heldout,AI,49,12.43,-3.57,,,,0.717,0.702
+pronunciation,ai_fluency vs expert human_fluency (0-100),heldout,AI,49,10.63,-6.67,,,,0.765,0.749
+pronunciation,ai_prosody vs expert human_prosodic (0-100),heldout,AI,49,12.24,-8.98,,,,0.706,0.692

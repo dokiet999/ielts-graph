@@ -69,4 +69,13 @@ public class BaseResponse<T> {
 
         return response;
     }
+
+    public static <T> BaseResponse<T> ofAccepted(T data) {
+        BaseResponse<T> response = new BaseResponse<>();
+
+        response.data = data;
+        response.meta.setCode(HttpStatus.ACCEPTED.value());
+
+        return response;
+    }
 }

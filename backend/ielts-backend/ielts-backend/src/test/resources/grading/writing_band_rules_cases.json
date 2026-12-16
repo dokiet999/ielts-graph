@@ -1,0 +1,417 @@
+{
+ "t2_strong": {
+  "task1": false,
+  "words": 300,
+  "expected": [
+   8,
+   8,
+   8,
+   8
+  ],
+  "features": {
+   "sentences": 16,
+   "content": {
+    "parts_answered": "all",
+    "position": "clear",
+    "main_ideas": [
+     {
+      "idea": "i0",
+      "support": "specific"
+     },
+     {
+      "idea": "i1",
+      "support": "specific"
+     },
+     {
+      "idea": "i2",
+      "support": "specific"
+     }
+    ],
+    "irrelevant": false,
+    "overview": null,
+    "key_features": null,
+    "key_features_covered": null,
+    "data_errors_key": null,
+    "data_errors_minor": null,
+    "comparisons": null
+   },
+   "cohesion": {
+    "paragraphs_by_topic": true,
+    "list_linker_starts": 1,
+    "reference_links": 6,
+    "linker_errors": 0
+   },
+   "vocabulary": {
+    "less_common_items": [
+     "w0",
+     "w1",
+     "w2",
+     "w3",
+     "w4",
+     "w5"
+    ],
+    "basic_or_informal": [],
+    "errors": 2,
+    "errors_impede": false
+   },
+   "grammar": {
+    "sentences_with_errors": 4,
+    "complex_types": [
+     "relative clause",
+     "conditional",
+     "passive",
+     "participle clause",
+     "noun clause",
+     "adverbial clause"
+    ],
+    "errors_impede": false
+   }
+  }
+ },
+ "t2_mid": {
+  "task1": false,
+  "words": 280,
+  "expected": [
+   6,
+   6,
+   6,
+   7
+  ],
+  "features": {
+   "sentences": 16,
+   "content": {
+    "parts_answered": "all",
+    "position": "clear",
+    "main_ideas": [
+     {
+      "idea": "i0",
+      "support": "specific"
+     },
+     {
+      "idea": "i1",
+      "support": "general"
+     },
+     {
+      "idea": "i2",
+      "support": "general"
+     }
+    ],
+    "irrelevant": false,
+    "overview": null,
+    "key_features": null,
+    "key_features_covered": null,
+    "data_errors_key": null,
+    "data_errors_minor": null,
+    "comparisons": null
+   },
+   "cohesion": {
+    "paragraphs_by_topic": true,
+    "list_linker_starts": 3,
+    "reference_links": 4,
+    "linker_errors": 0
+   },
+   "vocabulary": {
+    "less_common_items": [
+     "w0",
+     "w1",
+     "w2"
+    ],
+    "basic_or_informal": [],
+    "errors": 6,
+    "errors_impede": false
+   },
+   "grammar": {
+    "sentences_with_errors": 8,
+    "complex_types": [
+     "relative clause",
+     "conditional",
+     "passive",
+     "participle clause"
+    ],
+    "errors_impede": false
+   }
+  }
+ },
+ "t2_weak_short": {
+  "task1": false,
+  "words": 190,
+  "expected": [
+   3,
+   5,
+   5,
+   5
+  ],
+  "features": {
+   "sentences": 16,
+   "content": {
+    "parts_answered": "some",
+    "position": "clear",
+    "main_ideas": [
+     {
+      "idea": "i0",
+      "support": "none"
+     },
+     {
+      "idea": "i1",
+      "support": "none"
+     },
+     {
+      "idea": "i2",
+      "support": "general"
+     }
+    ],
+    "irrelevant": false,
+    "overview": null,
+    "key_features": null,
+    "key_features_covered": null,
+    "data_errors_key": null,
+    "data_errors_minor": null,
+    "comparisons": null
+   },
+   "cohesion": {
+    "paragraphs_by_topic": true,
+    "list_linker_starts": 1,
+    "reference_links": 1,
+    "linker_errors": 0
+   },
+   "vocabulary": {
+    "less_common_items": [
+     "w0"
+    ],
+    "basic_or_informal": [],
+    "errors": 12,
+    "errors_impede": true
+   },
+   "grammar": {
+    "sentences_with_errors": 12,
+    "complex_types": [
+     "relative clause",
+     "conditional"
+    ],
+    "errors_impede": true
+   }
+  }
+ },
+ "t2_irrelevant": {
+  "task1": false,
+  "words": 260,
+  "expected": [
+   5,
+   6,
+   6,
+   6
+  ],
+  "features": {
+   "sentences": 16,
+   "content": {
+    "parts_answered": "all",
+    "position": "clear",
+    "main_ideas": [
+     {
+      "idea": "i0",
+      "support": "specific"
+     },
+     {
+      "idea": "i1",
+      "support": "specific"
+     },
+     {
+      "idea": "i2",
+      "support": "specific"
+     }
+    ],
+    "irrelevant": true,
+    "overview": null,
+    "key_features": null,
+    "key_features_covered": null,
+    "data_errors_key": null,
+    "data_errors_minor": null,
+    "comparisons": null
+   },
+   "cohesion": {
+    "paragraphs_by_topic": false,
+    "list_linker_starts": 1,
+    "reference_links": 3,
+    "linker_errors": 0
+   },
+   "vocabulary": {
+    "less_common_items": [
+     "w0",
+     "w1",
+     "w2",
+     "w3"
+    ],
+    "basic_or_informal": [],
+    "errors": 8,
+    "errors_impede": false
+   },
+   "grammar": {
+    "sentences_with_errors": 10,
+    "complex_types": [
+     "relative clause",
+     "conditional",
+     "passive"
+    ],
+    "errors_impede": false
+   }
+  }
+ },
+ "t1_strong": {
+  "task1": true,
+  "words": 170,
+  "expected": [
+   8,
+   7,
+   7,
+   7
+  ],
+  "features": {
+   "sentences": 10,
+   "content": {
+    "parts_answered": null,
+    "position": null,
+    "main_ideas": null,
+    "irrelevant": null,
+    "overview": "clear",
+    "key_features": [
+     "f0",
+     "f1",
+     "f2",
+     "f3"
+    ],
+    "key_features_covered": 4,
+    "data_errors_key": 0,
+    "data_errors_minor": 0,
+    "comparisons": "many"
+   },
+   "cohesion": {
+    "paragraphs_by_topic": true,
+    "list_linker_starts": 1,
+    "reference_links": 3,
+    "linker_errors": 0
+   },
+   "vocabulary": {
+    "less_common_items": [
+     "w0",
+     "w1",
+     "w2",
+     "w3"
+    ],
+    "basic_or_informal": [],
+    "errors": 1,
+    "errors_impede": false
+   },
+   "grammar": {
+    "sentences_with_errors": 3,
+    "complex_types": [
+     "relative clause",
+     "conditional",
+     "passive"
+    ],
+    "errors_impede": false
+   }
+  }
+ },
+ "t1_minor_error_short": {
+  "task1": true,
+  "words": 140,
+  "expected": [
+   5,
+   6,
+   6,
+   5
+  ],
+  "features": {
+   "sentences": 9,
+   "content": {
+    "parts_answered": null,
+    "position": null,
+    "main_ideas": null,
+    "irrelevant": null,
+    "overview": "clear",
+    "key_features": [
+     "f0",
+     "f1",
+     "f2",
+     "f3"
+    ],
+    "key_features_covered": 3,
+    "data_errors_key": 0,
+    "data_errors_minor": 1,
+    "comparisons": "some"
+   },
+   "cohesion": {
+    "paragraphs_by_topic": true,
+    "list_linker_starts": 1,
+    "reference_links": 2,
+    "linker_errors": 0
+   },
+   "vocabulary": {
+    "less_common_items": [
+     "w0",
+     "w1"
+    ],
+    "basic_or_informal": [],
+    "errors": 3,
+    "errors_impede": false
+   },
+   "grammar": {
+    "sentences_with_errors": 5,
+    "complex_types": [
+     "relative clause",
+     "conditional"
+    ],
+    "errors_impede": false
+   }
+  }
+ },
+ "t1_no_overview": {
+  "task1": true,
+  "words": 110,
+  "expected": [
+   3,
+   6,
+   5,
+   5
+  ],
+  "features": {
+   "sentences": 8,
+   "content": {
+    "parts_answered": null,
+    "position": null,
+    "main_ideas": null,
+    "irrelevant": null,
+    "overview": "none",
+    "key_features": [
+     "f0",
+     "f1",
+     "f2",
+     "f3"
+    ],
+    "key_features_covered": 2,
+    "data_errors_key": 1,
+    "data_errors_minor": 0,
+    "comparisons": "few"
+   },
+   "cohesion": {
+    "paragraphs_by_topic": true,
+    "list_linker_starts": 1,
+    "reference_links": 4,
+    "linker_errors": 1
+   },
+   "vocabulary": {
+    "less_common_items": [],
+    "basic_or_informal": [],
+    "errors": 7,
+    "errors_impede": false
+   },
+   "grammar": {
+    "sentences_with_errors": 6,
+    "complex_types": [
+     "relative clause"
+    ],
+    "errors_impede": false
+   }
+  }
+ }
+}

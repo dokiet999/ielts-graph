@@ -50,6 +50,12 @@
       "description": "What the learner should work on next.",
       "items": { "type": "string", "minLength": 1 },
       "maxItems": 5
+    },
+    "upgrades": {
+      "type": "array",
+      "description": "Places that are correct but could be better for a higher band. Not errors; they do not change any band.",
+      "items": { "$ref": "#/$defs/upgrade" },
+      "maxItems": 4
     }
   },
   "allOf": [
@@ -85,6 +91,28 @@
         }
       }
     },
+    "upgrade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quote", "better", "suggestion"],
+      "properties": {
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exact phrase copied from the essay; it is correct but could be better."
+        },
+        "better": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The improved English version of the quote."
+        },
+        "suggestion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why the better version is better (Vietnamese)."
+        }
+      }
+    },
     "evidence": {
       "type": "object",
       "additionalProperties": false,
@@ -100,9 +128,11 @@
           "enum": [
             "ERR_NO_OVERVIEW", "ERR_MISSING_KEY_FEATURE", "ERR_DATA_INACCURATE",
             "ERR_OFF_TOPIC", "ERR_PARTIAL_ANSWER", "ERR_UNDER_LENGTH", "ERR_UNCLEAR_POSITION", "ERR_UNDERDEVELOPED",
+            "ERR_OVERGENERALISE",
             "ERR_LINKER_MISUSE", "ERR_LINKER_OVERUSE", "ERR_NO_PARAGRAPH", "ERR_UNCLEAR_REFERENCE",
-            "ERR_WORD_CHOICE", "ERR_COLLOCATION", "ERR_REPETITION", "ERR_SPELLING", "ERR_WORD_FORM",
-            "ERR_ARTICLE", "ERR_VERB_TENSE", "ERR_SVA", "ERR_NOUN_NUM", "ERR_PREP", "ERR_SENT_STRUCTURE", "ERR_PUNCT"
+            "ERR_WORD_CHOICE", "ERR_COLLOCATION", "ERR_REPETITION", "ERR_SPELLING", "ERR_WORD_FORM", "ERR_INFORMAL_STYLE",
+            "ERR_ARTICLE", "ERR_VERB_TENSE", "ERR_SVA", "ERR_NOUN_NUM", "ERR_PREP", "ERR_SENT_STRUCTURE", "ERR_PUNCT",
+            "ERR_VERB_FORM", "ERR_WORD_ORDER"
           ]
         },
         "suggestion": {

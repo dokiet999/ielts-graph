@@ -10,18 +10,35 @@ export const WRITING_MAX_CHARS = 10000
 export const AI_DISCLAIMER =
   'Điểm và nhận xét do AI tạo ra theo band descriptors công khai của IELTS, chỉ mang tính hỗ trợ luyện tập và không phải điểm thi chính thức.'
 
+/** One-line form of AI_DISCLAIMER for the Writing result page. */
+export const AI_DISCLAIMER_SHORT =
+  'Điểm do AI chấm, chỉ để tham khảo khi luyện tập, không phải điểm thi chính thức.'
+
 /** Same rule as the backend: words are separated by whitespace. */
 export function countWords(text: string) {
   const trimmed = text.trim()
   return trimmed === '' ? 0 : trimmed.split(/\s+/).length
 }
 
-/** Task 2 asks for 250 words. Task 1 (150 words, SRS 1.5.1) is not graded by the backend yet. */
+/** Task 2 asks for 250 words, Task 1 for 150 (SRS 1.5.1). */
 export function writingMinWords(taskType: string | null | undefined) {
   return taskType?.startsWith('QT_W1_') ? 150 : 250
 }
 
+/** Abbreviations used where the four bands sit on one row. */
+export const CRITERION_SHORT: Record<WritingCriterionId, string> = {
+  CRIT_W_TA: 'TA',
+  CRIT_W_TR: 'TR',
+  CRIT_W_CC: 'CC',
+  CRIT_W_LR: 'LR',
+  CRIT_W_GRA: 'GRA',
+}
+
 export const CRITERION_LABEL: Record<WritingCriterionId, { name: string; hint: string }> = {
+  CRIT_W_TA: {
+    name: 'Task Achievement',
+    hint: 'Có câu tổng quan, chọn đúng đặc điểm chính và số liệu chính xác',
+  },
   CRIT_W_TR: { name: 'Task Response', hint: 'Trả lời đúng và đủ yêu cầu của đề' },
   CRIT_W_CC: { name: 'Coherence & Cohesion', hint: 'Bố cục, mạch lạc và liên kết ý' },
   CRIT_W_LR: { name: 'Lexical Resource', hint: 'Vốn từ và cách dùng từ' },
@@ -30,11 +47,15 @@ export const CRITERION_LABEL: Record<WritingCriterionId, { name: string; hint: s
 
 /** ErrorType ids of the ontology (the ones the backend lets through per criterion). */
 const ERROR_LABEL: Record<string, string> = {
+  ERR_NO_OVERVIEW: 'Thiếu câu tổng quan',
+  ERR_MISSING_KEY_FEATURE: 'Thiếu đặc điểm chính',
+  ERR_DATA_INACCURATE: 'Số liệu không chính xác',
   ERR_OFF_TOPIC: 'Lạc đề',
   ERR_PARTIAL_ANSWER: 'Trả lời chưa đủ các phần của đề',
   ERR_UNDER_LENGTH: 'Bài quá ngắn',
   ERR_UNCLEAR_POSITION: 'Quan điểm chưa rõ ràng',
   ERR_UNDERDEVELOPED: 'Ý chưa được phát triển',
+  ERR_OVERGENERALISE: 'Khái quát quá mức, thiếu dẫn chứng',
   ERR_LINKER_MISUSE: 'Dùng từ nối chưa đúng',
   ERR_LINKER_OVERUSE: 'Lạm dụng từ nối',
   ERR_NO_PARAGRAPH: 'Chưa chia đoạn',
@@ -44,6 +65,7 @@ const ERROR_LABEL: Record<string, string> = {
   ERR_REPETITION: 'Lặp từ',
   ERR_SPELLING: 'Sai chính tả',
   ERR_WORD_FORM: 'Sai dạng từ',
+  ERR_INFORMAL_STYLE: 'Văn phong quá thân mật',
   ERR_ARTICLE: 'Mạo từ',
   ERR_VERB_TENSE: 'Thì của động từ',
   ERR_SVA: 'Hòa hợp chủ ngữ - động từ',
@@ -51,6 +73,8 @@ const ERROR_LABEL: Record<string, string> = {
   ERR_PREP: 'Giới từ',
   ERR_SENT_STRUCTURE: 'Cấu trúc câu',
   ERR_PUNCT: 'Dấu câu',
+  ERR_VERB_FORM: 'Sai dạng động từ',
+  ERR_WORD_ORDER: 'Sai trật tự từ',
 }
 
 /** Unknown codes (the ontology can grow) are shown as they are. */

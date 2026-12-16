@@ -21,7 +21,8 @@ LOAD CSV WITH HEADERS FROM 'file:///nodes.csv' AS row
 WITH row WHERE row.label = 'ErrorType'
 MERGE (n:ErrorType {id: row.id})
 SET n.name_vi = row.name_vi, n.name_en = row.name_en, n.version = row.version,
-    n.errant_code = nullIf(row.errant_code, '');
+    n.errant_code = nullIf(row.errant_code, ''), n.category = nullIf(row.category, ''),
+    n.remediable = toBoolean(nullIf(row.remediable, '')), n.ai_detected = toBoolean(nullIf(row.ai_detected, ''));
 
 LOAD CSV WITH HEADERS FROM 'file:///nodes.csv' AS row
 WITH row WHERE row.label = 'QuestionType'
@@ -39,4 +40,21 @@ LOAD CSV WITH HEADERS FROM 'file:///nodes.csv' AS row
 WITH row WHERE row.label = 'Resource'
 MERGE (n:Resource {id: row.id})
 SET n.name_vi = row.name_vi, n.name_en = row.name_en, n.version = row.version,
-    n.resource_type = nullIf(row.resource_type, ''), n.sql_ref = nullIf(row.sql_ref, '');
+    n.resource_type = nullIf(row.resource_type, ''), n.sql_ref = nullIf(row.sql_ref, ''),
+    n.kind = nullIf(row.kind, ''), n.skill = nullIf(row.skill, ''),
+    n.band_min = toInteger(nullIf(row.band_min, '')),
+    n.band_max = toInteger(nullIf(row.band_max, ''));
+
+// KG v1
+LOAD CSV WITH HEADERS FROM 'file:///nodes.csv' AS row
+WITH row WHERE row.label = 'BandDescriptor'
+MERGE (n:BandDescriptor {id: row.id})
+SET n.name_vi = row.name_vi, n.name_en = row.name_en, n.version = row.version,
+    n.criterion = row.criterion, n.band = toInteger(row.band), n.summary_en = row.summary_en,
+    n.summary_vi = row.summary_vi, n.source = row.source;
+
+LOAD CSV WITH HEADERS FROM 'file:///nodes.csv' AS row
+WITH row WHERE row.label = 'Topic'
+MERGE (n:Topic {id: row.id})
+SET n.name_vi = row.name_vi, n.name_en = row.name_en, n.version = row.version,
+    n.category = nullIf(row.category, '');

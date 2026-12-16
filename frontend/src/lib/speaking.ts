@@ -1,8 +1,8 @@
 import type { Highlight } from './highlight'
 import type { SpeakingCriterionId, SpeakingEvidence, SpeakingPartId } from './types'
-import { AI_DISCLAIMER, bandTone, evidenceHighlights } from './writing'
+import { AI_DISCLAIMER, AI_DISCLAIMER_SHORT, bandTone, evidenceHighlights } from './writing'
 
-export { AI_DISCLAIMER, bandTone }
+export { AI_DISCLAIMER, AI_DISCLAIMER_SHORT, bandTone }
 
 export const SPEAKING_MIN_DURATION_SEC = 5
 /** Same as app.speaking.max-file-size-bytes of the backend. */
@@ -27,6 +27,13 @@ export const SPEAKING_CRITERIA: readonly SpeakingCriterionId[] = [
   'CRIT_S_GRA',
   'CRIT_S_P',
 ]
+
+export const SPEAKING_CRITERION_SHORT: Record<SpeakingCriterionId, string> = {
+  CRIT_S_FC: 'FC',
+  CRIT_S_LR: 'LR',
+  CRIT_S_GRA: 'GRA',
+  CRIT_S_P: 'P',
+}
 
 export const SPEAKING_CRITERIA_LABELS: Record<
   SpeakingCriterionId,
@@ -63,9 +70,12 @@ export const SPEAKING_ERROR_LABELS: Record<string, string> = {
   ERR_NOUN_NUM: 'Danh từ số ít/số nhiều',
   ERR_PREP: 'Giới từ',
   ERR_SENT_STRUCTURE: 'Cấu trúc câu',
+  ERR_VERB_FORM: 'Sai dạng động từ',
+  ERR_WORD_ORDER: 'Sai trật tự từ',
   ERR_MISPRONOUNCE: 'Phát âm chưa chuẩn',
   ERR_WORD_STRESS: 'Sai trọng âm từ',
   ERR_MONOTONE: 'Ngữ điệu đều / thiếu nhấn nhá',
+  ERR_FINAL_SOUND: 'Bỏ hoặc đọc sai âm cuối',
 }
 
 export const speakingErrorLabel = (code: string) => SPEAKING_ERROR_LABELS[code] ?? code

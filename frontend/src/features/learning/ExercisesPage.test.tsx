@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { Pagination } from '@/components/ui/pagination'
 import { api } from '@/lib/api'
-import type { ExerciseSummary } from '@/lib/types'
+import type { ExerciseSummary, Submission } from '@/lib/types'
 import { useSessionStore } from '@/stores/session'
 import { ExercisePager } from '../submissions/ExercisePager'
 import { ExerciseCard } from './ExerciseCard'
@@ -19,6 +19,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
       ...actual.api,
       sectionExercises: vi.fn(),
       sectionMockTests: vi.fn(),
+      mySubmissions: vi.fn(),
     },
   }
 })
@@ -301,6 +302,225 @@ describe('FinalTestResultCard', () => {
     )
     expect(screen.getByLabelText('Overall band 6.0')).toHaveTextContent('6.0')
     expect(screen.getByRole('group', { name: 'Mức CEFR hiện tại: B2' })).toBeInTheDocument()
+  })
+})
+
+describe('ExerciseCard completed history dialog', () => {
+  beforeEach(() => {
+    vi.mocked(api.mySubmissions).mockReset()
+    useSessionStore.setState({ sessions: {} })
+  })
+
+  it('links directly to /run/:id when exercise has not been attempted (todo)', () => {
+    const todoEx = makeExercises(1)[0]
+    render(
+      <MemoryRouter>
+        <ExerciseCard exercise={todoEx} />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: /Exercise 1/ })).toHaveAttribute('href', '/run/ex-1')
+  })
+
+  it('links directly to /run/:id when exercise is in progress even if previously attempted', () => {
+    const inProgressDoneEx: ExerciseSummary = {
+      ...makeExercises(1)[0],
+      id: 'ex-in-prog',
+      attemptCount: 1,
+      bestScore: 7,
+      lastSubmissionId: 'sub-prev',
+    }
+    useSessionStore.getState().ensure('ex-in-prog', { title: 'Exercise 1', questionCount: 10 })
+    useSessionStore.getState().markInProgress('ex-in-prog')
+
+    render(
+      <MemoryRouter>
+        <ExerciseCard exercise={inProgressDoneEx} />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: /Vào làm tiếp/ })).toHaveAttribute(
+      'href',
+      '/run/ex-in-prog',
+    )
+  })
+
+  it('opens attempt history dialog with newest-first attempts and Làm lại action for completed exercises', async () => {
+    const doneEx: ExerciseSummary = {
+      ...makeExercises(1)[0],
+      id: 'ex-done',
+      title: 'Reading Practice 1',
+      attemptCount: 2,
+      bestScore: 8,
+      maxScore: 10,
+      lastSubmissionId: 'sub-2',
+    }
+    const submissions: Submission[] = [
+      {
+        id: 'sub-1',
+        exerciseId: 'ex-done',
+        exerciseTitle: 'Reading Practice 1',
+        skillType: 'READING',
+        exerciseType: 'PRACTICE',
+        courseId: 'c-1',
+        attemptNumber: 1,
+        status: 'GRADED',
+        score: 6,
+        maxScore: 10,
+        correctCount: 6,
+        questionCount: 10,
+        timeSpent: 320,
+        submittedAt: '2026-10-15T09:00:00',
+      },
+      {
+        id: 'sub-other',
+        exerciseId: 'other-ex',
+        exerciseTitle: 'Other Exercise',
+        skillType: 'READING',
+        exerciseType: 'PRACTICE',
+        courseId: 'c-1',
+        attemptNumber: 1,
+        status: 'GRADED',
+        score: 9,
+        maxScore: 10,
+        correctCount: 9,
+        questionCount: 10,
+        timeSpent: 200,
+        submittedAt: '2026-10-16T09:00:00',
+      },
+      {
+        id: 'sub-2',
+        exerciseId: 'ex-done',
+        exerciseTitle: 'Reading Practice 1',
+        skillType: 'READING',
+        exerciseType: 'PRACTICE',
+        courseId: 'c-1',
+        attemptNumber: 2,
+        status: 'GRADED',
+        score: 8,
+        maxScore: 10,
+        correctCount: 8,
+        questionCount: 10,
+        timeSpent: 290,
+        submittedAt: '2026-10-17T10:00:00',
+      },
+    ]
+    vi.mocked(api.mySubmissions).mockResolvedValue(submissions)
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ExerciseCard exercise={doneEx} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.queryByRole('link', { name: /Reading Practice 1/ })).not.toBeInTheDocument()
+    const cardBtn = screen.getByRole('button', { name: /Reading Practice 1/ })
+    expect(cardBtn).toHaveTextContent('2 lần làm · Xem lịch sử')
+
+    await userEvent.click(cardBtn)
+
+    const dialog = await screen.findByRole('dialog', { name: 'Reading Practice 1' })
+    expect(within(dialog).getByText(/Đã làm 2 lần/)).toBeInTheDocument()
+    expect(within(dialog).queryByText('Other Exercise')).not.toBeInTheDocument()
+
+    const attemptLinks = within(dialog)
+      .getAllByRole('link')
+      .filter((el) => el.getAttribute('href')?.startsWith('/submissions/'))
+    expect(attemptLinks.map((el) => el.getAttribute('href'))).toEqual([
+      '/submissions/sub-2',
+      '/submissions/sub-1',
+    ])
+    expect(within(dialog).getByText('Lần #2')).toBeInTheDocument()
+    expect(within(dialog).getByText('8/10 · 80%')).toBeInTheDocument()
+    expect(within(dialog).getByText('Lần #1')).toBeInTheDocument()
+    expect(within(dialog).getByText('6/10 · 60%')).toBeInTheDocument()
+
+    expect(within(dialog).getByRole('link', { name: /Làm lại/ })).toHaveAttribute(
+      'href',
+      '/run/ex-done',
+    )
+  })
+
+  it('displays GRADED, PENDING and FAILED badges cleanly for Writing/Speaking attempts', async () => {
+    const writingDoneEx: ExerciseSummary = {
+      ...makeExercises(1)[0],
+      id: 'ex-w-done',
+      title: 'Writing Task 2',
+      skillType: 'WRITING',
+      exerciseType: 'PRACTICE',
+      attemptCount: 3,
+      bestScore: 6.5,
+      maxScore: 9,
+      lastSubmissionId: 'sub-w3',
+    }
+    vi.mocked(api.mySubmissions).mockResolvedValue([
+      {
+        id: 'sub-w1',
+        exerciseId: 'ex-w-done',
+        exerciseTitle: 'Writing Task 2',
+        skillType: 'WRITING',
+        exerciseType: 'PRACTICE',
+        courseId: 'c-1',
+        attemptNumber: 1,
+        status: 'GRADED',
+        score: 6.5,
+        maxScore: 9,
+        correctCount: 0,
+        questionCount: 1,
+        timeSpent: 900,
+        submittedAt: '2026-10-15T09:00:00',
+      },
+      {
+        id: 'sub-w2',
+        exerciseId: 'ex-w-done',
+        exerciseTitle: 'Writing Task 2',
+        skillType: 'WRITING',
+        exerciseType: 'PRACTICE',
+        courseId: 'c-1',
+        attemptNumber: 2,
+        status: 'FAILED',
+        score: 0,
+        maxScore: 9,
+        correctCount: 0,
+        questionCount: 1,
+        timeSpent: 600,
+        submittedAt: '2026-10-16T09:00:00',
+      },
+      {
+        id: 'sub-w3',
+        exerciseId: 'ex-w-done',
+        exerciseTitle: 'Writing Task 2',
+        skillType: 'WRITING',
+        exerciseType: 'PRACTICE',
+        courseId: 'c-1',
+        attemptNumber: 3,
+        status: 'PENDING',
+        score: 0,
+        maxScore: 9,
+        correctCount: 0,
+        questionCount: 1,
+        timeSpent: 750,
+        submittedAt: '2026-10-17T09:00:00',
+      },
+    ])
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ExerciseCard exercise={writingDoneEx} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: /Writing Task 2/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Writing Task 2' })
+    expect(within(dialog).getByText('Band 6.5')).toBeInTheDocument()
+    expect(within(dialog).getByText('Lỗi chấm')).toBeInTheDocument()
+    expect(within(dialog).getByText('Đang chấm...')).toBeInTheDocument()
   })
 })
 

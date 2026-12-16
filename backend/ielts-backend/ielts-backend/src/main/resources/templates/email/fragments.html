@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<body>
+<div th:fragment="header(badgeText)" style="background:#1e40af;padding:24px 28px;border-radius:12px 12px 0 0;color:#ffffff;">
+    <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;opacity:0.85;" th:text="${badgeText}">IELTS Graph</div>
+    <div style="font-size:20px;font-weight:700;margin-top:4px;">IELTS Graph</div>
+</div>
+
+<div th:fragment="footer" style="padding:18px 28px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;text-align:center;">
+    Email này được gửi tự động từ hệ thống học tập <strong>IELTS Graph</strong>. Vui lòng không trả lời trực tiếp email này.
+</div>
+</body>
+</html>

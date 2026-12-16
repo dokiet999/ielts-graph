@@ -7,8 +7,8 @@ const KG_DOWN_KEY = 'mock:kg-unavailable'
 
 async function login(page: Page) {
   await page.goto('/login')
-  await page.getByLabel('Email').fill('demo@ielts.dev')
-  await page.getByLabel('Mật khẩu').fill('123456')
+  await page.getByLabel('Tên đăng nhập').fill('student_enrolled')
+  await page.getByLabel('Mật khẩu').fill('Demo@123')
   await page.getByRole('button', { name: 'Đăng nhập' }).click()
   await expect(page.getByRole('heading', { name: /Xin chào/ })).toBeVisible()
 }
@@ -66,9 +66,12 @@ test('writing: submit → errors → recommended exercises → open a drill', as
   )
   expect(url.searchParams.get('band')).toMatch(/^\d$/)
 
-  // Each error found in the essay gets its own list of exercises, with the reason.
+  // First a short list of three exercises, then on demand each error with its own list and the reason.
   const recs = panel(page)
-  await expect(recs).toBeVisible()
+  await expect(
+    recs.getByRole('list', { name: 'Bài luyện nên làm trước' }).getByRole('listitem'),
+  ).toHaveCount(3)
+  await recs.getByRole('button', { name: /Xem tất cả bài luyện theo lỗi/ }).click()
   const articles = recs.getByRole('list', { name: 'Bài luyện cho lỗi Mạo từ' })
   const drill = articles.getByRole('listitem', { name: 'Bài tập mạo từ cơ bản' })
   await expect(drill).toContainText('Luyện kỹ năng Mạo từ')
@@ -89,6 +92,7 @@ test('writing: submit → errors → recommended exercises → open a drill', as
   // endpoint returns the structured feedback.
   await page.goBack()
   await page.reload()
+  await panel(page).getByRole('button', { name: /Xem tất cả bài luyện theo lỗi/ }).click()
   await expect(panel(page).getByRole('listitem', { name: 'Bài tập mạo từ cơ bản' })).toBeVisible()
 })
 
@@ -105,7 +109,7 @@ test('writing: an unavailable knowledge graph does not break the result page', a
   // Once the KG is back, "Thử lại" loads the recommendations.
   await page.evaluate((key) => localStorage.removeItem(key), KG_DOWN_KEY)
   await status.getByRole('button', { name: 'Thử lại' }).click()
-  await expect(panel(page).getByRole('listitem', { name: 'Bài tập mạo từ cơ bản' })).toBeVisible()
+  await expect(panel(page).getByRole('list', { name: 'Bài luyện nên làm trước' })).toBeVisible()
 })
 
 test('speaking: submit audio → errors → recommended exercises and uncovered errors', async ({
@@ -129,6 +133,11 @@ test('speaking: submit audio → errors → recommended exercises and uncovered 
 
   expect(new URL((await kgRequest).url()).searchParams.get('skill')).toBe('SKILL_S')
   const recs = panel(page)
+  // Short list first; the list per error opens on demand.
+  await expect(
+    recs.getByRole('list', { name: 'Bài luyện nên làm trước' }).getByRole('listitem'),
+  ).toHaveCount(3)
+  await recs.getByRole('button', { name: /Xem tất cả bài luyện theo lỗi/ }).click()
   await expect(
     recs.getByRole('list', { name: 'Bài luyện cho lỗi Thì của động từ' }).getByRole('listitem'),
   ).toHaveCount(1)

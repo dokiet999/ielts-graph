@@ -30,6 +30,7 @@ import { isAnswered } from '@/stores/session'
 import { useSettingsStore } from '@/stores/settings'
 import { ListeningPane } from '../listening/ListeningPane'
 import { QuestionGroupView } from '../questions/registry'
+import { ReadAloudPanel } from '../reading/ReadAloudPanel'
 import { ReadingPane, type ReadingTool } from '../reading/ReadingPane'
 import { QuestionNavigator } from './QuestionNavigator'
 
@@ -232,6 +233,9 @@ export function SplitPaneRunner({
                 onHighlightsChange={onHighlightsChange}
                 tool={tool}
               />
+            )}
+            {isReadingContent(content) && content.readAloud && content.readAloud.length > 0 && (
+              <ReadAloudPanel exerciseId={exercise.id} items={content.readAloud} />
             )}
             {isListeningContent(content) && (
               <ListeningPane

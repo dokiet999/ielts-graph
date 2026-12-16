@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<body style="margin:0;padding:24px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111827;">
+<div style="max-width:580px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;overflow:hidden;">
+    <div th:replace="~{email/fragments :: header('Nhận xét từ giảng viên')}"></div>
+    <div style="padding:28px;">
+        <p style="margin:0 0 12px;">Xin chào <strong th:text="${recipientName ?: 'bạn'}">bạn</strong>,</p>
+        <p style="margin:0 0 16px;line-height:1.6;">
+            Giảng viên <strong th:text="${teacherName ?: 'của khóa học'}">Giảng viên</strong> vừa hoàn tất chấm và gửi nhận xét cho bài làm
+            <strong th:text="${exerciseTitle ?: 'bài tập'}">Bài tập</strong> của bạn.
+        </p>
+        <div th:if="${scoreText != null}" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin-bottom:20px;">
+            <span style="font-size:13px;color:#1d4ed8;">Điểm giảng viên chấm:</span>
+            <strong style="font-size:18px;color:#1e3a8a;margin-left:6px;" th:text="${scoreText}">7.0</strong>
+        </div>
+        <a th:if="${actionUrl != null}" th:href="${actionUrl}"
+           style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:8px;">
+            Xem chi tiết nhận xét
+        </a>
+    </div>
+    <div th:replace="~{email/fragments :: footer}"></div>
+</div>
+</body>
+</html>

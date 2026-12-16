@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
 import { LogOut, Moon, Sun, UserRound } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -11,7 +10,7 @@ import {
   DropdownMenuTrigger,
   Tooltip,
 } from '@/components/ui/menu'
-import { DEMO_MODE } from '@/lib/demo'
+import { ROLE_LABEL } from '@/lib/moderation'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 
@@ -36,18 +35,7 @@ export function UserMenu() {
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
   const navigate = useNavigate()
-  const qc = useQueryClient()
   if (!user) return null
-
-  // Demo mode has no profile page or logout: just show who is signed in.
-  if (DEMO_MODE) {
-    return (
-      <div className="flex items-center gap-2" title="Chế độ demo">
-        <Avatar name={user.fullName} src={user.avatarUrl} />
-        <span className="hidden text-sm font-medium sm:inline">{user.fullName}</span>
-      </div>
-    )
-  }
 
   return (
     <DropdownMenu>
@@ -62,17 +50,24 @@ export function UserMenu() {
       <DropdownMenuContent align="end" className="w-60">
         <div className="px-3 py-2">
           <p className="truncate text-sm font-semibold">{user.fullName}</p>
-          <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {user.email || (user.username ? `@${user.username}` : '')}
+          </p>
+          <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-primary">
+            {ROLE_LABEL[user.role]}
+          </p>
         </div>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => navigate('/profile')}>
-          <UserRound /> Hồ sơ
-        </DropdownMenuItem>
+        {user.role === 'STUDENT' && (
+          <DropdownMenuItem onSelect={() => navigate('/profile')}>
+            <UserRound /> Hồ sơ
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           className="text-danger"
           onSelect={() => {
+            // The query cache is cleared by clearQueriesOnUserChange (stores/auth.ts)
             logout()
-            qc.clear()
             navigate('/login')
           }}
         >

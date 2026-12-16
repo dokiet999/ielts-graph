@@ -31,6 +31,12 @@ public class KgRecommendationResponse {
         private String sqlRef;
         private String bandMatch;
         private RecommendationPath path;
+        /** KG v1 kind: lesson, drill or strategy. */
+        private String kind;
+        /** Why this order: FIRST_STEP, LOOP_GUARD (a drill for this error was done before) or NOT_REMEDIABLE. */
+        private String trigger;
+        /** Graded attempts of the learner on this exercise (0 without a learner). */
+        private int practicedCount;
     }
 
     @Data

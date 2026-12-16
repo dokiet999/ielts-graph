@@ -1,8 +1,11 @@
+import { useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
   Award,
   CheckCircle2,
+  ClipboardList,
   Clock,
   Eye,
   RotateCcw,
@@ -15,7 +18,9 @@ import { Button } from '@/components/ui/button'
 import { ErrorState, PageLoader } from '@/components/ui/states'
 import { errorMessage } from '@/lib/api'
 import { estimateBand, formatBand } from '@/lib/band'
-import { useSubmission } from '@/lib/queries'
+import { nodeName } from '@/lib/personalization'
+import { PRACTICE_PATH, practiceItemOfExercise, practiceItemPath } from '@/lib/practice'
+import { keys, usePracticeItems, useSubmission } from '@/lib/queries'
 import {
   cn,
   EXERCISE_TYPE_LABEL,
@@ -27,6 +32,7 @@ import {
 import { describeAnswer, describeCorrect } from '../runner/questions/helpers'
 import { ExercisePager } from './ExercisePager'
 import { SpeakingResultPage } from './SpeakingResultPage'
+import { TeacherFeedbackCard } from './TeacherFeedbackCard'
 import { WritingResultPage } from './WritingResultPage'
 
 function Metric({
@@ -53,7 +59,30 @@ function Metric({
 
 export function ResultPage() {
   const { submissionId } = useParams()
+  const qc = useQueryClient()
   const { data: sub, isLoading, error, refetch } = useSubmission(submissionId)
+  // A practice exercise of the "My practice" tab: say which error it trains and lead back to the tab
+  const { data: practiceItems } = usePracticeItems()
+  const prevStatusRef = useRef<string | undefined>(undefined)
+
+  useEffect(() => {
+    const prev = prevStatusRef.current
+    const curr = sub?.status
+    prevStatusRef.current = curr
+    if (
+      (prev === 'PENDING' || prev === 'GRADING') &&
+      (curr === 'GRADED' || curr === 'FAILED')
+    ) {
+      qc.invalidateQueries({ queryKey: ['sections'] })
+      qc.invalidateQueries({ queryKey: ['lessons'] })
+      qc.invalidateQueries({ queryKey: ['courses'] })
+      qc.invalidateQueries({ queryKey: keys.mySubmissions })
+      qc.invalidateQueries({ queryKey: keys.dashboard })
+      qc.invalidateQueries({ queryKey: keys.personalization })
+      qc.invalidateQueries({ queryKey: ['practice'] })
+      qc.invalidateQueries({ queryKey: ['notifications'] })
+    }
+  }, [qc, sub?.status])
 
   if (isLoading) return <PageLoader />
   if (error || !sub) return <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />
@@ -70,8 +99,13 @@ export function ResultPage() {
       : ex.exerciseType === 'MOCK_TEST'
         ? 'mock-tests'
         : 'exercises'
+  const practiceItem = practiceItemOfExercise(practiceItems, sub.exerciseId)
   const backTo =
-    ex.courseId && ex.sectionId ? `/learn/${ex.courseId}/${ex.sectionId}/${listTab}` : '/history'
+    ex.courseId && ex.sectionId
+      ? `/learn/${ex.courseId}/${ex.sectionId}/${listTab}`
+      : practiceItem
+        ? PRACTICE_PATH
+        : '/history'
   const isTest = sub.exerciseType === 'MOCK_TEST' || sub.exerciseType === 'FINAL_TEST'
   const band = isTest
     ? (sub.bandScore ?? estimateBand(sub.skillType, sub.correctCount, sub.questionCount))
@@ -106,6 +140,22 @@ export function ResultPage() {
           </p>
         </div>
         <div className="p-6">
+          {practiceItem && (
+            <p className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-info-soft px-4 py-3 text-sm text-info">
+              <ClipboardList className="size-4 shrink-0" />
+              <span className="min-w-0 flex-1">
+                {practiceItem.errorType
+                  ? `Bài này luyện lỗi ${nodeName(practiceItem.errorType)}.`
+                  : 'Bài này nằm trong Bài luyện của tôi.'}
+              </span>
+              <Link
+                to={practiceItemPath(practiceItem.id)}
+                className="font-medium underline-offset-2 hover:underline"
+              >
+                Quay lại Bài luyện của tôi
+              </Link>
+            </p>
+          )}
           <p className="mb-4 font-medium">{message}</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {band !== null && (
@@ -139,6 +189,8 @@ export function ResultPage() {
           </div>
         </div>
       </div>
+
+      <TeacherFeedbackCard sub={sub} />
 
       <h2 className="mb-4 mt-10 text-xl font-semibold">Đáp án</h2>
       <div className="card overflow-x-auto">

@@ -20,6 +20,9 @@ public interface FinalTestSessionRepository extends JpaRepository<FinalTestSessi
 
     Optional<FinalTestSession> findBySubmissionId(UUID submissionId);
 
+    /** A final test the learner has opened and not submitted, still running at {@code now}. */
+    boolean existsByUserIdAndSubmittedAtIsNullAndExpiresAtAfter(UUID userId, java.time.LocalDateTime now);
+
     /**
      * Open (not yet submitted) sessions of the learner for the final test, newest first, locked so two
      * submissions sent at the same time cannot both use the same session.

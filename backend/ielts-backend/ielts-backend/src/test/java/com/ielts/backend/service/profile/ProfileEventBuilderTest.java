@@ -75,20 +75,69 @@ class ProfileEventBuilderTest {
 
         when(kgGraphClient.findAffectedSubSkills(eq("SKILL_W"), eq(List.of("ERR_ARTICLE"))))
                 .thenReturn(List.of("SUB_ARTICLE"));
-        when(kgGraphClient.findSubSkillsByCriteria(List.of("CRIT_W_TR", "CRIT_W_CC", "CRIT_W_LR", "CRIT_W_GRA")))
-                .thenReturn(List.of("SUB_ARTICLE", "SUB_COHESION", "SUB_VERB_TENSE"));
+        when(kgGraphClient.findSubSkillsByCriteria(List.of("CRIT_W_TR"))).thenReturn(List.of("SUB_POSITION"));
+        when(kgGraphClient.findSubSkillsByCriteria(List.of("CRIT_W_CC"))).thenReturn(List.of("SUB_LINKING"));
+        when(kgGraphClient.findSubSkillsByCriteria(List.of("CRIT_W_LR", "CRIT_W_GRA")))
+                .thenReturn(List.of("SUB_ARTICLE", "SUB_VERB_TENSE"));
 
         List<ProfileEvent> events = builder.buildEvents(submission);
 
         // Even though ERR_ARTICLE appeared twice in evidence, SUB_ARTICLE gets exactly ONE event (ERROR).
-        // SUB_COHESION and SUB_VERB_TENSE get CLEAN. CRIT_W_TA subskills (e.g. SUB_DATA_OVERVIEW) are not queried.
-        assertThat(events).hasSize(3);
+        // SUB_VERB_TENSE (GRA, no error) gets CLEAN; the SubSkills of TR and CC follow their band 6 (outcome 0.5).
+        // CRIT_W_TA subskills (e.g. SUB_OVERVIEW) are not queried.
         assertThat(events).extracting(ProfileEvent::subskillId)
-                .containsExactly("SUB_ARTICLE", "SUB_COHESION", "SUB_VERB_TENSE");
+                .containsExactly("SUB_ARTICLE", "SUB_LINKING", "SUB_POSITION", "SUB_VERB_TENSE");
         assertThat(events).extracting(ProfileEvent::type)
-                .containsExactly(EventType.ERROR, EventType.CLEAN, EventType.CLEAN);
+                .containsExactly(EventType.ERROR, EventType.BAND, EventType.BAND, EventType.CLEAN);
         assertThat(events).extracting(ProfileEvent::outcome)
-                .containsExactly(0.0, 1.0, 1.0);
+                .containsExactly(0.0, 0.5, 0.5, 1.0);
+    }
+
+    @Test
+    void buildEvents_wholeAnswerCriterion_followsItsBand_unlessAnErrorIsReported() {
+        Exercise exercise = Exercise.builder()
+                .id(EXERCISE_ID)
+                .skillType(SkillType.WRITING)
+                .exerciseType(ExerciseType.PRACTICE)
+                .build();
+
+        // Band 4 TR: the grader keeps its error codes, so ERR_UNDERDEVELOPED becomes an ERROR on SUB_IDEA_DEV
+        Map<String, Object> criteria = new LinkedHashMap<>();
+        criteria.put("CRIT_W_TR", Map.of("band", 4,
+                "evidence", List.of(Map.of("quote", "x", "error_type", "ERR_UNDERDEVELOPED"))));
+        criteria.put("CRIT_W_CC", Map.of("band", 8, "evidence", List.of()));
+
+        UserSubmission submission = UserSubmission.builder()
+                .id(UUID.randomUUID())
+                .user(users)
+                .exercise(exercise)
+                .status(SubmissionStatus.GRADED)
+                .gradedAt(LocalDateTime.of(2026, 10, 20, 14, 30))
+                .aiStructuredFeedback(Map.of("criteria", criteria))
+                .build();
+
+        when(kgGraphClient.findAffectedSubSkills(eq("SKILL_W"), eq(List.of("ERR_UNDERDEVELOPED"))))
+                .thenReturn(List.of("SUB_IDEA_DEV"));
+        when(kgGraphClient.findSubSkillsByCriteria(List.of("CRIT_W_TR")))
+                .thenReturn(List.of("SUB_IDEA_DEV", "SUB_POSITION"));
+        when(kgGraphClient.findSubSkillsByCriteria(List.of("CRIT_W_CC"))).thenReturn(List.of("SUB_LINKING"));
+
+        List<ProfileEvent> events = builder.buildEvents(submission);
+
+        assertThat(events).extracting(ProfileEvent::subskillId)
+                .containsExactly("SUB_IDEA_DEV", "SUB_LINKING", "SUB_POSITION");
+        assertThat(events).extracting(ProfileEvent::type)
+                .containsExactly(EventType.ERROR, EventType.BAND, EventType.BAND);
+        // band 8 -> 0.9, band 4 -> 0.1: a low band no longer counts as "no error found"
+        assertThat(events).extracting(ProfileEvent::outcome)
+                .containsExactly(0.0, 0.9, 0.1);
+    }
+
+    @Test
+    void bandOutcome_mapsTheBandOntoMastery() {
+        assertThat(ProfileEventBuilder.bandOutcome(3.0)).isEqualTo(0.0);
+        assertThat(ProfileEventBuilder.bandOutcome(6.0)).isEqualTo(0.5);
+        assertThat(ProfileEventBuilder.bandOutcome(9.0)).isEqualTo(1.0);
     }
 
     @Test
@@ -144,7 +193,8 @@ class ProfileEventBuilderTest {
         List<ProfileEvent> events = builder.buildEvents(submission);
 
         assertThat(events).extracting(ProfileEvent::subskillId).containsExactly("SUB_FLUENCY");
-        assertThat(events).extracting(ProfileEvent::type).containsExactly(EventType.CLEAN);
+        assertThat(events).extracting(ProfileEvent::type).containsExactly(EventType.BAND);
+        assertThat(events).extracting(ProfileEvent::outcome).containsExactly(0.5);
     }
 
     @Test

@@ -1,0 +1,180 @@
+{
+  "issue": "W10: agreement of the AI grader with human scores, grading time, and the recommendation ranking, on the current system",
+  "generated_at": "2026-12-14T15:04:58Z",
+  "git_commit": "9ff354522828b3e061b0d87b1fc0aa1bace43775",
+  "git_dirty": true,
+  "settings": {
+    "issue": "W10: agreement of the AI grader with human scores, grading time, and the recommendation ranking, on the current system",
+    "writing": "writing_v1, 40 essays: dev (16) = calibration (only its reference bands, for B0), test (24) = held-out, graded once; reference bands of the source (automated scorer of writing9.com, 4 criteria and overall); grader as in the repo: features prompt + fixed band rules (rules-v1) + feedback prompt writing-v3.0, gemini-3.8-flash",
+    "speaking": "30 Speak & Improve 2025 dev Part 3 answers (select_speaking.py, seed 9: 8 calibration for B0, 22 held-out graded once), graded as QT_S_PART3; Whisper small, pronunciation by Gemini (gemini-3.5-flash-lite), grader prompt speaking-v1.4 with gemini-3.8-flash",
+    "speaking_scale": "human mark 0-6 (3 = B1, 4 = B2, 5 = C1) vs AI band through mark = (band - 4.5) / 1.5 + 3",
+    "baseline": "B0 = mean human score of the calibration split rounded to 0.5 (baseline.json)",
+    "stability": "6 Writing + 6 Speaking held-out items spread over the score range, graded twice more (results/*_repeat1.jsonl, *_repeat2.jsonl, stability.csv)",
+    "pronunciation": "speechocean762 test, 49 adult sentences stratified by expert total score (seed 9), scored by the pronunciation scorer of the repo (gemini-3.5-flash-lite, no reference text) against 5 experts",
+    "latency": "aiLatencyMs stored by the backend per graded answer, from the start of grading (queue wait not included); end_to_end_ms = submit to GRADED as the client sees it (latency.csv)",
+    "grading": "asynchronous: submit returns 202, the client polls the submission until GRADED or FAILED; the queue grades at most 3 answers at a time and retries a failed grading up to 3 attempts",
+    "caveat": "the held-out items were looked at while the grading prompts were developed, so they are not fully unseen; LLM scores can differ a little between runs",
+    "recommendation": "RecommendationOfflineEvaluationTest, scenarios current (band noise 0.5) and current_noise_1 (band noise 1.0): 60 synthetic learners, 8 weeks, profile rules the system runs now (drills create no event, CLEAN weight 0.5, BAND events for TR/TA/CC/FC); G vs B2 paired bootstrap 2000, seed 20261108 (recommendation_metrics.csv, recommendation_comparison.csv)",
+    "not_in_git": "corpus audio, essays text and transcripts (licences), only ids and scores are kept"
+  },
+  "data": [
+    {
+      "path": "data/writing_v1/essays.json",
+      "sha256": "60b8072c5ccb87c489791000b2f1826f3e132846fb520b950a5659bc9439b4bf"
+    },
+    {
+      "path": "Evidence/W10/speaking_sample.csv",
+      "sha256": "31028e3ff7d3ccc63878797f95a791e74340459063ab7b44d4a5c815810f9aa5"
+    },
+    {
+      "path": "ai/prompts/writing_v1.system.txt",
+      "sha256": "8fb07d750b1ab7da708fb106456b45023e89345fa1a751d044e1cfc2d489f42e"
+    },
+    {
+      "path": "ai/prompts/writing_features_v1.system.txt",
+      "sha256": "5997c7d88e2f533dff60fa340faaa7e3cb5bdf49c1e36c27bb03760b2e9f2332"
+    },
+    {
+      "path": "ai/prompts/speaking_v1.system.txt",
+      "sha256": "61335d18b7d1a52421e232e76e9aafa967c7ebe9960db67ba63836da7c3d83d0"
+    },
+    {
+      "path": "ai/rubric/writing_rubric.json",
+      "sha256": "3370686054406cb769e4d846e2238e1958036e8187d0ed5fc30e42f210ca211a"
+    },
+    {
+      "path": "ai/rubric/speaking_rubric.json",
+      "sha256": "0dbe9eebd316e5cf001d70463f31c668c736a940aa62365871a9df2213eec02c"
+    },
+    {
+      "path": "data/learner_sim/interaction_logs.csv",
+      "sha256": "2731a582060d58eae810c39a04a2196f60b9f4aad6edc11b55be8b32b9c45f8b"
+    },
+    {
+      "path": "data/learner_sim/true_mastery.csv",
+      "sha256": "e0d076c6fe6264b2d130d69a8b5622d0f4ca50232bb5ad99c87ecf8f5487c80d"
+    },
+    {
+      "path": "data/learner_sim/targets.csv",
+      "sha256": "66f0237956d5ddb92be5f5546773db6e78a0505a1c0f598293f94dc9b4ddd437"
+    },
+    {
+      "path": "data/learner_sim/attempt_bands.csv",
+      "sha256": "0bcd60abed36ae4bb340926c71bf0994169f42e9d31889ece1f5f39a23d4f0f7"
+    },
+    {
+      "path": "data/learner_sim/attempt_bands_noise1.csv",
+      "sha256": "0cc90df44808fec0e10a8683c973fd8115b3c0b25550c63fee5acb68713ed0e0"
+    },
+    {
+      "path": "kg/data/relationships.csv",
+      "sha256": "056023a578d0ee670bfc40f4b3d90459cf5ddcedfd217b3a9c9dd45b33f300fc"
+    }
+  ],
+  "files": [
+    {
+      "path": "Evidence/W10/.gitignore",
+      "sha256": "6d38a31f6f3562e1f4588c43838d05cbfecf0dfb900696356889cd843ce55bdc"
+    },
+    {
+      "path": "Evidence/W10/analyze.py",
+      "sha256": "2fca962af9fd0f1068353aa724b1af5a88f2ef61a08a61488733c438f1b9b11b"
+    },
+    {
+      "path": "Evidence/W10/baseline.json",
+      "sha256": "a6e94d74216d0c88fc8cb92fcaa8d363fc90d55c29ffeb46f4ea831faeff4e24"
+    },
+    {
+      "path": "Evidence/W10/errors.csv",
+      "sha256": "b06b2a2fd47735fb7ac19c395cdc8b7dbb5d58a8691e2c93fc7c18152dcf9776"
+    },
+    {
+      "path": "Evidence/W10/eval_exercises.sql",
+      "sha256": "e0ce5c03405777de3ec2475a73761a5be6cdff0c373abcfab7047174ba9b6808"
+    },
+    {
+      "path": "Evidence/W10/eval_pron_speechocean.py",
+      "sha256": "f7fe6bbf3fde9b391d5aa3246b75f49e618e9c9c08628259afae644ad66aeb95"
+    },
+    {
+      "path": "Evidence/W10/figures/agreement.png",
+      "sha256": "339337ae6b27a33a8eb7a620bd861b414130128cecb9eb89d2054e5623c3185e"
+    },
+    {
+      "path": "Evidence/W10/latency.csv",
+      "sha256": "81dab0894074d1f7b3dc865f31eef0dfb054143b7fa7f5560eb2c26178c90e56"
+    },
+    {
+      "path": "Evidence/W10/make_figures.py",
+      "sha256": "117c904a36c3ed3bef9de4a44344e8f8e9d8dd958318421ad867392a79baf0fb"
+    },
+    {
+      "path": "Evidence/W10/make_manifest.py",
+      "sha256": "b7ce2bb0ce4f74243e3b15a37935654c139d9e63e4fe562870142539461754f9"
+    },
+    {
+      "path": "Evidence/W10/metrics.csv",
+      "sha256": "6d2082fb7a7c16c886915103a017252ba2543702430025554c389156fa6fa531"
+    },
+    {
+      "path": "Evidence/W10/pron_speechocean.csv",
+      "sha256": "90bc8707e2d312dc12fce9f0a3d87dc3d1bf41e7383600dc25150faec315f277"
+    },
+    {
+      "path": "Evidence/W10/recommendation_comparison.csv",
+      "sha256": "1806cc605743fafed118dfb884e9d868cbe377a94243bd917c05013cf06c985c"
+    },
+    {
+      "path": "Evidence/W10/recommendation_metrics.csv",
+      "sha256": "2777da6dda69531fed802b8877cffabca85e656fdfb8dfb5818fd111dfcec924"
+    },
+    {
+      "path": "Evidence/W10/results/speaking.jsonl",
+      "sha256": "01e0e3cae216aaa1625076797cbe38ca717ff96f5bed8a3ba57bf55592c04c3b"
+    },
+    {
+      "path": "Evidence/W10/results/speaking_repeat1.jsonl",
+      "sha256": "3b23d99ddd4d4dbae8e7971e35fd235682a500d8f86ffdbc216b55c8be96ab07"
+    },
+    {
+      "path": "Evidence/W10/results/speaking_repeat2.jsonl",
+      "sha256": "ce2eeadb5db0f7f1e5023357280b5ddf5bee8a6eebe86e250d6855fde630f445"
+    },
+    {
+      "path": "Evidence/W10/results/writing.jsonl",
+      "sha256": "ec7ffa16263ede2e5e8bda5140e1a0c5d0b9cd4959f48c601a20f2f5b5b9dbf1"
+    },
+    {
+      "path": "Evidence/W10/results/writing_repeat1.jsonl",
+      "sha256": "da6ee2e493b195892638c3612a59ea6b56228bdceb308c8c29e170917b77fa8f"
+    },
+    {
+      "path": "Evidence/W10/results/writing_repeat2.jsonl",
+      "sha256": "bc26f28c241d531be19683bfd9e07c76289e7fc9276b3c86cf2b57c76e9bea2e"
+    },
+    {
+      "path": "Evidence/W10/run.sh",
+      "sha256": "0b128b87503601ddff24cc99ad6ec27d3d3c34a25f20c7fdec48d6d01b4a5ca0"
+    },
+    {
+      "path": "Evidence/W10/run_eval.py",
+      "sha256": "a53dacb37908a917698fe6651c18e4b4ed6ec7a3a84add3611f2bd85d9ecf907"
+    },
+    {
+      "path": "Evidence/W10/select_speaking.py",
+      "sha256": "08214a3ab7e87011d69c92710f18d573143ef7c793d1c6c6467c0218a1856d94"
+    },
+    {
+      "path": "Evidence/W10/speaking_sample.csv",
+      "sha256": "31028e3ff7d3ccc63878797f95a791e74340459063ab7b44d4a5c815810f9aa5"
+    },
+    {
+      "path": "Evidence/W10/stability.csv",
+      "sha256": "9c2bcbe5d4c7e937425db48894df75524e5ce8b228a9fb126130fd45138aef13"
+    },
+    {
+      "path": "Evidence/W10/test-results.txt",
+      "sha256": "39a04aa2b5d23bf3da2db133a3616455fd060722490ea85e5e1b34d648133aa2"
+    }
+  ]
+}

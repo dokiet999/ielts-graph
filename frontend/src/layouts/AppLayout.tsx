@@ -1,19 +1,34 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BookOpen, History, House, Menu, Sparkles, UserRound, X } from 'lucide-react'
+import {
+  BookOpen,
+  ClipboardList,
+  History,
+  House,
+  Layers,
+  Menu,
+  Mic,
+  Sparkles,
+  UserRound,
+  X,
+} from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
-import { DEMO_MODE } from '@/lib/demo'
 import { cn } from '@/lib/utils'
+import { ChatWidget } from '@/features/chat/ChatWidget'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { ThemeToggle, UserMenu } from './UserMenu'
 
 const NAV = [
   { to: '/', label: 'Trang chủ', icon: House, end: true },
   { to: '/courses', label: 'Khóa học', icon: BookOpen },
+  { to: '/speaking', label: 'Luyện nói AI', icon: Mic },
+  { to: '/vocabulary', label: 'Vocabulary', icon: Layers },
   { to: '/history', label: 'Lịch sử làm bài', icon: History },
   { to: '/personalization', label: 'Cá nhân hóa', icon: Sparkles },
+  { to: '/practice', label: 'Bài luyện của tôi', icon: ClipboardList },
   { to: '/profile', label: 'Hồ sơ', icon: UserRound },
-].filter((item) => !(DEMO_MODE && item.to === '/profile'))
+]
 
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
@@ -60,6 +75,7 @@ export function AppLayout() {
           <Logo />
         </div>
         <div className="flex items-center gap-3">
+          <NotificationBell />
           <ThemeToggle />
           <UserMenu />
         </div>
@@ -89,6 +105,8 @@ export function AppLayout() {
           <Outlet />
         </div>
       </main>
+
+      <ChatWidget />
     </div>
   )
 }
