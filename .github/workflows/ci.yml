@@ -57,4 +57,4 @@ jobs:
           DB_USERNAME: postgres
           DB_PASSWORD: ci_password
           JWT_ALLOW_RANDOM_SECRET: "true"
-        run: chmod +x mvnw && ./mvnw test
+        run: mvn -B test
