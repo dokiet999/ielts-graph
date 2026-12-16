@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_DB: ielts_graph
           POSTGRES_USER: postgres
@@ -57,4 +57,4 @@ jobs:
           DB_USERNAME: postgres
           DB_PASSWORD: ci_password
           JWT_ALLOW_RANDOM_SECRET: "true"
-        run: chmod +x mvnw && ./mvnw test
+        run: mvn -B test

@@ -35,7 +35,7 @@ jobs:
 
       - name: Build Backend JAR
         working-directory: backend/ielts-backend/ielts-backend
-        run: chmod +x mvnw && ./mvnw clean package -DskipTests
+        run: mvn -B clean package -DskipTests
 
       - name: Setup SSH key
         run: |
