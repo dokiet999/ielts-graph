@@ -2,6 +2,8 @@ fastapi==0.115.6
 uvicorn==0.34.0
 python-multipart==0.0.20
 faster-whisper==1.1.1
+# PyAV 19+ removed metadata_errors=..., which breaks faster-whisper==1.1.1 decode_audio
+av>=11,<19
 jiwer==3.0.5
 jsonschema==4.23.0
 httpx==0.28.1
