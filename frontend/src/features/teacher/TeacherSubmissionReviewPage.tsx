@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   Clock,
+  Loader2,
   MessageSquareQuote,
+  RefreshCw,
   Save,
   Sparkles,
   UserCheck,
@@ -16,9 +19,14 @@ import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { ErrorState, Skeleton } from '@/components/ui/states'
 import { describeAnswer, describeCorrect } from '@/features/runner/questions/helpers'
+import { SubmissionAudioPlayer } from '@/features/submissions/SubmissionAudioPlayer'
 import { errorMessage } from '@/lib/api'
 import { formatBand } from '@/lib/band'
-import { useTeacherGradeSubmission, useTeacherSubmissionDetail } from '@/lib/queries'
+import {
+  useRetrySubmissionGrading,
+  useTeacherGradeSubmission,
+  useTeacherSubmissionDetail,
+} from '@/lib/queries'
 import type { SubmissionDetail } from '@/lib/types'
 import { cn, EXERCISE_TYPE_LABEL, formatDateTime, formatDuration, SKILL_LABEL } from '@/lib/utils'
 
@@ -148,6 +156,7 @@ export function TeacherSubmissionReviewPage() {
   const { submissionId } = useParams<{ submissionId: string }>()
   const [params] = useSearchParams()
   const detail = useTeacherSubmissionDetail(submissionId)
+  const retryMutation = useRetrySubmissionGrading()
 
   if (detail.isLoading) {
     return (
@@ -199,6 +208,10 @@ export function TeacherSubmissionReviewPage() {
                 <Badge tone="info">{SKILL_LABEL[sub.skillType]}</Badge>
                 <Badge tone="neutral">{EXERCISE_TYPE_LABEL[sub.exerciseType]}</Badge>
                 <Badge tone="neutral">Lần nộp {sub.attemptNumber}</Badge>
+                {sub.status === 'FAILED' && <Badge tone="danger">Lỗi chấm AI</Badge>}
+                {(sub.status === 'PENDING' || sub.status === 'GRADING') && (
+                  <Badge tone="warning">Đang chấm AI</Badge>
+                )}
                 {sub.gradingMethod === 'TEACHER' && <Badge tone="primary">Đã có chấm GV</Badge>}
               </div>
               <h1 className="text-2xl font-bold tracking-tight">{sub.exerciseTitle}</h1>
@@ -241,6 +254,59 @@ export function TeacherSubmissionReviewPage() {
         </div>
       </div>
 
+      {(sub.status === 'PENDING' || sub.status === 'GRADING') && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="card flex items-center gap-3 p-5 text-sm text-muted-foreground"
+        >
+          <Loader2 className="size-5 shrink-0 animate-spin text-primary" />
+          <span>Hệ thống AI đang chấm bài nộp này — trang sẽ tự động cập nhật khi có điểm.</span>
+        </div>
+      )}
+
+      {sub.status === 'FAILED' &&
+        (sub.skillType === 'WRITING' || sub.skillType === 'SPEAKING') && (() => {
+          const failedCode = sub.gradingErrorCode ?? sub.aiFeedback ?? 'GRADING_FAILED'
+          const canRetryAi =
+            failedCode !== 'AUDIO_TOO_SHORT' && failedCode !== 'AUDIO_STORAGE_FAILED'
+          return (
+            <div
+              role="alert"
+              className="rounded-2xl border border-danger/30 bg-danger-soft/60 p-5"
+            >
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="mt-0.5 size-5 shrink-0 text-danger" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <h2 className="font-semibold text-danger">Chấm bài tự động bằng AI chưa hoàn tất</h2>
+                  <p className="text-sm leading-relaxed text-foreground/90">
+                    Mã lỗi: <code className="font-mono text-xs">{failedCode}</code>. Giảng viên có
+                    thể bấm &ldquo;Chấm lại bằng AI&rdquo; hoặc nhập điểm chấm tay trực tiếp bên
+                    dưới.
+                  </p>
+                  {retryMutation.error && (
+                    <p className="text-sm font-medium text-danger">
+                      {errorMessage(retryMutation.error)}
+                    </p>
+                  )}
+                  {canRetryAi && (
+                    <div className="pt-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        loading={retryMutation.isPending}
+                        onClick={() => retryMutation.mutate(sub.id)}
+                      >
+                        <RefreshCw className="size-4" /> Chấm lại bằng AI
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )
+        })()}
+
       <FeedbackForm key={`${sub.id}-${sub.gradedAt ?? 'new'}`} sub={sub} />
 
       {sub.skillType === 'WRITING' && (
@@ -274,6 +340,11 @@ export function TeacherSubmissionReviewPage() {
       {sub.skillType === 'SPEAKING' && (
         <section className="space-y-4">
           <SectionLabel>Bản ghi lời nói (Transcript)</SectionLabel>
+          {sub.audioAvailable && (
+            <div className="card p-6">
+              <SubmissionAudioPlayer submissionId={sub.id} />
+            </div>
+          )}
           <div className="card p-6">
             <p className="whitespace-pre-wrap leading-relaxed">
               {transcript || 'Không có transcript.'}

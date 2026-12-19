@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { User } from '@/lib/types'
+import { useSessionStore } from './session'
 
 interface AuthState {
   token: string | null
@@ -40,6 +41,7 @@ export function clearQueriesOnUserChange(queryClient: QueryClient): () => void {
   return useAuthStore.subscribe((state, previous) => {
     if (state.user?.id !== previous.user?.id) {
       queryClient.clear()
+      useSessionStore.getState().clearAll()
     }
   })
 }

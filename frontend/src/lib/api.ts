@@ -47,6 +47,7 @@ import type {
   BeSpeakingResult,
   BeStudentAccount,
   BeStudentCourseProgressDetail,
+  BeSubmissionAudio,
   BeSubmissionDetail,
   BeSubmissionSummary,
   BeSubmitResult,
@@ -113,6 +114,7 @@ import type {
   SpeakingSubmissionRequest,
   StudentAccount,
   StudentCourseProgressDetail,
+  SubmissionAudio,
   SubmissionRequest,
   SubmissionStatus,
   TeacherAccount,
@@ -468,6 +470,8 @@ export const api = {
   },
   submission: (id: string) =>
     data(http.get<BeSubmissionDetail>(`/submissions/${id}/detail`)).then(toSubmissionDetail),
+  submissionAudio: (id: string) =>
+    data(http.get<BeSubmissionAudio>(`/submissions/${id}/audio`)) as Promise<SubmissionAudio>,
   retrySubmissionGrading: (id: string) =>
     data(http.post<BeSubmissionDetail>(`/submissions/${id}/retry-grading`)).then(toSubmissionDetail),
   mySubmissions,

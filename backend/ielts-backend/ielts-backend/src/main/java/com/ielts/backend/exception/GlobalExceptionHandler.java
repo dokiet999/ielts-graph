@@ -37,7 +37,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex) {
-        return build(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage(), null);
+        return build(HttpStatus.NOT_FOUND, ex.getCode(), ex.getMessage(), null);
     }
 
     /** FR-1.02: teacher account not yet approved by an admin. */

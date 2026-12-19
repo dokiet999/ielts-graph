@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -83,6 +83,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
     kgRecommendations: vi.fn(() => new Promise(() => {})),
     sectionExercises: vi.fn(() => Promise.resolve([])),
     retrySubmissionGrading: vi.fn(),
+    submissionAudio: vi.fn(),
   },
 }))
 
@@ -219,5 +220,46 @@ describe('SpeakingResultPage', () => {
     const shortAlert = screen.getByRole('alert')
     expect(shortAlert).toHaveTextContent('quá ngắn')
     expect(within(shortAlert).queryByRole('button', { name: 'Chấm lại bài này' })).not.toBeInTheDocument()
+  })
+
+  it('renders audio player only when audioAvailable and refreshes presigned url once on error', async () => {
+    vi.mocked(api.submissionAudio).mockReset()
+    const { unmount } = renderPage({ ...sub, audioAvailable: false })
+    expect(screen.queryByLabelText('Nghe lại bài nói')).not.toBeInTheDocument()
+    expect(api.submissionAudio).not.toHaveBeenCalled()
+    unmount()
+
+    vi.mocked(api.submissionAudio)
+      .mockResolvedValueOnce({
+        url: 'https://r2.example/audio-v1.webm',
+        expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+      })
+      .mockResolvedValueOnce({
+        url: 'https://r2.example/audio-v2.webm',
+        expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+      })
+
+    renderPage({
+      ...sub,
+      status: 'FAILED',
+      score: 0,
+      transcript: '',
+      speakingFeedback: null,
+      audioAvailable: true,
+      gradingErrorCode: 'LLM_QUOTA_EXHAUSTED',
+    })
+
+    const audio = (await screen.findByLabelText('Nghe lại bài nói')) as HTMLAudioElement
+    expect(audio).toHaveAttribute('src', 'https://r2.example/audio-v1.webm')
+    expect(api.submissionAudio).toHaveBeenCalledWith('sub-spk-1')
+
+    fireEvent.error(audio)
+    await waitFor(() => {
+      expect(screen.getByLabelText('Nghe lại bài nói')).toHaveAttribute(
+        'src',
+        'https://r2.example/audio-v2.webm',
+      )
+    })
+    expect(api.submissionAudio).toHaveBeenCalledTimes(2)
   })
 })

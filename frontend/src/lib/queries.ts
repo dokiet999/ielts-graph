@@ -45,6 +45,7 @@ export const keys = {
   lessonExercises: (id: string) => ['lessons', id, 'exercises'] as const,
   exercise: (id: string) => ['exercises', id] as const,
   submission: (id: string) => ['submissions', id] as const,
+  submissionAudio: (id: string) => ['submission', id, 'audio'] as const,
   mySubmissions: ['submissions', 'me'] as const,
   kgRecommendations: (r: KgRecommendationsRequest | null) =>
     ['kg', 'recommendations', r?.skill, r?.errors.join(','), r?.band] as const,
@@ -229,13 +230,25 @@ export const useSubmission = (id: string | undefined) =>
     },
   })
 
+export const useSubmissionAudio = (submissionId: string | undefined, enabled = true) =>
+  useQuery({
+    queryKey: keys.submissionAudio(submissionId ?? ''),
+    queryFn: () => api.submissionAudio(submissionId!),
+    enabled: !!submissionId && enabled,
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+
 export function useRetrySubmissionGrading() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => api.retrySubmissionGrading(id),
     onSuccess: (updated) => {
       qc.setQueryData(keys.submission(updated.id), updated)
+      qc.setQueryData(keys.teacherSubmissionDetail(updated.id), updated)
       qc.invalidateQueries({ queryKey: keys.mySubmissions })
+      qc.invalidateQueries({ queryKey: ['teacher', 'courses'] })
+      qc.invalidateQueries({ queryKey: ['admin'] })
     },
   })
 }
@@ -1047,6 +1060,10 @@ export const useTeacherSubmissionDetail = (submissionId: string | undefined) =>
     queryKey: keys.teacherSubmissionDetail(submissionId ?? ''),
     queryFn: () => api.teacherSubmissionDetail(submissionId!),
     enabled: !!submissionId,
+    refetchInterval: (query) => {
+      const st = query.state.data?.status
+      return st === 'PENDING' || st === 'GRADING' ? 3000 : false
+    },
   })
 
 export function useTeacherGradeSubmission() {

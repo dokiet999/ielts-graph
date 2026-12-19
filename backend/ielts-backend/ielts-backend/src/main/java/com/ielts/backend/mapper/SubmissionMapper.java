@@ -11,6 +11,7 @@ import com.ielts.backend.entity.QuestionAnswer;
 import com.ielts.backend.entity.UserSubmission;
 import com.ielts.backend.enums.SkillType;
 import com.ielts.backend.service.grading.BandConverter;
+import com.ielts.backend.service.storage.SpeakingAudioArchive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +24,7 @@ import java.util.List;
 public class SubmissionMapper {
 
     private final BandConverter bandConverter;
+    private final SpeakingAudioArchive speakingAudioArchive;
 
     public SubmissionResponse toResponse(UserSubmission submission) {
         return toResponse(submission, Collections.emptyList());
@@ -106,7 +108,14 @@ public class SubmissionMapper {
                 .aiPromptVersion(submission.getAiPromptVersion())
                 .gradingAttempts(submission.getGradingAttempts())
                 .gradingErrorCode(submission.getGradingErrorCode())
+                .audioAvailable(isAudioAvailable(submission))
                 .build();
+    }
+
+    private boolean isAudioAvailable(UserSubmission submission) {
+        return speakingAudioArchive.isEnabled()
+                && submission.getAudioObjectKey() != null
+                && !submission.getAudioObjectKey().isBlank();
     }
 
     private <B extends SubmissionSummaryResponse.SubmissionSummaryResponseBuilder<?, ?>> B withSummary(

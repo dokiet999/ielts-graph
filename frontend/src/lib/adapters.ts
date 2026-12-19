@@ -506,6 +506,7 @@ export function toSubmissionDetail(s: BeSubmissionDetail): SubmissionDetail {
     aiFeedback: s.aiFeedback ?? null,
     gradingAttempts: s.gradingAttempts ?? 0,
     gradingErrorCode: s.gradingErrorCode ?? null,
+    audioAvailable: Boolean(s.audioAvailable),
   }
   if (s.skillType === 'WRITING') {
     const stored = s.aiStructuredFeedback as BeWritingFeedback | null | undefined

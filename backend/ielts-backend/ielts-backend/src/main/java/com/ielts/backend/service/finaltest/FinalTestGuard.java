@@ -3,6 +3,7 @@ package com.ielts.backend.service.finaltest;
 import com.ielts.backend.entity.Exercise;
 import com.ielts.backend.entity.FinalTestGrant;
 import com.ielts.backend.entity.FinalTestSession;
+import com.ielts.backend.entity.Section;
 import com.ielts.backend.entity.Users;
 import com.ielts.backend.enums.ExerciseType;
 import com.ielts.backend.enums.Role;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -58,9 +60,11 @@ public class FinalTestGuard {
             throw new ForbiddenException(NOT_UNLOCKED, "This final test has not been unlocked for you");
         }
         // A final test may sit in a preview lesson: it still needs enrolment, not just the preview rule
-        courseAccessService.checkSectionAccess(exercise.getLesson().getSection(), user.getUsername());
-        UUID courseId = exercise.getLesson().getSection().getCourse().getId();
-        if (grantRepository.countValidInCourse(user.getId(), courseId, LocalDateTime.now()) == 0) {
+        Section section = exercise.getLesson().getSection();
+        courseAccessService.checkSectionAccess(section, user.getUsername());
+        LocalDateTime now = LocalDateTime.now();
+        Optional<FinalTestGrant> grant = grantRepository.findByUserIdAndSectionId(user.getId(), section.getId());
+        if (grant.isEmpty() || !grant.get().getExpiresAt().isAfter(now)) {
             throw new ForbiddenException(NOT_UNLOCKED, "This final test has not been unlocked for you");
         }
     }
@@ -99,6 +103,22 @@ public class FinalTestGuard {
         session.setSubmittedAt(LocalDateTime.now());
         session.setSubmissionId(submissionId);
         sessionRepository.save(session);
+    }
+
+    /**
+     * Closes any still-open session of the learner for this final test when an existing FAILED submission is
+     * re-queued for AI grading, without requiring the session or grant to still be within its time window
+     * (the submission itself was already accepted on time). Prevents a parallel fresh submission while the
+     * retry is being graded; if the retry fails again, {@link #reopenAfterFailure(UUID)} reopens it as usual.
+     */
+    public void closeOpenSessionIfPresent(Exercise exercise, Users learner, UUID submissionId) {
+        if (!isFinalTest(exercise)) {
+            return;
+        }
+        List<FinalTestSession> open = sessionRepository.findOpenForUpdate(learner.getId(), exercise.getId());
+        if (!open.isEmpty()) {
+            closeSession(open.get(0), submissionId);
+        }
     }
 
     /**

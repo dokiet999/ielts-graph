@@ -560,6 +560,13 @@ export interface BeSubmissionDetail extends BeSubmissionSummary {
   aiFeedback?: string | null
   gradingAttempts?: number
   gradingErrorCode?: string | null
+  audioAvailable?: boolean
+}
+
+/** GET /submissions/{id}/audio */
+export interface BeSubmissionAudio {
+  url: string
+  expiresAt: string
 }
 
 /** POST /exercises/{id}/submit */

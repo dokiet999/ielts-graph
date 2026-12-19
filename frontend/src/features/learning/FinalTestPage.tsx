@@ -21,7 +21,7 @@ import { errorMessage } from '@/lib/api'
 import { estimateBand, formatBand } from '@/lib/band'
 import { useMySubmissions, useSectionFinalTest } from '@/lib/queries'
 import { formatClock, formatDateTime, SKILL_LABEL } from '@/lib/utils'
-import { answeredCount, useSessionStore } from '@/stores/session'
+import { answeredCount, startedAtFromRemaining, useSessionStore } from '@/stores/session'
 import { FinalTestResultCard } from './FinalTestResultCard'
 
 function remainingDaysText(expiresIso: string | null): string {
@@ -42,11 +42,39 @@ export function FinalTestPage() {
 
   const exercise = data?.exercise ?? null
   const localSession = useSessionStore((s) => (exercise ? s.sessions[exercise.id] : undefined))
+  const markStartedWallClock = useSessionStore((s) => s.markStartedWallClock)
+  const clearSession = useSessionStore((s) => s.clear)
 
-  // Tick every second when there is an active wall-clock session so the learner sees time running out live
-  const activeStartedAtMs =
-    localSession?.startedAt ??
-    (data?.activeSession?.startedAt ? new Date(data.activeSession.startedAt).getTime() : null)
+  useEffect(() => {
+    if (!exercise || !data) return
+    if (data.activeSession && data.activeSession.remainingSeconds > 0) {
+      const syncedStart = startedAtFromRemaining(
+        data.activeSession.remainingSeconds,
+        exercise.timeLimit,
+      )
+      if (!localSession?.startedAt || Math.abs(localSession.startedAt - syncedStart) > 2000) {
+        markStartedWallClock(exercise.id, syncedStart)
+      }
+    } else if (
+      !data.activeSession &&
+      (localSession?.inProgress || localSession?.startedAt !== undefined)
+    ) {
+      clearSession(exercise.id)
+    }
+  }, [
+    exercise,
+    data,
+    localSession?.inProgress,
+    localSession?.startedAt,
+    markStartedWallClock,
+    clearSession,
+  ])
+
+  // Tick every second when the server reports an active wall-clock session so the learner sees time running out live
+  const activeStartedAtMs = data?.activeSession
+    ? (localSession?.startedAt ??
+      startedAtFromRemaining(data.activeSession.remainingSeconds, exercise?.timeLimit))
+    : null
   const timeLimitSec = exercise?.timeLimit ?? 1200
   const activeExpiresAtMs = activeStartedAtMs ? activeStartedAtMs + timeLimitSec * 1000 : null
   const activeRemainingSec =
@@ -98,8 +126,8 @@ export function FinalTestPage() {
       ) : !exercise ? (
         <EmptyState
           icon={GraduationCap}
-          title="Chưa có bài Final test cho kỹ năng này"
-          description="Bài kiểm tra cuối khóa sẽ được cập nhật sớm."
+          title="Chưa có bài Final test cho chương này"
+          description="Chương này hiện chưa có đề kiểm tra cuối chương."
         />
       ) : (
         <div className="space-y-6">
@@ -275,7 +303,7 @@ export function FinalTestPage() {
                     <div className="flex items-center gap-3">
                       {data?.unlocked ? (
                         <Button asChild className="rounded-full px-6">
-                          <Link to={`/run/${exercise.id}`}>
+                          <Link to={`/run/${exercise.id}?sectionId=${section.id}`}>
                             {hasRunningSession ? 'Vào làm tiếp ngay' : 'Vào phòng thi Final test'}{' '}
                             <ArrowRight className="size-4" />
                           </Link>

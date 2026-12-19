@@ -93,6 +93,8 @@ export interface TestIntroScreenProps {
   exercise: Exercise
   totalQuestions: number
   hasProgress?: boolean
+  starting?: boolean
+  startError?: string | null
   onStart: () => void
   onExit: () => void
 }
@@ -101,6 +103,8 @@ export function TestIntroScreen({
   exercise,
   totalQuestions,
   hasProgress = false,
+  starting = false,
+  startError = null,
   onStart,
   onExit,
 }: TestIntroScreenProps) {
@@ -172,9 +176,19 @@ export function TestIntroScreen({
             </ul>
           </section>
 
+          {startError && (
+            <p
+              role="alert"
+              className="mt-6 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger"
+            >
+              {startError}
+            </p>
+          )}
+
           <div className="mt-8 flex justify-end">
             <Button
               onClick={onStart}
+              loading={starting}
               className="rounded-full px-6 py-2.5 text-sm font-semibold shadow-sm"
             >
               {hasProgress ? 'Tiếp tục làm bài' : 'Bắt đầu'} <ArrowRight className="size-4" />

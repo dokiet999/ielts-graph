@@ -18,6 +18,8 @@ import com.ielts.backend.security.DbUserDetailsService;
 import com.ielts.backend.service.SubmissionService;
 import com.ielts.backend.service.finaltest.FinalTestGuard;
 import com.ielts.backend.service.grading.BandConverter;
+import com.ielts.backend.service.storage.PresignedAudioUrl;
+import com.ielts.backend.service.storage.SpeakingAudioArchive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +46,7 @@ public class SubmissionServiceImpl implements SubmissionService {
     private final ExerciseMapper exerciseMapper;
     private final BandConverter bandConverter;
     private final FinalTestGuard finalTestGuard;
+    private final SpeakingAudioArchive speakingAudioArchive;
 
     @Override
     @Transactional(readOnly = true)
@@ -245,6 +248,27 @@ public class SubmissionServiceImpl implements SubmissionService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public SubmissionAudioResponse getSubmissionAudio(UUID submissionId, String username) {
+        Users users = findUser(username);
+        UserSubmission submission = userSubmissionRepository.findByIdWithFullCourseHierarchy(submissionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Submission", submissionId));
+
+        ensureSubmissionAccess(submission, users);
+
+        String objectKey = submission.getAudioObjectKey();
+        if (!speakingAudioArchive.isEnabled() || objectKey == null || objectKey.isBlank()) {
+            throw ResourceNotFoundException.withCode(
+                    "AUDIO_NOT_AVAILABLE", "Bản ghi âm không khả dụng cho lượt nộp này");
+        }
+        PresignedAudioUrl presigned = speakingAudioArchive.presignGet(objectKey.trim());
+        return SubmissionAudioResponse.builder()
+                .url(presigned.url())
+                .expiresAt(presigned.expiresAt())
+                .build();
+    }
+
+    @Override
     @Transactional
     public SubmissionDetailResponse retryGrading(UUID submissionId, String username) {
         Users users = findUser(username);
@@ -281,9 +305,8 @@ public class SubmissionServiceImpl implements SubmissionService {
                     "Maximum attempts (" + exercise.getMaxAttempts() + ") reached for this exercise");
         }
 
-        if (FinalTestGuard.isFinalTest(exercise) && users.getRole() == Role.STUDENT) {
-            FinalTestSession session = finalTestGuard.requireOpenSession(exercise, submission.getUser());
-            finalTestGuard.closeSession(session, submission.getId());
+        if (FinalTestGuard.isFinalTest(exercise)) {
+            finalTestGuard.closeOpenSessionIfPresent(exercise, submission.getUser(), submission.getId());
         }
 
         submission.setStatus(SubmissionStatus.PENDING);

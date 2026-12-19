@@ -1,5 +1,6 @@
 package com.ielts.backend.service;
 
+import com.ielts.backend.dto.response.SubmissionAudioResponse;
 import com.ielts.backend.dto.response.SubmissionDetailResponse;
 import com.ielts.backend.dto.response.SubmissionResponse;
 import com.ielts.backend.dto.response.SubmissionReviewResponse;
@@ -24,6 +25,12 @@ public interface SubmissionService {
      * Same access rule as {@link #getSubmissionDetail}.
      */
     SubmissionDetailResponse getSubmissionResult(UUID submissionId, String username);
+
+    /**
+     * Generates a short-lived presigned URL to replay archived Speaking audio (Final Test).
+     * Same access rule as {@link #getSubmissionDetail}.
+     */
+    SubmissionAudioResponse getSubmissionAudio(UUID submissionId, String username);
 
     /**
      * Re-queues a FAILED Writing/Speaking submission (without losing the learner's essay or audio) back to PENDING.

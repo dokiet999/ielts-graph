@@ -35,4 +35,6 @@ public class SubmissionDetailResponse extends SubmissionSummaryResponse {
     private Integer gradingAttempts;
     /** Short error code when async grading failed or is waiting to retry. */
     private String gradingErrorCode;
+    /** True when archived Speaking audio is available to play via GET /api/submissions/{id}/audio. */
+    private boolean audioAvailable;
 }

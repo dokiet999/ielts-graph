@@ -657,5 +657,12 @@ describe('toSpeakingResult & toSubmissionDetail for Speaking', () => {
     })
     expect(failedSub.speakingFeedback).toBeNull()
     expect(failedSub.gradingErrorCode).toBe('LLM_QUOTA_EXHAUSTED')
+    expect(failedSub.audioAvailable).toBe(false)
+
+    const archivedSub = toSubmissionDetail({
+      ...detail,
+      audioAvailable: true,
+    })
+    expect(archivedSub.audioAvailable).toBe(true)
   })
 })

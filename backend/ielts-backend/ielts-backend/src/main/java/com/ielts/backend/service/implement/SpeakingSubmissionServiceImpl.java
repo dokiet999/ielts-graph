@@ -44,6 +44,7 @@ import com.ielts.backend.service.llm.LlmClient;
 import com.ielts.backend.service.progress.EnrollmentProgressSyncService;
 import com.ielts.backend.service.speaking.SpeakingAsrClient;
 import com.ielts.backend.service.speaking.SpeakingAsrResult;
+import com.ielts.backend.service.storage.SpeakingAudioArchive;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -94,6 +95,13 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
             "audio/mp4", "m4a",
             "audio/x-m4a", "m4a"
     );
+    private static final Map<String, String> EXT_TO_CONTENT_TYPE = Map.of(
+            "webm", "audio/webm",
+            "ogg", "audio/ogg",
+            "mp3", "audio/mpeg",
+            "wav", "audio/wav",
+            "m4a", "audio/mp4"
+    );
 
     private final ExerciseRepository exerciseRepository;
     private final QuestionRepository questionRepository;
@@ -110,6 +118,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     private final PracticeItemService practiceItemService;
     private final FinalTestGuard finalTestGuard;
     private final ApplicationEventPublisher eventPublisher;
+    private final SpeakingAudioArchive speakingAudioArchive;
 
     @Value("${app.speaking.audio-dir:${java.io.tmpdir}/ielts-graph-speaking}")
     private String audioStorageDir;
@@ -134,7 +143,8 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
 
     private record QueuedSpeakingContext(
             UUID submissionId, UUID userId, String studentName, UUID exerciseId, String exerciseTitle,
-            String part, String questionPrompt, UUID questionId, String audioFilename, Integer timeSpent,
+            boolean finalTest, String part, String questionPrompt, UUID questionId,
+            String audioFilename, String audioObjectKey, Integer timeSpent,
             UUID courseId, String courseTitle, UUID teacherId) {
     }
 
@@ -185,9 +195,26 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         SpeakingAsrResult asrResult = null;
         SpeakingGradingResult gradingResult = null;
         Exception failure = null;
+        Path savedAudioPath = null;
+        String archivedKey = hasText(ctx.audioObjectKey()) ? ctx.audioObjectKey().trim() : null;
+        boolean missingUnarchivedLocalAudio = false;
 
         try {
-            Path savedAudioPath = resolveAudioPath(ctx.audioFilename());
+            savedAudioPath = resolveAudioPath(ctx.audioFilename());
+            if (!Files.isRegularFile(savedAudioPath)) {
+                if (archivedKey != null && speakingAudioArchive.isEnabled()) {
+                    log.info("Local audio missing for submission {}; restoring from R2 key {}",
+                            submissionId, archivedKey);
+                    speakingAudioArchive.download(archivedKey, savedAudioPath);
+                } else {
+                    missingUnarchivedLocalAudio = true;
+                    throw new SpeakingGradingException(AUDIO_STORAGE_FAILED,
+                            "Stored audio file is no longer available on disk");
+                }
+            }
+            if (ctx.finalTest() && archivedKey == null && speakingAudioArchive.isEnabled()) {
+                archivedKey = tryArchiveFinalTestAudio(ctx, savedAudioPath);
+            }
             asrResult = speakingAsrClient.transcribe(savedAudioPath, ctx.audioFilename());
             validateAsrOutput(asrResult);
             gradingResult = speakingGrader.grade(ctx.part(), ctx.questionPrompt(), asrResult);
@@ -197,26 +224,42 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         int latencyMs = (int) TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
 
         if (failure != null) {
-            handleGradingFailure(ctx, asrResult, failure, latencyMs, attemptNumber, maxAttempts);
+            boolean terminalFailure = handleGradingFailure(
+                    ctx, asrResult, failure, latencyMs, attemptNumber, maxAttempts, missingUnarchivedLocalAudio);
+            if (terminalFailure && ctx.finalTest() && archivedKey != null && savedAudioPath != null) {
+                deleteLocalAudioQuietly(savedAudioPath);
+            }
             return;
         }
 
         SpeakingAsrResult finalAsr = asrResult;
         SpeakingGradingResult finalGraded = gradingResult;
+        String finalArchivedKey = archivedKey;
         try {
-            transactionTemplate.executeWithoutResult(status -> markGraded(ctx, finalAsr, finalGraded, latencyMs));
+            transactionTemplate.executeWithoutResult(
+                    status -> markGraded(ctx, finalArchivedKey, finalAsr, finalGraded, latencyMs));
         } catch (RuntimeException persistError) {
             log.error("Could not store the Speaking grade of submission {}", submissionId, persistError);
-            SpeakingGradingException persistFailure =
-                    new SpeakingGradingException(PERSIST_FAILED, "The grading result could not be saved");
             try {
                 transactionTemplate.executeWithoutResult(status ->
                         markFailed(ctx, finalAsr, PERSIST_FAILED, latencyMs, false));
+                if (ctx.finalTest() && archivedKey != null && savedAudioPath != null) {
+                    deleteLocalAudioQuietly(savedAudioPath);
+                }
             } catch (RuntimeException ex) {
                 log.warn("Could not mark submission {} as FAILED, it is left to StaleGradingJob: {}",
                         submissionId, ex.getMessage());
             }
             return;
+        }
+
+        if (savedAudioPath != null) {
+            if (!ctx.finalTest() || !speakingAudioArchive.isEnabled() || archivedKey != null) {
+                deleteLocalAudioQuietly(savedAudioPath);
+            } else {
+                log.warn("Keeping local audio file for Final Test submission {} because R2 archive key is not stored",
+                        submissionId);
+            }
         }
 
         updateLearnerProfile(submissionId);
@@ -339,21 +382,47 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
                 user.getFullName(),
                 exercise.getId(),
                 exercise.getTitle(),
+                FinalTestGuard.isFinalTest(exercise),
                 partOf(exercise),
                 questionPrompt,
                 question != null ? question.getId() : null,
                 audioFilename,
+                submission.getAudioObjectKey(),
                 submission.getTimeSpent(),
                 courseId,
                 courseTitle,
                 teacherId);
     }
 
-    private void handleGradingFailure(
+    private String tryArchiveFinalTestAudio(QueuedSpeakingContext ctx, Path savedAudioPath) {
+        String ext = extractExtension(ctx.audioFilename(), null);
+        if (ext == null || ext.isBlank()) {
+            ext = "webm";
+        }
+        String contentType = EXT_TO_CONTENT_TYPE.getOrDefault(ext, "application/octet-stream");
+        String objectKey = SpeakingAudioArchive.buildFinalTestKey(
+                ctx.exerciseId(), ctx.userId(), ctx.submissionId(), ext);
+        try {
+            speakingAudioArchive.upload(objectKey, savedAudioPath, contentType);
+            transactionTemplate.executeWithoutResult(status ->
+                    userSubmissionRepository.findById(ctx.submissionId()).ifPresent(sub -> {
+                        sub.setAudioObjectKey(objectKey);
+                        userSubmissionRepository.saveAndFlush(sub);
+                    }));
+            return objectKey;
+        } catch (Exception ex) {
+            log.warn("Could not archive Final Test audio for submission {} to R2 (grading will proceed): {}",
+                    ctx.submissionId(), ex.getMessage());
+            return null;
+        }
+    }
+
+    private boolean handleGradingFailure(
             QueuedSpeakingContext ctx, SpeakingAsrResult partialAsr, Exception failure,
-            int latencyMs, int attemptNumber, int maxAttempts) {
+            int latencyMs, int attemptNumber, int maxAttempts, boolean missingUnarchivedLocalAudio) {
         String errorCode = failureCode(failure);
-        boolean nonRetryableInput = failure instanceof BadRequestException
+        boolean nonRetryableInput = missingUnarchivedLocalAudio
+                || failure instanceof BadRequestException
                 || (failure instanceof SpeakingGradingException sge && "INVALID_PART".equals(sge.getCode()));
         boolean quotaOrKeyFailure = failure instanceof LlmQuotaExhaustedException;
 
@@ -363,7 +432,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
                     attemptNumber, maxAttempts, ctx.submissionId(), errorCode, delaySec);
             transactionTemplate.executeWithoutResult(status ->
                     reschedulePending(ctx, partialAsr, errorCode, latencyMs, LocalDateTime.now().plusSeconds(delaySec)));
-            return;
+            return false;
         }
 
         if (failure instanceof BadRequestException) {
@@ -375,6 +444,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
 
         transactionTemplate.executeWithoutResult(status ->
                 markFailed(ctx, partialAsr, errorCode, latencyMs, quotaOrKeyFailure));
+        return true;
     }
 
     private void reschedulePending(
@@ -434,7 +504,8 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     }
 
     private void markGraded(
-            QueuedSpeakingContext ctx, SpeakingAsrResult asr, SpeakingGradingResult result, int latencyMs) {
+            QueuedSpeakingContext ctx, String archivedKey, SpeakingAsrResult asr,
+            SpeakingGradingResult result, int latencyMs) {
         UserSubmission submission = userSubmissionRepository.findById(ctx.submissionId())
                 .orElseThrow(() -> new ResourceNotFoundException("Submission", ctx.submissionId()));
 
@@ -444,6 +515,9 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
                 : (asr.features() != null ? (int) Math.round(asr.features().durationSec()) : null);
 
         submission.setAnswers(answersMap);
+        if (hasText(archivedKey)) {
+            submission.setAudioObjectKey(archivedKey);
+        }
         submission.setScore(result.getOverallBand());
         submission.setAiScore(result.getOverallBand());
         submission.setAiFeedback(result.getSummary());
@@ -457,12 +531,13 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         userSubmissionRepository.saveAndFlush(submission);
 
         if (ctx.questionId() != null) {
+            String mediaUrl = hasText(archivedKey) ? archivedKey : ctx.audioFilename();
             questionRepository.findById(ctx.questionId()).ifPresent(question ->
                     questionAnswerRepository.saveAndFlush(QuestionAnswer.builder()
                             .submission(submission)
                             .question(question)
                             .answerText(asr.transcript())
-                            .mediaUrl(ctx.audioFilename())
+                            .mediaUrl(mediaUrl)
                             .aiPoints(result.getOverallBand())
                             .aiFeedback(result.getSummary())
                             .pointsEarned(result.getOverallBand())
@@ -491,12 +566,27 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     }
 
     private Path resolveAudioPath(String audioFilename) {
+        if (!hasText(audioFilename)) {
+            throw new SpeakingGradingException(AUDIO_STORAGE_FAILED, "Missing audio filename");
+        }
         Path baseDir = Paths.get(audioStorageDir).toAbsolutePath().normalize();
         Path target = baseDir.resolve(audioFilename).normalize();
-        if (!target.startsWith(baseDir)) {
+        if (!target.startsWith(baseDir) || target.equals(baseDir)) {
             throw new BadRequestException("INVALID_AUDIO_FILENAME", "Invalid audio target path");
         }
         return target;
+    }
+
+    private void deleteLocalAudioQuietly(Path path) {
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException ex) {
+            log.warn("Could not delete temporary speaking audio file {}: {}", path, ex.getMessage());
+        }
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private void recordPracticeSuggestions(UUID submissionId) {

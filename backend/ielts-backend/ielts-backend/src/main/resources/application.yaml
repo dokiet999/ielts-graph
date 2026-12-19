@@ -114,6 +114,15 @@ app:
       timeout-seconds: ${SPEAKING_ASR_TIMEOUT:180}
       file-field: ${SPEAKING_ASR_FILE_FIELD:audio}
       fake: ${SPEAKING_ASR_FAKE:false}
+  storage:
+    r2:
+      enabled: ${R2_ENABLED:false}
+      account-id: ${R2_ACCOUNT_ID:}
+      endpoint: ${R2_ENDPOINT:}
+      access-key-id: ${R2_ACCESS_KEY_ID:}
+      secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+      bucket: ${R2_BUCKET:}
+      presign-ttl: ${R2_PRESIGN_TTL:PT15M}
   kg:
     neo4j:
       uri: ${KG_NEO4J_URI:bolt://localhost:7687}
