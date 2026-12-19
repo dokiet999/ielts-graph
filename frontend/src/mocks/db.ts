@@ -44,6 +44,9 @@ export interface StoredSubmission {
   teacherScore?: number | null
   teacherFeedback?: string | null
   gradingMethod?: 'AI' | 'TEACHER' | null
+  status?: 'PENDING' | 'GRADING' | 'GRADED' | 'FAILED'
+  gradingErrorCode?: string | null
+  audioObjectKey?: string | null
   gradedByName?: string | null
   gradedAt?: string | null
 }

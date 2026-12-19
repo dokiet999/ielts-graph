@@ -41,6 +41,7 @@ import { AiGradingStatusCard } from './AiGradingStatusCard'
 import { ExercisePager } from './ExercisePager'
 import { Improvements } from './Improvements'
 import { RecommendedPractice } from './RecommendedPractice'
+import { SubmissionAudioPlayer } from './SubmissionAudioPlayer'
 import { TeacherFeedbackCard } from './TeacherFeedbackCard'
 
 /** Where the pronunciation scores come from: an AI estimate must not look like a measurement. */
@@ -365,13 +366,14 @@ export function SpeakingResultPage({ sub }: { sub: SubmissionDetail }) {
         </section>
       )}
 
-      {transcript && (
+      {(sub.audioAvailable || transcript) && (
         <>
           <h2 className="mb-4 mt-10 flex items-center gap-2 text-xl font-semibold">
             <Mic className="size-5" /> Bài nói của bạn
           </h2>
-          <div className="card p-5">
-            <TranscriptWithEvidence transcript={transcript} feedback={feedback} />
+          <div className="card space-y-4 p-5">
+            {sub.audioAvailable && <SubmissionAudioPlayer submissionId={sub.id} />}
+            {transcript && <TranscriptWithEvidence transcript={transcript} feedback={feedback} />}
           </div>
         </>
       )}

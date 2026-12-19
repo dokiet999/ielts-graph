@@ -690,7 +690,7 @@ function toBeSubmission(s: StoredSubmission): BeSubmissionSummary {
     courseId: ex.courseId,
     sectionId: ex.sectionId,
     attemptNumber: s.attemptNumber,
-    status: 'GRADED',
+    status: s.status ?? 'GRADED',
     score: s.score,
     maxScore: s.maxScore,
     aiScore: s.aiScore ?? null,
@@ -720,6 +720,8 @@ function toBeSubmissionDetail(s: StoredSubmission): BeSubmissionDetail {
     exercise: staticEx ? toBeExercise(staticEx, true) : teacherExerciseToBeExercise(teacherEx!, true),
     aiStructuredFeedback: (s.aiStructuredFeedback ??
       null) as BeSubmissionDetail['aiStructuredFeedback'],
+    gradingErrorCode: s.gradingErrorCode ?? null,
+    audioAvailable: Boolean(s.audioObjectKey),
   }
 }
 
@@ -756,11 +758,9 @@ function buildMockSectionFinalTestProgress(
   sectionId: string,
   studentId: string,
 ): BeSectionFinalTestProgress | null {
-  const finalEx =
-    db.teacherExercises.find(
-      (e) => e.courseId === course.id && e.sectionId === sectionId && e.exerciseType === 'FINAL_TEST',
-    ) ??
-    db.teacherExercises.find((e) => e.courseId === course.id && e.exerciseType === 'FINAL_TEST')
+  const finalEx = db.teacherExercises.find(
+    (e) => e.courseId === course.id && e.sectionId === sectionId && e.exerciseType === 'FINAL_TEST',
+  )
   if (!finalEx) return null
   const grant = db.studentFinalTestGrants.find(
     (g) => g.courseId === course.id && g.sectionId === sectionId && g.userId === studentId,
@@ -1720,6 +1720,10 @@ export const handlers = [
       questionCount: 1,
       timeSpent: Math.round(durationSec),
       submittedAt: new Date().toISOString(),
+      audioObjectKey:
+        ex.exerciseType === 'FINAL_TEST'
+          ? `final-tests/${ex.id}/${user.id}/mock.webm`
+          : null,
     }
     db.submissions.push(stored)
     finalTestSessions.delete(`${user.id}:${ex.id}`)
@@ -1977,15 +1981,42 @@ export const handlers = [
     return ok(toBeSubmissionDetail(s))
   }),
 
+  http.get(`${API}/submissions/:id/audio`, async ({ request, params }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    const s = db.submissions.find((x) => x.id === params.id)
+    if (!s) return fail(404, 'NOT_FOUND', 'Submission not found')
+    const meta = findAnyExerciseMeta(s.exerciseId)
+    const owningCourse = meta?.courseId ? db.moderationCourses.find((c) => c.id === meta.courseId) : null
+    const isTeacherOwner = user.role === 'TEACHER' && owningCourse?.teacherId === user.id
+    if (s.userId !== user.id && user.role !== 'ADMIN' && !isTeacherOwner) {
+      return fail(403, 'FORBIDDEN', 'Access denied to this submission')
+    }
+    if (!s.audioObjectKey) {
+      return fail(404, 'AUDIO_NOT_AVAILABLE', 'Bản ghi âm không khả dụng cho lượt nộp này')
+    }
+    return ok({
+      url: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=',
+      expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+    })
+  }),
+
   http.post(`${API}/submissions/:id/retry-grading`, async ({ request, params }) => {
     await delay(LATENCY)
     const user = currentUser(request)
     if (!user) return unauthorized()
     const s = db.submissions.find((x) => x.id === params.id)
     if (!s) return fail(404, 'NOT_FOUND', 'Submission not found')
-    if (s.userId !== user.id && user.role !== 'ADMIN') {
+    const meta = findAnyExerciseMeta(s.exerciseId)
+    const owningCourse = meta?.courseId ? db.moderationCourses.find((c) => c.id === meta.courseId) : null
+    const isTeacherOwner = user.role === 'TEACHER' && owningCourse?.teacherId === user.id
+    if (s.userId !== user.id && user.role !== 'ADMIN' && !isTeacherOwner) {
       return fail(403, 'FORBIDDEN', 'Access denied to this submission')
     }
+    s.status = 'GRADED'
+    s.gradingErrorCode = null
+    persist()
     return ok(toBeSubmissionDetail(s))
   }),
 

@@ -38,6 +38,8 @@ vi.mock('@/lib/api', async (importOriginal) => {
       teacherLockStudentFinalTest: vi.fn(),
       teacherSubmissionDetail: vi.fn(),
       teacherGradeSubmission: vi.fn(),
+      submissionAudio: vi.fn(),
+      retrySubmissionGrading: vi.fn(),
       kgRecommendations: vi.fn(),
     },
   }
@@ -232,6 +234,8 @@ describe('LMS course capacity/schedule, progress tracking and teacher grading', 
     vi.mocked(api.teacherLockStudentFinalTest).mockReset()
     vi.mocked(api.teacherSubmissionDetail).mockReset()
     vi.mocked(api.teacherGradeSubmission).mockReset()
+    vi.mocked(api.submissionAudio).mockReset()
+    vi.mocked(api.retrySubmissionGrading).mockReset()
     vi.mocked(api.kgRecommendations).mockReset()
 
     vi.mocked(api.categories).mockResolvedValue([
@@ -580,5 +584,71 @@ describe('LMS course capacity/schedule, progress tracking and teacher grading', 
     const lockBtn = await screen.findByRole('button', { name: /Khóa Final Test/i })
     await userEvent.click(lockBtn)
     expect(api.adminLockStudentFinalTest).toHaveBeenCalledWith('c-1', 'sec-1', 'u-1')
+  })
+
+  it('shows Final Test audio player and AI retry button for FAILED Speaking submission on teacher review page', async () => {
+    const failedSpeaking: SubmissionDetail = {
+      ...writingSubmissionFixture,
+      id: 'sub-spk-ft-1',
+      exerciseTitle: 'Speaking Final Test',
+      skillType: 'SPEAKING',
+      exerciseType: 'FINAL_TEST',
+      status: 'FAILED',
+      score: 0,
+      maxScore: 9,
+      aiScore: null,
+      aiFeedback: 'LLM_QUOTA_EXHAUSTED',
+      gradingErrorCode: 'LLM_QUOTA_EXHAUSTED',
+      audioAvailable: true,
+      transcript: '',
+      essayText: undefined,
+      writingFeedback: undefined,
+      speakingFeedback: null,
+      exercise: {
+        ...writingSubmissionFixture.exercise,
+        id: 'ex-spk-ft-1',
+        title: 'Speaking Final Test',
+        exerciseType: 'FINAL_TEST',
+        skillType: 'SPEAKING',
+      },
+    }
+
+    vi.mocked(api.teacherSubmissionDetail).mockResolvedValueOnce(failedSpeaking)
+    vi.mocked(api.submissionAudio).mockResolvedValueOnce({
+      url: 'https://r2.example/final-test-audio.webm',
+      expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+    })
+    vi.mocked(api.retrySubmissionGrading).mockResolvedValueOnce({
+      ...failedSpeaking,
+      status: 'PENDING',
+      gradingErrorCode: null,
+      aiFeedback: null,
+    })
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/teacher/submissions/sub-spk-ft-1?courseId=c-1&studentId=u-1']}>
+          <Routes>
+            <Route
+              path="/teacher/submissions/:submissionId"
+              element={<TeacherSubmissionReviewPage />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    const audio = await screen.findByLabelText('Nghe lại bài nói')
+    expect(audio).toHaveAttribute('src', 'https://r2.example/final-test-audio.webm')
+    expect(api.submissionAudio).toHaveBeenCalledWith('sub-spk-ft-1')
+
+    const retryBtn = screen.getByRole('button', { name: 'Chấm lại bằng AI' })
+    await userEvent.click(retryBtn)
+
+    expect(api.retrySubmissionGrading).toHaveBeenCalledWith('sub-spk-ft-1')
+    expect(
+      await screen.findByText(/Hệ thống AI đang chấm bài nộp này/i),
+    ).toBeInTheDocument()
   })
 })

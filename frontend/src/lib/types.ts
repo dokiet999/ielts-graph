@@ -683,6 +683,12 @@ export interface SubmissionDetail extends Submission {
   aiFeedback?: string | null
   gradingAttempts?: number
   gradingErrorCode?: string | null
+  audioAvailable?: boolean
+}
+
+export interface SubmissionAudio {
+  url: string
+  expiresAt: string
 }
 
 /** Writing criteria, in the order the result page shows them (ontology v0, Task 2). */
