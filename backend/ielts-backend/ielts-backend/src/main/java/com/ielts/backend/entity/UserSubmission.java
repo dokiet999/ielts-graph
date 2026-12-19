@@ -57,6 +57,11 @@ public class UserSubmission {
     @Column(name = "answers", columnDefinition = "jsonb")
     private Map<String, Object> answers;
 
+    /** Cloudflare R2 object key storing archived Speaking audio (populated only for FINAL_TEST). */
+    @Size(max = 512)
+    @Column(name = "audio_object_key", length = 512)
+    private String audioObjectKey;
+
     @NotNull
     @DecimalMin("0.00")
     @Column(name = "score", nullable = false, precision = 5, scale = 2)
