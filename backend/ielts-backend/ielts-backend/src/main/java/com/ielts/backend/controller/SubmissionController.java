@@ -1,6 +1,7 @@
 package com.ielts.backend.controller;
 
 import com.ielts.backend.common.BaseResponse;
+import com.ielts.backend.dto.response.SubmissionAudioResponse;
 import com.ielts.backend.dto.response.SubmissionDetailResponse;
 import com.ielts.backend.dto.response.SubmissionResponse;
 import com.ielts.backend.dto.response.SubmissionReviewResponse;
@@ -56,6 +57,14 @@ public class SubmissionController {
             @PathVariable UUID id,
             @AuthenticationPrincipal UserDetails principal) {
         return BaseResponse.ofSuccess(submissionService.getSubmissionResult(id, principal.getUsername()));
+    }
+
+    @GetMapping("/{id}/audio")
+    @Operation(summary = "Get a short-lived presigned playback URL for archived Final Test Speaking audio")
+    public BaseResponse<SubmissionAudioResponse> getSubmissionAudio(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserDetails principal) {
+        return BaseResponse.ofSuccess(submissionService.getSubmissionAudio(id, principal.getUsername()));
     }
 
     @PostMapping("/{id}/retry-grading")
