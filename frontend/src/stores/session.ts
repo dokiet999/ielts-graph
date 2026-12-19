@@ -55,6 +55,7 @@ interface SessionState {
   setQuizIndex: (exerciseId: string, index: number) => void
   markChecked: (exerciseId: string, questionId: string, result: CheckAnswerResponse) => void
   clear: (exerciseId: string) => void
+  clearAll: () => void
 }
 
 export const useSessionStore = create<SessionState>()(
@@ -90,10 +91,10 @@ export const useSessionStore = create<SessionState>()(
           })),
         markInProgress: (exerciseId) => patch(exerciseId, () => ({ inProgress: true })),
         markStartedWallClock: (exerciseId, startedAtMs) =>
-          patch(exerciseId, (s) => ({
+          patch(exerciseId, () => ({
             inProgress: true,
-            startedAt: s.startedAt ?? startedAtMs,
-            elapsed: Math.max(0, Math.floor((Date.now() - (s.startedAt ?? startedAtMs)) / 1000)),
+            startedAt: startedAtMs,
+            elapsed: Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000)),
           })),
         toggleFlag: (exerciseId, questionId) =>
           patch(exerciseId, (s) => ({
@@ -112,6 +113,7 @@ export const useSessionStore = create<SessionState>()(
             delete sessions[exerciseId]
             return { sessions }
           }),
+        clearAll: () => set({ sessions: {} }),
       }
     },
     { name: 'ielts-sessions' },
@@ -133,4 +135,18 @@ export function answeredCount(session: ExerciseSession | undefined) {
 export function isInProgress(session: ExerciseSession | undefined) {
   if (!session) return false
   return Boolean(session.inProgress) || answeredCount(session) > 0
+}
+
+/**
+ * Computes a local wall-clock start timestamp from the server's remainingSeconds,
+ * avoiding timezone or clock-skew errors from parsing timezone-naive LocalDateTime values.
+ */
+export function startedAtFromRemaining(
+  remainingSeconds: number,
+  timeLimitSec: number | null | undefined,
+): number {
+  const rem = Math.max(0, Number(remainingSeconds ?? 0))
+  const limit = timeLimitSec && timeLimitSec > 0 ? timeLimitSec : rem
+  const elapsedSec = Math.max(0, limit - rem)
+  return Date.now() - elapsedSec * 1000
 }

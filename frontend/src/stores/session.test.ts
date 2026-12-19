@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { answeredCount, isAnswered, useSessionStore } from './session'
+import { answeredCount, isAnswered, startedAtFromRemaining, useSessionStore } from './session'
 
 describe('session store', () => {
   beforeEach(() => useSessionStore.setState({ sessions: {} }))
@@ -50,5 +50,20 @@ describe('session store', () => {
     expect(isAnswered([])).toBe(false)
     expect(isAnswered('  ')).toBe(false)
     expect(isAnswered(['o1'])).toBe(true)
+  })
+
+  it('overwrites stale wall-clock startedAt and derives startedAt from remainingSeconds', () => {
+    const stale = Date.now() - 3600_000
+    useSessionStore.getState().markStartedWallClock('ft1', stale)
+    expect(useSessionStore.getState().sessions.ft1.startedAt).toBe(stale)
+
+    const fresh = startedAtFromRemaining(180, 180)
+    useSessionStore.getState().markStartedWallClock('ft1', fresh)
+    const updated = useSessionStore.getState().sessions.ft1
+    expect(updated.startedAt).toBe(fresh)
+    expect(updated.elapsed).toBeLessThanOrEqual(2)
+
+    const mid = startedAtFromRemaining(120, 180)
+    expect(Math.round((Date.now() - mid) / 1000)).toBe(60)
   })
 })

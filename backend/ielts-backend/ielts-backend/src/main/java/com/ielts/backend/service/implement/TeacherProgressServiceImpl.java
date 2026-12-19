@@ -179,6 +179,9 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
         UUID courseId = course.getId();
         Section section = findCourseSection(courseId, sectionId);
         ensureStudentEnrolled(courseId, studentId);
+        if (exerciseRepository.findBySectionIdAndType(sectionId, ExerciseType.FINAL_TEST).isEmpty()) {
+            throw new ResourceNotFoundException("FinalTest", sectionId);
+        }
 
         int days = (request != null && request.getDeadlineDays() != null && request.getDeadlineDays() > 0)
                 ? request.getDeadlineDays()
@@ -216,6 +219,9 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
         UUID courseId = course.getId();
         Section section = findCourseSection(courseId, sectionId);
         ensureStudentEnrolled(courseId, studentId);
+        if (exerciseRepository.findBySectionIdAndType(sectionId, ExerciseType.FINAL_TEST).isEmpty()) {
+            throw new ResourceNotFoundException("FinalTest", sectionId);
+        }
 
         finalTestGrantRepository.deleteByUserIdAndSectionId(studentId, sectionId);
         finalTestGrantRepository.flush();
@@ -719,16 +725,10 @@ public class TeacherProgressServiceImpl implements TeacherProgressService {
             List<UserSubmission> courseSubmissions,
             LocalDateTime now) {
         List<Exercise> direct = exerciseRepository.findBySectionIdAndType(section.getId(), ExerciseType.FINAL_TEST);
-        Exercise finalTest = !direct.isEmpty() ? direct.get(0) : null;
-        if (finalTest == null) {
-            List<Exercise> inCourse = exerciseRepository.findByCourseIdAndType(course.getId(), ExerciseType.FINAL_TEST);
-            if (!inCourse.isEmpty()) {
-                finalTest = inCourse.get(0);
-            }
-        }
-        if (finalTest == null) {
+        if (direct.isEmpty()) {
             return null;
         }
+        Exercise finalTest = direct.get(0);
         UUID ftId = finalTest.getId();
         List<UserSubmission> ftSubs = courseSubmissions.stream()
                 .filter(s -> s.getExercise().getId().equals(ftId))

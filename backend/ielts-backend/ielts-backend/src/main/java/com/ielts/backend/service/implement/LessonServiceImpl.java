@@ -296,11 +296,7 @@ public class LessonServiceImpl implements LessonService {
 
     private Exercise findFinalTestOfSection(Section section) {
         List<Exercise> direct = exerciseRepository.findBySectionIdAndType(section.getId(), ExerciseType.FINAL_TEST);
-        if (!direct.isEmpty()) {
-            return direct.get(0);
-        }
-        List<Exercise> inCourse = exerciseRepository.findByCourseIdAndType(section.getCourse().getId(), ExerciseType.FINAL_TEST);
-        return inCourse.isEmpty() ? null : inCourse.get(0);
+        return direct.isEmpty() ? null : direct.get(0);
     }
 
     private FinalTestSessionDto resolveActiveSession(UUID userId, Exercise finalTest, LocalDateTime now) {

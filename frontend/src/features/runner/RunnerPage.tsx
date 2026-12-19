@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -8,7 +8,7 @@ import { api, errorMessage } from '@/lib/api'
 import { useExercise, useSubmit } from '@/lib/queries'
 import type { Exercise, ExerciseType } from '@/lib/types'
 import { cn, EXERCISE_TYPE_LABEL, formatClock } from '@/lib/utils'
-import { isAnswered, isInProgress, useSessionStore } from '@/stores/session'
+import { isAnswered, isInProgress, startedAtFromRemaining, useSessionStore } from '@/stores/session'
 import { ExitConfirmDialog } from './ExitConfirmDialog'
 import { QuizRunner } from './quiz/QuizRunner'
 import { SpeakingRunner } from './speaking/SpeakingRunner'
@@ -26,19 +26,21 @@ export function sectionTabForType(type: ExerciseType) {
   return 'exercises'
 }
 
-function useExitTo(exercise: Exercise) {
+function useExitTo(exercise: Exercise, sectionIdOverride?: string | null) {
   const navigate = useNavigate()
   const tab = sectionTabForType(exercise.exerciseType)
+  const targetSectionId = sectionIdOverride ?? exercise.sectionId
   return () =>
-    exercise.courseId && exercise.sectionId
-      ? navigate(`/learn/${exercise.courseId}/${exercise.sectionId}/${tab}`)
+    exercise.courseId && targetSectionId
+      ? navigate(`/learn/${exercise.courseId}/${targetSectionId}/${tab}`)
       : navigate('/')
 }
 
-function useFinish(exercise: Exercise) {
+function useFinish(exercise: Exercise, sectionIdOverride?: string | null) {
   const navigate = useNavigate()
   const submit = useSubmit()
   const clear = useSessionStore((s) => s.clear)
+  const targetSectionId = sectionIdOverride ?? exercise.sectionId
   const finish = () => {
     const session = useSessionStore.getState().sessions[exercise.id]
     submit.mutate(
@@ -50,8 +52,8 @@ function useFinish(exercise: Exercise) {
       {
         onSuccess: (submission) => {
           clear(exercise.id)
-          if (exercise.exerciseType === 'FINAL_TEST' && exercise.courseId && exercise.sectionId) {
-            navigate(`/learn/${exercise.courseId}/${exercise.sectionId}/final-test`, {
+          if (exercise.exerciseType === 'FINAL_TEST' && exercise.courseId && targetSectionId) {
+            navigate(`/learn/${exercise.courseId}/${targetSectionId}/final-test`, {
               replace: true,
             })
           } else {
@@ -77,11 +79,19 @@ function SubmitError({ error }: { error: unknown }) {
   )
 }
 
-function TestRunner({ exercise, onExit }: { exercise: Exercise; onExit: () => void }) {
+function TestRunner({
+  exercise,
+  sectionIdOverride,
+  onExit,
+}: {
+  exercise: Exercise
+  sectionIdOverride?: string | null
+  onExit: () => void
+}) {
   const session = useSessionStore((s) => s.sessions[exercise.id])
   const { setAnswer, toggleFlag, setHighlights } = useSessionStore()
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const { finish, submit } = useFinish(exercise)
+  const { finish, submit } = useFinish(exercise, sectionIdOverride)
   const { elapsed, remaining } = useRunnerTimer(exercise.id, exercise.timeLimit, {
     running: !submit.isPending && !submit.isSuccess,
     onExpire: finish,
@@ -186,18 +196,70 @@ function Quiz({ exercise, onExit }: { exercise: Exercise; onExit: () => void }) 
 
 export function RunnerPage() {
   const { exerciseId } = useParams()
+  const [searchParams] = useSearchParams()
   const { data: exercise, isLoading, error, refetch } = useExercise(exerciseId)
   const ensure = useSessionStore((s) => s.ensure)
   const markInProgress = useSessionStore((s) => s.markInProgress)
   const markStartedWallClock = useSessionStore((s) => s.markStartedWallClock)
+  const clear = useSessionStore((s) => s.clear)
   const session = useSessionStore((s) => (exerciseId ? s.sessions[exerciseId] : undefined))
-  const hasProgress = isInProgress(session)
   const [startedId, setStartedId] = useState<string | null>(null)
+  const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState<string | null>(null)
+
+  const activeSectionId = searchParams.get('sectionId') ?? exercise?.sectionId ?? null
+  const isFinalTest = exercise?.exerciseType === 'FINAL_TEST'
+  const isLocalFinalValid =
+    Boolean(session?.startedAt) &&
+    (!exercise?.timeLimit || Date.now() < session!.startedAt! + exercise.timeLimit * 1000)
+  const hasProgress = isFinalTest
+    ? Boolean(session?.inProgress) && isLocalFinalValid
+    : isInProgress(session)
 
   useEffect(() => {
     if (exercise)
       ensure(exercise.id, { title: exercise.title, questionCount: questionCount(exercise) })
   }, [exercise, ensure])
+
+  // Clear expired local FINAL_TEST sessions so the learner lands on TestIntroScreen instead of 00:00
+  useEffect(() => {
+    if (
+      exercise &&
+      isFinalTest &&
+      session &&
+      (session.inProgress || session.startedAt !== undefined) &&
+      !isLocalFinalValid
+    ) {
+      clear(exercise.id)
+    }
+  }, [exercise, isFinalTest, session, isLocalFinalValid, clear])
+
+  // Verify and resync with the server whenever resuming a locally saved FINAL_TEST session
+  useEffect(() => {
+    if (!exercise || !isFinalTest || !hasProgress || startedId === exercise.id || !activeSectionId) {
+      return
+    }
+    let cancelled = false
+    api
+      .startSectionFinalTest(activeSectionId)
+      .then((srv) => {
+        if (cancelled) return
+        markStartedWallClock(
+          exercise.id,
+          startedAtFromRemaining(srv.remainingSeconds, exercise.timeLimit),
+        )
+        setStartedId(exercise.id)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        clear(exercise.id)
+        setStartedId(null)
+        setStartError(errorMessage(err))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [exercise, isFinalTest, hasProgress, startedId, activeSectionId, markStartedWallClock, clear])
 
   if (isLoading) return <PageLoader />
   if (error || !exercise) {
@@ -208,21 +270,29 @@ export function RunnerPage() {
     )
   }
 
-  const handleStart = () => {
+  const handleStart = async () => {
     if (exercise.exerciseType === 'FINAL_TEST') {
-      markStartedWallClock(exercise.id, Date.now())
-      if (exercise.sectionId) {
-        api
-          .startSectionFinalTest(exercise.sectionId)
-          .then((srv) => {
-            const ms = new Date(srv.startedAt).getTime()
-            if (!Number.isNaN(ms)) markStartedWallClock(exercise.id, ms)
-          })
-          .catch(() => {})
+      if (!activeSectionId) {
+        setStartError('Không xác định được chương của bài thi Final Test.')
+        return
       }
-    } else {
-      markInProgress(exercise.id)
+      setStarting(true)
+      setStartError(null)
+      try {
+        const srv = await api.startSectionFinalTest(activeSectionId)
+        markStartedWallClock(
+          exercise.id,
+          startedAtFromRemaining(srv.remainingSeconds, exercise.timeLimit),
+        )
+        setStartedId(exercise.id)
+      } catch (err) {
+        setStartError(errorMessage(err))
+      } finally {
+        setStarting(false)
+      }
+      return
     }
+    markInProgress(exercise.id)
     setStartedId(exercise.id)
   }
 
@@ -232,25 +302,34 @@ export function RunnerPage() {
   return (
     <RunnerContent
       exercise={exercise}
+      sectionIdOverride={activeSectionId}
       started={!requiresIntro || startedId === exercise.id || hasProgress}
-      onStart={handleStart}
+      onStart={() => void handleStart()}
       hasProgress={hasProgress}
+      starting={starting}
+      startError={startError}
     />
   )
 }
 
 function RunnerContent({
   exercise,
+  sectionIdOverride,
   started,
   hasProgress,
+  starting,
+  startError,
   onStart,
 }: {
   exercise: Exercise
+  sectionIdOverride?: string | null
   started: boolean
   hasProgress: boolean
+  starting: boolean
+  startError: string | null
   onStart: () => void
 }) {
-  const navigateBack = useExitTo(exercise)
+  const navigateBack = useExitTo(exercise, sectionIdOverride)
   const markInProgress = useSessionStore((s) => s.markInProgress)
   const [exitOpen, setExitOpen] = useState(false)
 
@@ -260,6 +339,8 @@ function RunnerContent({
         exercise={exercise}
         totalQuestions={questionCount(exercise)}
         hasProgress={hasProgress}
+        starting={starting}
+        startError={startError}
         onStart={onStart}
         onExit={navigateBack}
       />
@@ -282,7 +363,7 @@ function RunnerContent({
       ) : exercise.exerciseType === 'LESSON' ? (
         <Quiz exercise={exercise} onExit={requestExit} />
       ) : (
-        <TestRunner exercise={exercise} onExit={requestExit} />
+        <TestRunner exercise={exercise} sectionIdOverride={sectionIdOverride} onExit={requestExit} />
       )}
 
       <ExitConfirmDialog
