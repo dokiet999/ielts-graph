@@ -29,6 +29,7 @@ class CourseLessonControllerTest {
     private static final String LISTENING_COURSE = "10000000-0000-0000-0000-000000000002";
     private static final String WRITING_COURSE = "10000000-0000-0000-0000-000000000009"; // V11
     private static final String SPEAKING_COURSE = "10000000-0000-0000-0000-000000000010"; // V12
+    private static final String SPEAKING_6_0_COURSE = "10000000-0000-0000-0060-000000000001"; // V37
     private static final String INACTIVE_COURSE = "10000000-0000-0000-0000-000000000003";
     private static final String DRAFT_COURSE = "10000000-0000-0000-0000-000000000004";
     private static final String ACADEMIC_CATEGORY = "00000000-0000-0000-0000-0000000000c1";
@@ -48,8 +49,8 @@ class CourseLessonControllerTest {
     void listCourses_returnsOnlyPublishedActiveCourses_newestFirst() throws Exception {
         mockMvc.perform(get("/api/courses"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.meta.total").value(4))
-                .andExpect(jsonPath("$.data[*].id").value(contains(SPEAKING_COURSE, WRITING_COURSE, LISTENING_COURSE, READING_COURSE)))
+                .andExpect(jsonPath("$.meta.total").value(5))
+                .andExpect(jsonPath("$.data[*].id").value(contains(SPEAKING_6_0_COURSE, SPEAKING_COURSE, WRITING_COURSE, LISTENING_COURSE, READING_COURSE)))
                 .andExpect(jsonPath("$.data[*].id").value(not(hasItem(INACTIVE_COURSE))))
                 .andExpect(jsonPath("$.data[*].id").value(not(hasItem(DRAFT_COURSE))))
                 .andExpect(jsonPath("$.data[0].teacherName").value("Demo Teacher"));
@@ -77,7 +78,7 @@ class CourseLessonControllerTest {
     void listCourses_filtersByCategory() throws Exception {
         mockMvc.perform(get("/api/courses").param("categoryId", ACADEMIC_CATEGORY))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.meta.total").value(4));
+                .andExpect(jsonPath("$.meta.total").value(5));
     }
 
     @Test
@@ -114,7 +115,7 @@ class CourseLessonControllerTest {
     void listCourses_blankKeywordIsIgnored() throws Exception {
         mockMvc.perform(get("/api/courses").param("q", "   "))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.meta.total").value(4));
+                .andExpect(jsonPath("$.meta.total").value(5));
     }
 
     @Test
@@ -122,7 +123,7 @@ class CourseLessonControllerTest {
         mockMvc.perform(get("/api/courses").param("page", "0").param("size", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(1))
-                .andExpect(jsonPath("$.meta.total").value(4))
+                .andExpect(jsonPath("$.meta.total").value(5))
                 .andExpect(jsonPath("$.meta.page").value(0))
                 .andExpect(jsonPath("$.meta.size").value(1));
     }
