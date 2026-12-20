@@ -720,6 +720,10 @@ export const api = {
     data(http.post<BeTeacherExerciseDetail>(`/teacher/lessons/${lessonId}/exercises`, body)).then(
       mapTeacherExerciseDetail,
     ),
+  teacherCreateSectionFinalTest: (sectionId: string, body: TeacherExerciseInput) =>
+    data(
+      http.post<BeTeacherExerciseDetail>(`/teacher/sections/${sectionId}/final-test`, body),
+    ).then(mapTeacherExerciseDetail),
   teacherExerciseDetail: (id: string) =>
     data(http.get<BeTeacherExerciseDetail>(`/teacher/exercises/${id}`)).then(
       mapTeacherExerciseDetail,

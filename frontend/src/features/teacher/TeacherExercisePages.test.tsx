@@ -129,6 +129,9 @@ describe('TeacherLessonExercisesPage & TeacherExerciseEditorPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Thêm bài tập' }))
     const createDialog = screen.getByRole('dialog')
+    expect(
+      within(createDialog).queryByRole('option', { name: /FINAL_TEST/ }),
+    ).not.toBeInTheDocument()
     await userEvent.type(within(createDialog).getByLabelText('Tên bài tập'), 'Reading New Quiz')
     await userEvent.type(within(createDialog).getByLabelText('Thời gian (phút)'), '15')
     await userEvent.click(within(createDialog).getByRole('button', { name: 'Tạo bài tập' }))
@@ -253,5 +256,37 @@ describe('TeacherLessonExercisesPage & TeacherExerciseEditorPage', () => {
     expect(screen.getByLabelText('Kỹ năng')).toBeDisabled()
     expect(screen.getByLabelText('Loại bài tập')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Lưu bộ câu hỏi' })).toBeDisabled()
+  })
+
+  it('requires a positive time limit when saving a FINAL_TEST in the editor', async () => {
+    vi.mocked(api.teacherExerciseDetail).mockResolvedValue({
+      ...readingExerciseDetail,
+      id: 'ft-1',
+      title: 'Speaking Final Test',
+      exerciseType: 'FINAL_TEST',
+      skillType: 'SPEAKING',
+      timeLimit: 180,
+      content: { part: 'QT_S_PART2', prompt: 'Describe a city.' },
+    })
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/teacher/exercises/ft-1']}>
+          <Routes>
+            <Route path="/teacher/exercises/:exerciseId" element={<TeacherExerciseEditorPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    const timeInput = await screen.findByLabelText('Thời gian (phút)')
+    await userEvent.clear(timeInput)
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt & nội dung' }))
+
+    expect(
+      await screen.findByText('Bài thi Final Test bắt buộc phải có thời gian làm bài (lớn hơn 0 phút).'),
+    ).toBeInTheDocument()
+    expect(api.teacherUpdateExercise).not.toHaveBeenCalled()
   })
 })

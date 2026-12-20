@@ -158,6 +158,7 @@ export interface BeAdminSection {
   description?: string | null
   ordering: number
   lessons: BeAdminLesson[]
+  finalTest?: BeTeacherExerciseSummary | null
 }
 
 export interface BeAdminCourseDetail {

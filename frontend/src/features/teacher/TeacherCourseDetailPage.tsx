@@ -8,7 +8,9 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  FileEdit,
   FileText,
+  GraduationCap,
   Info,
   Layers,
   ListChecks,
@@ -16,6 +18,7 @@ import {
   Plus,
   RotateCcw,
   Send,
+  Timer,
   Trash2,
   Users,
   Video,
@@ -30,6 +33,7 @@ import { CONTENT_STATUS_META } from '@/lib/moderation'
 import {
   useArchiveCourse,
   useDeleteCourse,
+  useDeleteExercise,
   useDeleteLesson,
   useDeleteSection,
   useSubmitCourse,
@@ -38,9 +42,10 @@ import {
   useWithdrawCourse,
   useWithdrawLesson,
 } from '@/lib/queries'
-import type { AdminLessonItem, AdminSectionItem } from '@/lib/types'
+import type { AdminLessonItem, AdminSectionItem, TeacherExerciseSummary } from '@/lib/types'
 import { cn, formatDate, formatDateTime, formatMinutes, LEVEL_LABEL, SKILL_LABEL } from '@/lib/utils'
 import { CourseFormDialog } from './CourseFormDialog'
+import { FinalTestFormDialog } from './FinalTestFormDialog'
 import { LessonFormDialog } from './LessonFormDialog'
 import { SectionFormDialog } from './SectionFormDialog'
 
@@ -57,6 +62,7 @@ export function TeacherCourseDetailPage() {
   const submitLesson = useSubmitLesson()
   const withdrawLesson = useWithdrawLesson()
   const deleteLesson = useDeleteLesson()
+  const deleteExercise = useDeleteExercise()
 
   const [editCourseOpen, setEditCourseOpen] = useState(false)
   const [confirmCourseOpen, setConfirmCourseOpen] = useState(false)
@@ -73,6 +79,16 @@ export function TeacherCourseDetailPage() {
   const [lessonTarget, setLessonTarget] = useState<AdminLessonItem | null>(null)
   const [withdrawLessonTarget, setWithdrawLessonTarget] = useState<AdminLessonItem | null>(null)
   const [deleteLessonTarget, setDeleteLessonTarget] = useState<AdminLessonItem | null>(null)
+  const [createFinalTestSection, setCreateFinalTestSection] = useState<AdminSectionItem | null>(
+    null,
+  )
+  const [editFinalTestTarget, setEditFinalTestTarget] = useState<{
+    section: AdminSectionItem
+    exercise: TeacherExerciseSummary
+  } | null>(null)
+  const [deleteFinalTestTarget, setDeleteFinalTestTarget] = useState<TeacherExerciseSummary | null>(
+    null,
+  )
 
   if (isLoading) {
     return (
@@ -471,6 +487,94 @@ export function TeacherCourseDetailPage() {
                     })}
                   </div>
                 )}
+
+                <div className="border-t bg-primary-soft/20 px-5 py-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary">
+                        <GraduationCap className="size-4" /> Bài kiểm tra cuối chương (Final Test)
+                      </p>
+                      {section.finalTest ? (
+                        <>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold">{section.finalTest.title}</span>
+                            <Badge tone="info">{SKILL_LABEL[section.finalTest.skillType]}</Badge>
+                            <Badge tone={section.finalTest.questionCount > 0 ? 'success' : 'warning'}>
+                              {section.finalTest.questionCount} câu hỏi
+                            </Badge>
+                            {section.finalTest.submissionCount > 0 && (
+                              <Badge tone="primary">
+                                <Users /> {section.finalTest.submissionCount} lượt nộp
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                            {section.finalTest.timeLimit ? (
+                              <span className="inline-flex items-center gap-1">
+                                <Timer className="size-3.5" />{' '}
+                                {Math.ceil(section.finalTest.timeLimit / 60)} phút
+                              </span>
+                            ) : null}
+                            <span>Tối đa {section.finalTest.maxAttempts} lượt làm</span>
+                            <span>Điểm đạt: Band {section.finalTest.passingScore}</span>
+                          </div>
+                        </>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          Chương này chưa có bài kiểm tra cuối chương.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      {section.finalTest ? (
+                        <>
+                          <Button asChild size="sm" variant="outline">
+                            <Link to={`/teacher/exercises/${section.finalTest.id}`}>
+                              <FileEdit /> Soạn câu hỏi
+                            </Link>
+                          </Button>
+                          {!isCoursePending && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setEditFinalTestTarget({
+                                  section,
+                                  exercise: section.finalTest!,
+                                })
+                              }
+                            >
+                              <Pencil /> Sửa
+                            </Button>
+                          )}
+                          {!isCoursePending && section.finalTest.submissionCount === 0 && (
+                            <Button
+                              size="sm"
+                              variant="dangerSoft"
+                              onClick={() => {
+                                deleteExercise.reset()
+                                setDeleteFinalTestTarget(section.finalTest!)
+                              }}
+                            >
+                              <Trash2 /> Xóa
+                            </Button>
+                          )}
+                        </>
+                      ) : (
+                        !isCoursePending && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setCreateFinalTestSection(section)}
+                          >
+                            <Plus /> Tạo Final Test
+                          </Button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
@@ -512,6 +616,26 @@ export function TeacherCourseDetailPage() {
         open={!!editLessonTarget}
         onOpenChange={(open) => {
           if (!open) setEditLessonTarget(null)
+        }}
+      />
+
+      <FinalTestFormDialog
+        section={createFinalTestSection}
+        defaultSkill={course.skillFocus}
+        open={!!createFinalTestSection}
+        onOpenChange={(open) => {
+          if (!open) setCreateFinalTestSection(null)
+        }}
+        onCreated={(created) => navigate(`/teacher/exercises/${created.id}`)}
+      />
+
+      <FinalTestFormDialog
+        section={editFinalTestTarget?.section ?? null}
+        exercise={editFinalTestTarget?.exercise ?? null}
+        defaultSkill={course.skillFocus}
+        open={!!editFinalTestTarget}
+        onOpenChange={(open) => {
+          if (!open) setEditFinalTestTarget(null)
         }}
       />
 
@@ -665,6 +789,29 @@ export function TeacherCourseDetailPage() {
           if (!deleteLessonTarget) return
           deleteLesson.mutate(deleteLessonTarget.id, {
             onSuccess: () => setDeleteLessonTarget(null),
+          })
+        }}
+      />
+
+      <ConfirmActionDialog
+        open={!!deleteFinalTestTarget}
+        onOpenChange={(open) => {
+          if (!open) setDeleteFinalTestTarget(null)
+        }}
+        title="Xóa bài Final Test"
+        description={
+          deleteFinalTestTarget
+            ? `Xóa vĩnh viễn bài Final Test "${deleteFinalTestTarget.title}"?`
+            : ''
+        }
+        confirmLabel="Xóa Final Test"
+        confirmVariant="danger"
+        loading={deleteExercise.isPending}
+        error={deleteExercise.error ? errorMessage(deleteExercise.error) : null}
+        onConfirm={() => {
+          if (!deleteFinalTestTarget) return
+          deleteExercise.mutate(deleteFinalTestTarget.id, {
+            onSuccess: () => setDeleteFinalTestTarget(null),
           })
         }}
       />

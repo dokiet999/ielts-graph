@@ -38,9 +38,15 @@ import { useSettingsStore } from '@/stores/settings'
 import { useSpeakingResultsStore } from '@/stores/speakingResults'
 import { useRunnerTimer } from '../test/useRunnerTimer'
 
+function speakingContentPrompt(exercise: Exercise): string {
+  const raw = (exercise.content as { prompt?: unknown } | null)?.prompt
+  return typeof raw === 'string' ? raw.trim() : ''
+}
+
 function speakingPrompt(exercise: Exercise) {
-  const question = exercise.questionGroups[0]?.questions[0]?.questionText
-  return exercise.instruction?.trim() || question || exercise.title
+  const contentPrompt = speakingContentPrompt(exercise)
+  const question = exercise.questionGroups[0]?.questions[0]?.questionText?.trim()
+  return contentPrompt || exercise.instruction?.trim() || question || exercise.title
 }
 
 function speakingPart(exercise: Exercise): string {
@@ -316,6 +322,13 @@ export function SpeakingRunner({ exercise, onExit }: { exercise: Exercise; onExi
             <Mic className="size-4" /> {partInfo.name}
           </p>
           <h1 className="mt-2 text-xl font-bold tracking-tight">{exercise.title}</h1>
+          {speakingContentPrompt(exercise) &&
+            exercise.instruction?.trim() &&
+            exercise.instruction.trim() !== speakingContentPrompt(exercise) && (
+              <p className="mt-3 whitespace-pre-line text-sm text-muted-foreground">
+                {exercise.instruction.trim()}
+              </p>
+            )}
           <p className="mt-4 whitespace-pre-line leading-relaxed">{speakingPrompt(exercise)}</p>
           <div className="mt-6 space-y-2 rounded-xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
             <p>

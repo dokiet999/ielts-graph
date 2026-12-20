@@ -20,13 +20,12 @@ const EXERCISE_TYPES: { value: ExerciseType; label: string }[] = [
   { value: 'LESSON', label: 'Bài tập theo bài học (LESSON)' },
   { value: 'PRACTICE', label: 'Luyện tập (PRACTICE)' },
   { value: 'MOCK_TEST', label: 'Thi thử (MOCK_TEST)' },
-  { value: 'FINAL_TEST', label: 'Kiểm tra cuối khóa (FINAL_TEST)' },
 ]
 
 const schema = z.object({
   title: z.string().trim().min(1, 'Vui lòng nhập tên bài tập').max(512),
   skillType: z.enum(['READING', 'LISTENING', 'WRITING', 'SPEAKING']),
-  exerciseType: z.enum(['LESSON', 'PRACTICE', 'MOCK_TEST', 'FINAL_TEST']),
+  exerciseType: z.enum(['LESSON', 'PRACTICE', 'MOCK_TEST']),
   timeLimitMinutes: z
     .string()
     .trim()
@@ -147,7 +146,10 @@ function ExerciseFormBody({
     defaultValues: {
       title: exercise?.title ?? '',
       skillType: exercise?.skillType ?? defaultSkill,
-      exerciseType: exercise?.exerciseType ?? 'LESSON',
+      exerciseType:
+        exercise?.exerciseType && exercise.exerciseType !== 'FINAL_TEST'
+          ? exercise.exerciseType
+          : 'LESSON',
       timeLimitMinutes:
         exercise?.timeLimit && exercise.timeLimit > 0
           ? String(Math.ceil(exercise.timeLimit / 60))

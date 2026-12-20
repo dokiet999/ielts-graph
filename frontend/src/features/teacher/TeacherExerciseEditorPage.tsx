@@ -32,7 +32,7 @@ import type {
 import { SKILL_LABEL } from '@/lib/utils'
 
 const SKILLS: SkillType[] = ['READING', 'LISTENING', 'WRITING', 'SPEAKING']
-const EXERCISE_TYPES: ExerciseType[] = ['LESSON', 'PRACTICE', 'MOCK_TEST', 'FINAL_TEST']
+const EXERCISE_TYPES: ExerciseType[] = ['LESSON', 'PRACTICE', 'MOCK_TEST']
 const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
   { value: 'MULTIPLE_CHOICE', label: 'Trắc nghiệm (MULTIPLE_CHOICE)' },
   { value: 'TRUE_FALSE', label: 'True / False / Not Given' },
@@ -234,6 +234,7 @@ function ExerciseEditorBody({ exercise }: { exercise: TeacherExerciseDetail }) {
     exercise.courseStatus === 'PENDING_REVIEW' || exercise.lessonStatus === 'PENDING_REVIEW'
   const hasSubmissions = exercise.submissionCount > 0
   const structureLocked = isFrozen || hasSubmissions
+  const isFinalTest = exercise.exerciseType === 'FINAL_TEST'
 
   // Settings & content state
   const [title, setTitle] = useState(exercise.title)
@@ -338,6 +339,10 @@ function ExerciseEditorBody({ exercise }: { exercise: TeacherExerciseDetail }) {
       setSettingsError('Thời gian làm bài phải lớn hơn 0.')
       return
     }
+    if (isFinalTest && timeLimitSec === undefined) {
+      setSettingsError('Bài thi Final Test bắt buộc phải có thời gian làm bài (lớn hơn 0 phút).')
+      return
+    }
 
     updateExercise.mutate(
       {
@@ -347,7 +352,7 @@ function ExerciseEditorBody({ exercise }: { exercise: TeacherExerciseDetail }) {
           instruction: instruction.trim() || undefined,
           audioUrl: skillType === 'LISTENING' ? audioUrl.trim() || undefined : undefined,
           content: buildContentForSkill(),
-          exerciseType,
+          exerciseType: isFinalTest ? 'FINAL_TEST' : exerciseType,
           skillType,
           timeLimit: timeLimitSec,
           maxAttempts: attemptsNum,
@@ -462,10 +467,17 @@ function ExerciseEditorBody({ exercise }: { exercise: TeacherExerciseDetail }) {
     <div className="space-y-8">
       <div>
         <Link
-          to={`/teacher/lessons/${exercise.lessonId}/exercises`}
+          to={
+            isFinalTest
+              ? `/teacher/courses/${exercise.courseId}`
+              : `/teacher/lessons/${exercise.lessonId}/exercises`
+          }
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="size-4" /> Quay lại danh sách bài tập ({exercise.lessonTitle})
+          <ArrowLeft className="size-4" />{' '}
+          {isFinalTest
+            ? `Quay lại khóa học (${exercise.courseTitle})`
+            : `Quay lại danh sách bài tập (${exercise.lessonTitle})`}
         </Link>
 
         <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -478,7 +490,11 @@ function ExerciseEditorBody({ exercise }: { exercise: TeacherExerciseDetail }) {
         </div>
 
         <PageTitle
-          title={`Soạn bài tập: ${exercise.title}`}
+          title={
+            isFinalTest
+              ? `Soạn bài Final Test: ${exercise.title}`
+              : `Soạn bài tập: ${exercise.title}`
+          }
           subtitle="Chỉnh sửa tài liệu đề bài theo kỹ năng và xây dựng bộ câu hỏi + đáp án chi tiết."
         />
       </div>
@@ -536,18 +552,26 @@ function ExerciseEditorBody({ exercise }: { exercise: TeacherExerciseDetail }) {
 
           <div className="grid gap-4 sm:grid-cols-4">
             <Field label="Loại bài tập" htmlFor="ed-type">
-              <Select
-                id="ed-type"
-                disabled={structureLocked}
-                value={exerciseType}
-                onChange={(e) => setExerciseType(e.target.value as ExerciseType)}
-              >
-                {EXERCISE_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </Select>
+              {isFinalTest ? (
+                <Input
+                  id="ed-type"
+                  disabled
+                  value="Kiểm tra cuối chương (FINAL_TEST)"
+                />
+              ) : (
+                <Select
+                  id="ed-type"
+                  disabled={structureLocked}
+                  value={exerciseType}
+                  onChange={(e) => setExerciseType(e.target.value as ExerciseType)}
+                >
+                  {EXERCISE_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </Select>
+              )}
             </Field>
             <Field label="Thời gian (phút)" htmlFor="ed-time">
               <Input

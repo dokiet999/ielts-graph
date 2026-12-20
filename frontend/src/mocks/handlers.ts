@@ -298,13 +298,21 @@ function withLessonExerciseCounts(c: BeAdminCourseDetail): BeAdminCourseDetail {
   return {
     ...c,
     enrollmentCount: activeEnrollmentCountForCourse(c.id),
-    sections: c.sections.map((s) => ({
-      ...s,
-      lessons: s.lessons.map((l) => ({
-        ...l,
-        exerciseCount: db.teacherExercises.filter((e) => e.lessonId === l.id).length,
-      })),
-    })),
+    sections: c.sections.map((s) => {
+      const ft = db.teacherExercises.find(
+        (e) => e.courseId === c.id && e.sectionId === s.id && e.exerciseType === 'FINAL_TEST',
+      )
+      return {
+        ...s,
+        lessons: s.lessons.map((l) => ({
+          ...l,
+          exerciseCount: db.teacherExercises.filter(
+            (e) => e.lessonId === l.id && e.exerciseType !== 'FINAL_TEST',
+          ).length,
+        })),
+        finalTest: ft ? toTeacherExerciseSummary(ft) : null,
+      }
+    }),
   }
 }
 
@@ -3349,7 +3357,7 @@ export const handlers = [
     if (ctx.course.teacherId !== user.id) return forbidden()
 
     const exercises = db.teacherExercises
-      .filter((e) => e.lessonId === ctx.lesson.id)
+      .filter((e) => e.lessonId === ctx.lesson.id && e.exerciseType !== 'FINAL_TEST')
       .sort((a, b) => a.ordering - b.ordering)
       .map(toTeacherExerciseSummary)
 
@@ -3365,6 +3373,97 @@ export const handlers = [
       courseSkillFocus: ctx.course.skillFocus ?? null,
       exercises,
     } satisfies BeTeacherLessonExercises)
+  }),
+
+  http.post(`${API}/teacher/sections/:sectionId/final-test`, async ({ request, params }) => {
+    await delay(LATENCY)
+    const user = currentUser(request)
+    if (!user) return unauthorized()
+    if (user.role !== 'TEACHER') return forbidden()
+
+    const sectionId = String(params.sectionId)
+    const course = db.moderationCourses.find((c) => c.sections.some((s) => s.id === sectionId))
+    const section = course?.sections.find((s) => s.id === sectionId)
+    if (!course || !section) return fail(404, 'NOT_FOUND', 'Section not found')
+    if (course.teacherId !== user.id) return forbidden()
+    if (course.status === 'PENDING_REVIEW') {
+      return fail(409, 'COURSE_PENDING_REVIEW', 'Không thể tạo Final Test khi khóa học đang chờ duyệt.')
+    }
+    const exists = db.teacherExercises.some(
+      (e) => e.courseId === course.id && e.sectionId === sectionId && e.exerciseType === 'FINAL_TEST',
+    )
+    if (exists) {
+      return fail(409, 'FINAL_TEST_ALREADY_EXISTS', 'Chương này đã có bài Final Test.')
+    }
+
+    const body = (await request.json()) as {
+      title?: string
+      instruction?: string
+      audioUrl?: string
+      content?: Record<string, unknown>
+      skillType?: SkillType
+      timeLimit?: number
+      maxAttempts?: number
+      passingScore?: number
+    }
+    const title = body.title?.trim() ?? ''
+    if (!title || !body.skillType) {
+      return fail(400, 'VALIDATION_ERROR', 'Vui lòng nhập đầy đủ tiêu đề và kỹ năng bài Final Test.')
+    }
+
+    let hostLesson =
+      section.lessons.find((l) => l.status === 'APPROVED') ??
+      section.lessons.find((l) => l.status !== 'PENDING_REVIEW')
+    if (!hostLesson) {
+      if (section.lessons.length > 0) {
+        return fail(409, 'LESSON_PENDING_REVIEW', 'Các bài học trong chương đang chờ duyệt.')
+      }
+      hostLesson = {
+        id: `ml-${crypto.randomUUID().slice(0, 8)}`,
+        sectionId: section.id,
+        title: 'Bài kiểm tra cuối chương',
+        lessonType: 'DOCUMENT',
+        videoUrl: null,
+        videoDuration: null,
+        documentUrl: null,
+        ordering: 1,
+        isPreview: false,
+        status: course.status === 'APPROVED' ? 'APPROVED' : 'DRAFT',
+        exerciseCount: 0,
+      }
+      section.lessons.push(hostLesson)
+    }
+
+    const now = new Date().toISOString()
+    const created: BeTeacherExerciseDetail = {
+      id: `tex-ft-${crypto.randomUUID().slice(0, 8)}`,
+      lessonId: hostLesson.id,
+      lessonTitle: hostLesson.title,
+      lessonStatus: hostLesson.status,
+      sectionId: section.id,
+      sectionTitle: section.title,
+      courseId: course.id,
+      courseTitle: course.title,
+      courseStatus: course.status,
+      title,
+      instruction: body.instruction?.trim() || null,
+      audioUrl: body.audioUrl?.trim() || null,
+      content: body.content ?? null,
+      exerciseType: 'FINAL_TEST',
+      skillType: body.skillType,
+      timeLimit: body.timeLimit ?? (body.skillType === 'SPEAKING' ? 180 : 1200),
+      maxAttempts: body.maxAttempts ?? 1,
+      passingScore: body.passingScore ?? 6,
+      ordering: 1,
+      submissionCount: 0,
+      totalQuestions: 0,
+      questionGroups: [],
+      createdAt: now,
+      updatedAt: now,
+    }
+    db.teacherExercises.push(created)
+    persist()
+    return ok(created)
   }),
 
   http.post(`${API}/teacher/lessons/:lessonId/exercises`, async ({ request, params }) => {

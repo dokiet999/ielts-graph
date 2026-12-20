@@ -31,6 +31,8 @@ vi.mock('@/lib/api', async (importOriginal) => {
       teacherDeleteLesson: vi.fn(),
       teacherSubmitLesson: vi.fn(),
       teacherWithdrawLesson: vi.fn(),
+      teacherCreateSectionFinalTest: vi.fn(),
+      teacherDeleteExercise: vi.fn(),
     },
   }
 })
@@ -411,5 +413,98 @@ describe('TeacherCoursesPage & TeacherCourseDetailPage', () => {
     const deleteDialog = screen.getByRole('dialog')
     await userEvent.click(within(deleteDialog).getByRole('button', { name: 'Xóa bài học' }))
     expect(api.teacherDeleteLesson).toHaveBeenCalledWith('l-draft')
+  })
+
+  it('provides dedicated section-level Final Test creation separate from lesson exercises', async () => {
+    const courseWithoutFt: AdminCourseDetail = {
+      id: 'c-spk',
+      title: 'IELTS Speaking Course',
+      description: 'Speaking course',
+      skillFocus: 'SPEAKING',
+      difficultyLevel: 'INTERMEDIATE',
+      status: 'APPROVED',
+      isActive: true,
+      isFeatured: false,
+      teacherId: 't-1',
+      teacherName: 'Nguyễn Minh Anh',
+      totalLessons: 0,
+      createdAt: '2026-10-01T08:00:00Z',
+      updatedAt: '2026-10-01T08:00:00Z',
+      sections: [
+        {
+          id: 's-empty',
+          title: 'Band dưới 4.0',
+          ordering: 1,
+          lessons: [],
+          finalTest: null,
+        },
+      ],
+    }
+
+    vi.mocked(api.teacherCourseDetail).mockResolvedValue(courseWithoutFt)
+    vi.mocked(api.teacherCreateSectionFinalTest).mockResolvedValue({
+      id: 'ft-new',
+      lessonId: 'l-host',
+      lessonTitle: 'Bài kiểm tra cuối chương',
+      lessonStatus: 'APPROVED',
+      sectionId: 's-empty',
+      sectionTitle: 'Band dưới 4.0',
+      courseId: 'c-spk',
+      courseTitle: 'IELTS Speaking Course',
+      courseStatus: 'APPROVED',
+      title: 'Speaking Final Test - Band dưới 4.0',
+      instruction: null,
+      audioUrl: null,
+      content: { part: 'QT_S_PART2', prompt: '' },
+      exerciseType: 'FINAL_TEST',
+      skillType: 'SPEAKING',
+      timeLimit: 180,
+      maxAttempts: 1,
+      passingScore: 6,
+      ordering: 1,
+      submissionCount: 0,
+      totalQuestions: 0,
+      questionGroups: [],
+      createdAt: '2026-12-20T00:00:00Z',
+      updatedAt: '2026-12-20T00:00:00Z',
+    })
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/teacher/courses/c-spk']}>
+          <Routes>
+            <Route path="/teacher/courses/:courseId" element={<TeacherCourseDetailPage />} />
+            <Route
+              path="/teacher/exercises/:exerciseId"
+              element={<div>Editor for created Final Test</div>}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    expect(
+      await screen.findByText('Chương này chưa có bài kiểm tra cuối chương.'),
+    ).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo Final Test' }))
+    const dialog = screen.getByRole('dialog')
+    await userEvent.type(
+      within(dialog).getByLabelText('Tên bài Final Test'),
+      'Speaking Final Test - Band dưới 4.0',
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Tạo & soạn câu hỏi' }))
+
+    expect(api.teacherCreateSectionFinalTest).toHaveBeenCalledWith(
+      's-empty',
+      expect.objectContaining({
+        title: 'Speaking Final Test - Band dưới 4.0',
+        skillType: 'SPEAKING',
+        exerciseType: 'FINAL_TEST',
+        timeLimit: 180,
+      }),
+    )
+    expect(await screen.findByText('Editor for created Final Test')).toBeInTheDocument()
   })
 })
