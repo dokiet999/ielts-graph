@@ -8,10 +8,12 @@ import com.ielts.backend.dto.response.AdminCourseDetailResponse.AdminLessonRespo
 import com.ielts.backend.dto.response.AdminCourseDetailResponse.AdminSectionResponse;
 import com.ielts.backend.entity.Category;
 import com.ielts.backend.entity.Course;
+import com.ielts.backend.entity.Exercise;
 import com.ielts.backend.entity.Lesson;
 import com.ielts.backend.entity.Section;
 import com.ielts.backend.entity.Users;
 import com.ielts.backend.enums.ContentStatus;
+import com.ielts.backend.enums.ExerciseType;
 import com.ielts.backend.exception.customException.BadRequestException;
 import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ForbiddenException;
@@ -33,6 +35,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,6 +49,7 @@ import java.util.stream.Collectors;
 public class TeacherCourseManagementServiceImpl implements TeacherCourseManagementService {
 
     private static final Set<String> VALID_LESSON_TYPES = Set.of("VIDEO", "DOCUMENT", "TEXT");
+    private static final String HOST_FINAL_TEST_LESSON_TITLE = "Bài kiểm tra cuối chương";
 
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
@@ -282,11 +286,20 @@ public class TeacherCourseManagementServiceImpl implements TeacherCourseManageme
         }
 
         if (lesson.getStatus() == ContentStatus.APPROVED) {
+            List<Exercise> hostedFinalTests = exerciseRepository
+                    .findByLessonIdAndExerciseType(lesson.getId(), ExerciseType.FINAL_TEST);
+            if (!hostedFinalTests.isEmpty()) {
+                lessonRepository.findBySectionIdOrderByOrderingAsc(lesson.getSection().getId()).stream()
+                        .filter(l -> !l.getId().equals(lesson.getId()) && l.getStatus() == ContentStatus.APPROVED)
+                        .findFirst()
+                        .ifPresent(altApproved -> rehomeFinalTests(hostedFinalTests, altApproved));
+            }
             contentReviewService.resetLessonToDraftAfterEdit(lesson);
         }
 
         Lesson saved = lessonRepository.saveAndFlush(lesson);
-        int exerciseCount = Math.toIntExact(exerciseRepository.countByLessonId(saved.getId()));
+        int exerciseCount = Math.toIntExact(
+                exerciseRepository.countByLessonIdAndExerciseTypeNot(saved.getId(), ExerciseType.FINAL_TEST));
         return toAdminLessonResponse(saved, exerciseCount);
     }
 
@@ -304,8 +317,57 @@ public class TeacherCourseManagementServiceImpl implements TeacherCourseManageme
                     "Cannot delete a lesson that has student submissions");
         }
 
+        List<Exercise> hostedFinalTests = exerciseRepository
+                .findByLessonIdAndExerciseType(lessonId, ExerciseType.FINAL_TEST);
+        if (!hostedFinalTests.isEmpty()) {
+            List<Lesson> otherLessons = lessonRepository.findBySectionIdOrderByOrderingAsc(lesson.getSection().getId())
+                    .stream()
+                    .filter(l -> !l.getId().equals(lessonId))
+                    .toList();
+            Lesson replacementHost;
+            if (!otherLessons.isEmpty()) {
+                replacementHost = otherLessons.stream()
+                        .filter(l -> l.getStatus() == ContentStatus.APPROVED)
+                        .findFirst()
+                        .or(() -> otherLessons.stream()
+                                .filter(l -> l.getStatus() != ContentStatus.PENDING_REVIEW)
+                                .findFirst())
+                        .orElse(otherLessons.get(0));
+            } else {
+                if (HOST_FINAL_TEST_LESSON_TITLE.equals(lesson.getTitle())
+                        && exerciseRepository.countByLessonIdAndExerciseTypeNot(
+                                lessonId, ExerciseType.FINAL_TEST) == 0) {
+                    throw new ConflictException("LESSON_HOSTS_FINAL_TEST",
+                            "Mục này đang lưu trữ đề Final Test của chương. Hãy thêm bài học khác hoặc xóa Final Test ở khung cuối chương trước.");
+                }
+                Course course = lesson.getSection().getCourse();
+                ContentStatus hostStatus = course.getStatus() == ContentStatus.APPROVED
+                        ? ContentStatus.APPROVED
+                        : ContentStatus.DRAFT;
+                replacementHost = lessonRepository.saveAndFlush(Lesson.builder()
+                        .section(lesson.getSection())
+                        .title(HOST_FINAL_TEST_LESSON_TITLE)
+                        .lessonType("DOCUMENT")
+                        .ordering(1)
+                        .isPreview(false)
+                        .status(hostStatus)
+                        .reviewedAt(hostStatus == ContentStatus.APPROVED ? LocalDateTime.now() : null)
+                        .build());
+            }
+            rehomeFinalTests(hostedFinalTests, replacementHost);
+        }
+
         lessonRepository.delete(lesson);
         lessonRepository.flush();
+    }
+
+    private void rehomeFinalTests(List<Exercise> finalTests, Lesson targetLesson) {
+        int nextOrdering = exerciseRepository.findMaxOrderingByLessonId(targetLesson.getId()) + 1;
+        for (Exercise ft : finalTests) {
+            ft.setLesson(targetLesson);
+            ft.setOrdering(nextOrdering++);
+            exerciseRepository.saveAndFlush(ft);
+        }
     }
 
     private Users findTeacherOrUnauthorized(String username) {

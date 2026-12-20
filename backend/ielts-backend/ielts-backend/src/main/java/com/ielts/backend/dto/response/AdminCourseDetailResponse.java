@@ -1,5 +1,6 @@
 package com.ielts.backend.dto.response;
 
+import com.ielts.backend.dto.response.TeacherLessonExercisesResponse.TeacherExerciseSummaryResponse;
 import com.ielts.backend.enums.ContentStatus;
 import com.ielts.backend.enums.DifficultyLevel;
 import com.ielts.backend.enums.SkillType;
@@ -51,6 +52,7 @@ public class AdminCourseDetailResponse {
         private String description;
         private Integer ordering;
         private List<AdminLessonResponse> lessons;
+        private TeacherExerciseSummaryResponse finalTest;
     }
 
     @Data

@@ -5,11 +5,14 @@ import com.ielts.backend.dto.response.AdminCourseDetailResponse.AdminLessonRespo
 import com.ielts.backend.dto.response.AdminCourseDetailResponse.AdminSectionResponse;
 import com.ielts.backend.dto.response.ReviewQueueItemResponse;
 import com.ielts.backend.dto.response.TeacherCourseSummaryResponse;
+import com.ielts.backend.dto.response.TeacherLessonExercisesResponse.TeacherExerciseSummaryResponse;
 import com.ielts.backend.entity.Course;
+import com.ielts.backend.entity.Exercise;
 import com.ielts.backend.entity.Lesson;
 import com.ielts.backend.entity.Section;
 import com.ielts.backend.entity.Users;
 import com.ielts.backend.enums.ContentStatus;
+import com.ielts.backend.enums.ExerciseType;
 import com.ielts.backend.exception.customException.BadRequestException;
 import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ForbiddenException;
@@ -23,8 +26,12 @@ import com.ielts.backend.repository.ExerciseRepository;
 import com.ielts.backend.repository.ExerciseRepository.LessonExerciseCount;
 import com.ielts.backend.repository.LessonRepository;
 import com.ielts.backend.repository.LessonRepository.CourseLessonCount;
+import com.ielts.backend.repository.QuestionRepository;
+import com.ielts.backend.repository.QuestionRepository.ExerciseQuestionStats;
 import com.ielts.backend.repository.SectionRepository;
 import com.ielts.backend.repository.UserRepository;
+import com.ielts.backend.repository.UserSubmissionRepository;
+import com.ielts.backend.repository.UserSubmissionRepository.ExerciseSubmissionCount;
 import com.ielts.backend.security.DbUserDetailsService;
 import com.ielts.backend.service.ContentReviewService;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,6 +59,8 @@ public class ContentReviewServiceImpl implements ContentReviewService {
     private final LessonRepository lessonRepository;
     private final ExerciseRepository exerciseRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final QuestionRepository questionRepository;
+    private final UserSubmissionRepository userSubmissionRepository;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -113,12 +123,47 @@ public class ContentReviewServiceImpl implements ContentReviewService {
         List<Lesson> lessons = lessonRepository.findAllByCourseIdOrdered(courseId);
         List<UUID> lessonIds = lessons.stream().map(Lesson::getId).toList();
         Map<UUID, Long> exerciseCounts = lessonIds.isEmpty() ? Map.of()
-                : exerciseRepository.countByLessonIds(lessonIds).stream()
+                : exerciseRepository.countByLessonIdsExcludingType(lessonIds, ExerciseType.FINAL_TEST).stream()
                         .collect(Collectors.toMap(LessonExerciseCount::getLessonId, LessonExerciseCount::getTotal));
         Map<UUID, List<AdminLessonResponse>> lessonsBySection = lessons.stream()
                 .map(lesson -> toAdminLessonResponse(
                         lesson, Math.toIntExact(exerciseCounts.getOrDefault(lesson.getId(), 0L))))
                 .collect(Collectors.groupingBy(AdminLessonResponse::getSectionId));
+
+        List<Exercise> finalTests = exerciseRepository.findAllByCourseIdAndExerciseType(courseId, ExerciseType.FINAL_TEST);
+        Map<UUID, TeacherExerciseSummaryResponse> finalTestBySection = new LinkedHashMap<>();
+        if (!finalTests.isEmpty()) {
+            List<UUID> ftIds = finalTests.stream().map(Exercise::getId).toList();
+            Map<UUID, Long> questionCounts = questionRepository.summarizeByExerciseIds(ftIds).stream()
+                    .collect(Collectors.toMap(
+                            ExerciseQuestionStats::getExerciseId,
+                            ExerciseQuestionStats::getQuestionCount));
+            Map<UUID, Long> submissionCounts = userSubmissionRepository.countByExerciseIds(ftIds).stream()
+                    .collect(Collectors.toMap(
+                            ExerciseSubmissionCount::getExerciseId,
+                            ExerciseSubmissionCount::getTotal));
+            for (Exercise ft : finalTests) {
+                UUID sectionId = ft.getLesson().getSection().getId();
+                finalTestBySection.putIfAbsent(sectionId, TeacherExerciseSummaryResponse.builder()
+                        .id(ft.getId())
+                        .lessonId(ft.getLesson().getId())
+                        .title(ft.getTitle())
+                        .instruction(ft.getInstruction())
+                        .audioUrl(ft.getAudioUrl())
+                        .exerciseType(ft.getExerciseType())
+                        .skillType(ft.getSkillType())
+                        .timeLimit(ft.getTimeLimit())
+                        .maxAttempts(ft.getMaxAttempts())
+                        .passingScore(ft.getPassingScore())
+                        .ordering(ft.getOrdering())
+                        .dueAt(ft.getDueAt())
+                        .questionCount(questionCounts.getOrDefault(ft.getId(), 0L))
+                        .submissionCount(submissionCounts.getOrDefault(ft.getId(), 0L))
+                        .createdAt(ft.getCreatedAt())
+                        .updatedAt(ft.getUpdatedAt())
+                        .build());
+            }
+        }
 
         List<AdminSectionResponse> sectionResponses = sections.stream()
                 .map(section -> AdminSectionResponse.builder()
@@ -127,6 +172,7 @@ public class ContentReviewServiceImpl implements ContentReviewService {
                         .description(section.getDescription())
                         .ordering(section.getOrdering())
                         .lessons(lessonsBySection.getOrDefault(section.getId(), List.of()))
+                        .finalTest(finalTestBySection.get(section.getId()))
                         .build())
                 .toList();
 
