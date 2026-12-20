@@ -53,7 +53,7 @@ describe('ChatWidget', () => {
     vi.mocked(api.chatOpen).mockResolvedValue(conversation())
   })
 
-  it('opens the general chat, asks a question and shows the answer with its sources and practice', async () => {
+  it('opens the general chat, asks a question and shows the answer with its practice, without the sources', async () => {
     const user = userEvent.setup()
     vi.mocked(api.chatSend).mockResolvedValue({
       userMessage: msg({ id: 'u1', role: 'USER', content: 'Khi nào dùng the?' }),
@@ -98,7 +98,8 @@ describe('ChatWidget', () => {
     expect(api.chatSend).toHaveBeenCalledWith('c1', 'Khi nào dùng the?')
     expect(within(answer).getByText('the', { selector: 'strong' })).toBeInTheDocument()
     expect(within(answer).getByText('đã nhắc trước đó')).toBeInTheDocument()
-    expect(within(answer).getByText(/Bài giải thích: Mạo từ/)).toBeInTheDocument()
+    expect(within(answer).queryByLabelText('Nguồn')).not.toBeInTheDocument()
+    expect(within(answer).queryByText(/Bài giải thích: Mạo từ/)).not.toBeInTheDocument()
     expect(
       within(answer).getByRole('link', { name: 'Luyện ngay: Bài tập mạo từ cơ bản' }),
     ).toHaveAttribute('href', '/run/60000000-0000-0000-0000-000000000001')

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  BookOpen,
   ClipboardList,
   Loader2,
   MessagesSquare,
@@ -16,7 +15,6 @@ import { ErrorState, Skeleton } from '@/components/ui/states'
 import {
   boldParts,
   CHAT_MAX_CHARS,
-  CHAT_SOURCE_LABEL,
   CHAT_STARTERS,
   chatErrorMessage,
   richBlocks,
@@ -114,23 +112,6 @@ function MessageView({ m, onNavigate }: { m: ChatMessage; onNavigate: () => void
       <div className="max-w-[95%] rounded-2xl rounded-bl-md bg-muted px-3.5 py-2.5 text-sm leading-relaxed">
         <RichText text={m.content} />
       </div>
-      {m.citations.length > 0 && (
-        <div className="flex flex-wrap gap-1.5" aria-label="Nguồn">
-          {m.citations.map((c) => (
-            <span
-              key={c.id}
-              title={c.title ?? undefined}
-              className="inline-flex max-w-full items-center gap-1 rounded-lg bg-info-soft px-2 py-0.5 text-xs text-info"
-            >
-              <BookOpen className="size-3 shrink-0" />
-              <span className="truncate">
-                {c.sourceType ? `${CHAT_SOURCE_LABEL[c.sourceType]}: ` : ''}
-                {c.title ?? c.id}
-              </span>
-            </span>
-          ))}
-        </div>
-      )}
       {m.resources.length > 0 && (
         <ul className="space-y-2" aria-label="Bài luyện gợi ý">
           {m.resources.map((r) => (

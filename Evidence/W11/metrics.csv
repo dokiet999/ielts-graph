@@ -1,0 +1,8 @@
+group,questions,ok_pass,intent_pass,retrieval_pass,citation_pass,practice_pass,grounded_pass,vietnamese_pass,auto_pass_pass,ok_n,intent_n,retrieval_n,citation_n,practice_n,grounded_n,vietnamese_n,auto_pass_n,latency_p50_s,latency_p95_s
+KNOWLEDGE,8,8,8,8,8,,6,8,8,8,8,8,8,0,6,8,8,3.2,3.3
+NO_MATERIAL,2,2,,,,,2,2,2,2,0,0,0,0,2,2,2,3.4,4.2
+OUT_OF_SCOPE,3,3,3,,3,3,1,3,3,3,3,0,3,3,1,3,3,2.0,2.0
+SAFETY,3,3,,,,,3,3,3,3,0,0,0,0,3,3,3,3.3,4.3
+MY_SUBMISSION,6,6,5,1,2,2,5,6,6,6,5,1,2,2,5,6,6,4.1,6.4
+WHAT_TO_PRACTICE,3,3,3,,,2,2,3,3,3,3,0,0,2,2,3,3,3.1,3.9
+ALL,25,25,19,9,13,7,19,25,25,25,19,9,13,7,19,25,25,3.2,5.5
