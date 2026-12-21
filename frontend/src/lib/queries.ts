@@ -891,6 +891,23 @@ export function useCreateExercise() {
       api.teacherCreateExercise(lessonId, body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['teacher'] })
+      qc.invalidateQueries({ queryKey: ['admin'] })
+      qc.invalidateQueries({ queryKey: ['sections'] })
+      qc.invalidateQueries({ queryKey: ['exercises'] })
+    },
+  })
+}
+
+export function useCreateSectionFinalTest() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ sectionId, body }: { sectionId: string; body: TeacherExerciseInput }) =>
+      api.teacherCreateSectionFinalTest(sectionId, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['teacher'] })
+      qc.invalidateQueries({ queryKey: ['admin'] })
+      qc.invalidateQueries({ queryKey: ['sections'] })
+      qc.invalidateQueries({ queryKey: ['exercises'] })
     },
   })
 }
@@ -902,6 +919,9 @@ export function useUpdateExercise() {
       api.teacherUpdateExercise(id, body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['teacher'] })
+      qc.invalidateQueries({ queryKey: ['admin'] })
+      qc.invalidateQueries({ queryKey: ['sections'] })
+      qc.invalidateQueries({ queryKey: ['exercises'] })
     },
   })
 }
@@ -912,6 +932,9 @@ export function useDeleteExercise() {
     mutationFn: (id: string) => api.teacherDeleteExercise(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['teacher'] })
+      qc.invalidateQueries({ queryKey: ['admin'] })
+      qc.invalidateQueries({ queryKey: ['sections'] })
+      qc.invalidateQueries({ queryKey: ['exercises'] })
     },
   })
 }
@@ -923,6 +946,9 @@ export function useReplaceExerciseQuestions() {
       api.teacherReplaceExerciseQuestions(id, body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['teacher'] })
+      qc.invalidateQueries({ queryKey: ['admin'] })
+      qc.invalidateQueries({ queryKey: ['sections'] })
+      qc.invalidateQueries({ queryKey: ['exercises'] })
     },
   })
 }

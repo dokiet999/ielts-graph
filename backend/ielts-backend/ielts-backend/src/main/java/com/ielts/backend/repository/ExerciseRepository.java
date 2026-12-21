@@ -23,6 +23,10 @@ public interface ExerciseRepository extends JpaRepository<Exercise, UUID>, JpaSp
 
     long countByLessonId(UUID lessonId);
 
+    long countByLessonIdAndExerciseTypeNot(UUID lessonId, ExerciseType excludedType);
+
+    List<Exercise> findByLessonIdAndExerciseType(UUID lessonId, ExerciseType exerciseType);
+
     List<Exercise> findByLessonIdAndExerciseTypeNotOrderByOrderingAsc(UUID lessonId, ExerciseType excludedType);
 
     List<Exercise> findByLessonIdAndExerciseTypeNotInOrderByOrderingAsc(UUID lessonId, Collection<ExerciseType> excludedTypes);
@@ -139,6 +143,36 @@ public interface ExerciseRepository extends JpaRepository<Exercise, UUID>, JpaSp
     List<Exercise> findByCourseIdAndTypeAndLessonStatus(@Param("courseId") UUID courseId,
                                                         @Param("exerciseType") ExerciseType exerciseType,
                                                         @Param("approvedStatus") ContentStatus approvedStatus);
+
+    @Query("""
+            select e from Exercise e
+            join fetch e.lesson l
+            join fetch l.section s
+            where s.course.id = :courseId and e.exerciseType = :exerciseType
+            order by s.ordering asc, l.ordering asc, e.ordering asc
+            """)
+    List<Exercise> findAllByCourseIdAndExerciseType(
+            @Param("courseId") UUID courseId,
+            @Param("exerciseType") ExerciseType exerciseType);
+
+    @Query("""
+            select count(e) > 0 from Exercise e
+            join e.lesson l
+            where l.section.id = :sectionId and e.exerciseType = :exerciseType
+            """)
+    boolean existsBySectionIdAndExerciseType(
+            @Param("sectionId") UUID sectionId,
+            @Param("exerciseType") ExerciseType exerciseType);
+
+    @Query("""
+            select e.lesson.id as lessonId, count(e) as total
+            from Exercise e
+            where e.lesson.id in :lessonIds and e.exerciseType <> :excludedType
+            group by e.lesson.id
+            """)
+    List<LessonExerciseCount> countByLessonIdsExcludingType(
+            @Param("lessonIds") Collection<UUID> lessonIds,
+            @Param("excludedType") ExerciseType excludedType);
 
     /**
      * Exercises that count towards course progress: inside an approved lesson of one of the courses,

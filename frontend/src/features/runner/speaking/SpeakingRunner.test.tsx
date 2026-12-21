@@ -227,4 +227,52 @@ describe('SpeakingRunner', () => {
     await waitFor(() => expect(api.submitSpeaking).toHaveBeenCalledTimes(2))
     expect(await screen.findByText('Trang kết quả Speaking')).toBeInTheDocument()
   })
+
+  it('renders content.prompt when instruction is empty and shows both when both are present', () => {
+    const promptOnlyExercise = {
+      ...exercise,
+      instruction: null,
+      content: { part: 'QT_S_PART2', prompt: 'Describe your favourite book.' },
+    } as unknown as typeof exercise
+    const client1 = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+    const { unmount } = render(
+      <QueryClientProvider client={client1}>
+        <TooltipProvider>
+          <MemoryRouter initialEntries={['/run/ex']}>
+            <Routes>
+              <Route
+                path="/run/:id"
+                element={<SpeakingRunner exercise={promptOnlyExercise} onExit={vi.fn()} />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </TooltipProvider>
+      </QueryClientProvider>,
+    )
+    expect(screen.getByText('Describe your favourite book.')).toBeInTheDocument()
+    unmount()
+
+    const bothExercise = {
+      ...exercise,
+      instruction: 'Speak for 1-2 minutes.',
+      content: { part: 'QT_S_PART2', prompt: 'Describe your favourite movie.' },
+    } as unknown as typeof exercise
+    const client2 = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+    render(
+      <QueryClientProvider client={client2}>
+        <TooltipProvider>
+          <MemoryRouter initialEntries={['/run/ex']}>
+            <Routes>
+              <Route
+                path="/run/:id"
+                element={<SpeakingRunner exercise={bothExercise} onExit={vi.fn()} />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </TooltipProvider>
+      </QueryClientProvider>,
+    )
+    expect(screen.getByText('Speak for 1-2 minutes.')).toBeInTheDocument()
+    expect(screen.getByText('Describe your favourite movie.')).toBeInTheDocument()
+  })
 })

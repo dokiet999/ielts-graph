@@ -224,9 +224,12 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         int latencyMs = (int) TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
 
         if (failure != null) {
+            boolean nonRetryableAudioInput = failure instanceof BadRequestException bre
+                    && "AUDIO_TOO_SHORT".equals(bre.getCode());
             boolean terminalFailure = handleGradingFailure(
                     ctx, asrResult, failure, latencyMs, attemptNumber, maxAttempts, missingUnarchivedLocalAudio);
-            if (terminalFailure && ctx.finalTest() && archivedKey != null && savedAudioPath != null) {
+            if (terminalFailure && savedAudioPath != null
+                    && ((ctx.finalTest() && archivedKey != null) || (!ctx.finalTest() && nonRetryableAudioInput))) {
                 deleteLocalAudioQuietly(savedAudioPath);
             }
             return;

@@ -20,7 +20,9 @@ import com.ielts.backend.entity.QuestionOption;
 import com.ielts.backend.entity.Section;
 import com.ielts.backend.entity.Users;
 import com.ielts.backend.enums.ContentStatus;
+import com.ielts.backend.enums.ExerciseType;
 import com.ielts.backend.enums.QuestionType;
+import com.ielts.backend.enums.SkillType;
 import com.ielts.backend.exception.customException.BadRequestException;
 import com.ielts.backend.exception.customException.ConflictException;
 import com.ielts.backend.exception.customException.ForbiddenException;
@@ -32,6 +34,7 @@ import com.ielts.backend.repository.QuestionGroupRepository;
 import com.ielts.backend.repository.QuestionOptionRepository;
 import com.ielts.backend.repository.QuestionRepository;
 import com.ielts.backend.repository.QuestionRepository.ExerciseQuestionStats;
+import com.ielts.backend.repository.SectionRepository;
 import com.ielts.backend.repository.UserRepository;
 import com.ielts.backend.repository.UserSubmissionRepository;
 import com.ielts.backend.repository.UserSubmissionRepository.ExerciseSubmissionCount;
@@ -42,6 +45,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -64,6 +68,7 @@ public class TeacherExerciseServiceImpl implements TeacherExerciseService {
     );
 
     private final UserRepository userRepository;
+    private final SectionRepository sectionRepository;
     private final LessonRepository lessonRepository;
     private final ExerciseRepository exerciseRepository;
     private final QuestionGroupRepository questionGroupRepository;
@@ -78,7 +83,9 @@ public class TeacherExerciseServiceImpl implements TeacherExerciseService {
         Section section = lesson.getSection();
         Course course = section.getCourse();
 
-        List<Exercise> exercises = exerciseRepository.findByLessonIdOrderByOrderingAsc(lessonId);
+        List<Exercise> exercises = exerciseRepository.findByLessonIdOrderByOrderingAsc(lessonId).stream()
+                .filter(ex -> ex.getExerciseType() != ExerciseType.FINAL_TEST)
+                .toList();
         List<UUID> exerciseIds = exercises.stream().map(Exercise::getId).toList();
 
         Map<UUID, Long> questionCounts = exerciseIds.isEmpty() ? Map.of()
@@ -137,6 +144,10 @@ public class TeacherExerciseServiceImpl implements TeacherExerciseService {
     @Override
     public TeacherExerciseDetailResponse createExercise(
             UUID lessonId, String teacherUsername, TeacherExerciseRequest request) {
+        if (request.getExerciseType() == ExerciseType.FINAL_TEST) {
+            throw new BadRequestException("USE_FINAL_TEST_ENDPOINT",
+                    "Vui lòng tạo bài Final Test ở mục riêng của chương");
+        }
         Lesson lesson = findOwnedLesson(lessonId, teacherUsername);
         ensureLessonNotFrozen(lesson);
 
@@ -164,10 +175,94 @@ public class TeacherExerciseServiceImpl implements TeacherExerciseService {
     }
 
     @Override
+    public TeacherExerciseDetailResponse createSectionFinalTest(
+            UUID sectionId, String teacherUsername, TeacherExerciseRequest request) {
+        Users teacher = findTeacherOrUnauthorized(teacherUsername);
+        Section section = sectionRepository.findByIdWithCourse(sectionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Section", sectionId));
+        Course course = section.getCourse();
+        if (!course.getTeacher().getId().equals(teacher.getId())) {
+            throw new ForbiddenException("You do not own this section");
+        }
+        if (course.getStatus() == ContentStatus.PENDING_REVIEW) {
+            throw new ConflictException("COURSE_PENDING_REVIEW",
+                    "Cannot modify course content while the course is pending review; withdraw it first");
+        }
+        if (exerciseRepository.existsBySectionIdAndExerciseType(sectionId, ExerciseType.FINAL_TEST)) {
+            throw new ConflictException("FINAL_TEST_ALREADY_EXISTS",
+                    "Chương này đã có bài Final Test. Hãy chỉnh sửa hoặc xóa bài hiện tại.");
+        }
+
+        List<Lesson> lessons = lessonRepository.findBySectionIdOrderByOrderingAsc(sectionId);
+        Lesson hostLesson = lessons.stream()
+                .filter(l -> l.getStatus() == ContentStatus.APPROVED)
+                .findFirst()
+                .or(() -> lessons.stream().filter(l -> l.getStatus() != ContentStatus.PENDING_REVIEW).findFirst())
+                .orElse(null);
+
+        if (hostLesson == null) {
+            if (!lessons.isEmpty()) {
+                throw new ConflictException("LESSON_PENDING_REVIEW",
+                        "Các bài học trong chương đang chờ duyệt; vui lòng rút duyệt trước khi tạo Final Test.");
+            }
+            ContentStatus hostStatus = course.getStatus() == ContentStatus.APPROVED
+                    ? ContentStatus.APPROVED
+                    : ContentStatus.DRAFT;
+            hostLesson = lessonRepository.saveAndFlush(Lesson.builder()
+                    .section(section)
+                    .title("Bài kiểm tra cuối chương")
+                    .lessonType("DOCUMENT")
+                    .ordering(1)
+                    .isPreview(false)
+                    .status(hostStatus)
+                    .reviewedAt(hostStatus == ContentStatus.APPROVED ? LocalDateTime.now() : null)
+                    .build());
+        }
+
+        int effectiveTimeLimit = request.getTimeLimit() != null && request.getTimeLimit() > 0
+                ? request.getTimeLimit()
+                : defaultFinalTestTimeLimit(request.getSkillType());
+        int ordering = exerciseRepository.findMaxOrderingByLessonId(hostLesson.getId()) + 1;
+
+        Exercise exercise = Exercise.builder()
+                .lesson(hostLesson)
+                .title(request.getTitle().trim())
+                .instruction(trimToNull(request.getInstruction()))
+                .audioUrl(trimToNull(request.getAudioUrl()))
+                .content(request.getContent())
+                .exerciseType(ExerciseType.FINAL_TEST)
+                .skillType(request.getSkillType())
+                .timeLimit(effectiveTimeLimit)
+                .maxAttempts(request.getMaxAttempts() != null ? request.getMaxAttempts() : 1)
+                .passingScore(request.getPassingScore() != null ? request.getPassingScore() : BigDecimal.valueOf(6.0))
+                .ordering(ordering)
+                .dueAt(request.getDueAt())
+                .build();
+
+        Exercise saved = exerciseRepository.saveAndFlush(exercise);
+        return buildExerciseDetail(saved);
+    }
+
+    private static int defaultFinalTestTimeLimit(SkillType skillType) {
+        return switch (skillType) {
+            case SPEAKING -> 180;
+            case WRITING -> 2400;
+            case LISTENING -> 900;
+            case READING -> 1200;
+        };
+    }
+
+    @Override
     public TeacherExerciseDetailResponse updateExercise(
             UUID exerciseId, String teacherUsername, TeacherExerciseRequest request) {
         Exercise exercise = findOwnedExercise(exerciseId, teacherUsername);
         ensureLessonNotFrozen(exercise.getLesson());
+
+        if ((exercise.getExerciseType() == ExerciseType.FINAL_TEST)
+                != (request.getExerciseType() == ExerciseType.FINAL_TEST)) {
+            throw new BadRequestException("CANNOT_CHANGE_FINAL_TEST_TYPE",
+                    "Không thể chuyển đổi giữa bài tập thông thường và bài Final Test");
+        }
 
         boolean hasSubmissions = userSubmissionRepository.existsByExerciseId(exerciseId);
         if (hasSubmissions && (request.getExerciseType() != exercise.getExerciseType()
@@ -176,13 +271,28 @@ public class TeacherExerciseServiceImpl implements TeacherExerciseService {
                     "Cannot change exercise type or skill after learners have submitted attempts");
         }
 
+        ExerciseType effectiveType = !hasSubmissions ? request.getExerciseType() : exercise.getExerciseType();
+        SkillType effectiveSkill = !hasSubmissions ? request.getSkillType() : exercise.getSkillType();
+        Integer effectiveTimeLimit;
+        if (effectiveType == ExerciseType.FINAL_TEST) {
+            if (request.getTimeLimit() != null && request.getTimeLimit() > 0) {
+                effectiveTimeLimit = request.getTimeLimit();
+            } else if (exercise.getTimeLimit() != null && exercise.getTimeLimit() > 0) {
+                effectiveTimeLimit = exercise.getTimeLimit();
+            } else {
+                effectiveTimeLimit = defaultFinalTestTimeLimit(effectiveSkill);
+            }
+        } else {
+            effectiveTimeLimit = request.getTimeLimit();
+        }
+
         exercise.setTitle(request.getTitle().trim());
         exercise.setInstruction(trimToNull(request.getInstruction()));
         exercise.setAudioUrl(trimToNull(request.getAudioUrl()));
         if (request.getContent() != null) {
             exercise.setContent(request.getContent());
         }
-        exercise.setTimeLimit(request.getTimeLimit());
+        exercise.setTimeLimit(effectiveTimeLimit);
         exercise.setMaxAttempts(request.getMaxAttempts() != null ? request.getMaxAttempts() : 1);
         exercise.setPassingScore(request.getPassingScore() != null ? request.getPassingScore() : BigDecimal.ZERO);
         exercise.setDueAt(request.getDueAt());

@@ -176,6 +176,7 @@ export interface AdminSectionItem {
   description?: string | null
   ordering: number
   lessons: AdminLessonItem[]
+  finalTest?: TeacherExerciseSummary | null
 }
 
 export interface AdminCourseDetail {

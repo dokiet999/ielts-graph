@@ -52,6 +52,17 @@ public class TeacherExerciseController {
                         teacherExerciseService.createExercise(lessonId, principal.getUsername(), request)));
     }
 
+    @PostMapping("/sections/{sectionId}/final-test")
+    @Operation(summary = "Create the dedicated Final Test for an owned section (at most one per section)")
+    public ResponseEntity<BaseResponse<TeacherExerciseDetailResponse>> createSectionFinalTest(
+            @PathVariable UUID sectionId,
+            @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody TeacherExerciseRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(BaseResponse.ofCreated(
+                        teacherExerciseService.createSectionFinalTest(sectionId, principal.getUsername(), request)));
+    }
+
     @GetMapping("/exercises/{id}")
     @Operation(summary = "Get full exercise detail for authoring including answer keys and explanations")
     public BaseResponse<TeacherExerciseDetailResponse> getExerciseDetail(

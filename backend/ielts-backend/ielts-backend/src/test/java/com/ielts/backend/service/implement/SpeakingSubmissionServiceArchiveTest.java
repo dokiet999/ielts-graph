@@ -285,6 +285,31 @@ class SpeakingSubmissionServiceArchiveTest {
         assertThat(Files.exists(localAudio)).isTrue();
     }
 
+    @Test
+    void practice_audioTooShortFailure_deletesLocalAudioImmediately() throws Exception {
+        Fixture f = createFixture(ExerciseType.PRACTICE, null);
+        Path practiceAudio = tempDir.resolve(f.audioFilename);
+        Files.writeString(practiceAudio, "too-short-audio", StandardCharsets.UTF_8);
+
+        when(userSubmissionRepository.findByIdWithFullCourseHierarchy(f.submissionId)).thenReturn(Optional.of(f.submission));
+        when(userSubmissionRepository.findByIdWithExerciseAndUser(f.submissionId)).thenReturn(Optional.of(f.submission));
+        when(questionRepository.findByExerciseIdOrderByOrderingAsc(f.exerciseId)).thenReturn(List.of(f.question));
+        when(speakingAsrClient.transcribe(practiceAudio, f.audioFilename)).thenReturn(
+                new SpeakingAsrResult(
+                        "1.0",
+                        "whisper-small",
+                        "en",
+                        "hello there",
+                        new SpeakingAsrResult.Features(1.0, 2, 120.0, 0, 0.0, 0.0),
+                        null));
+
+        service.processQueuedSubmission(f.submissionId, 1, 3);
+
+        assertThat(f.submission.getStatus()).isEqualTo(SubmissionStatus.FAILED);
+        assertThat(f.submission.getGradingErrorCode()).isEqualTo("AUDIO_TOO_SHORT");
+        assertThat(Files.exists(practiceAudio)).isFalse();
+    }
+
     private record Fixture(
             UUID submissionId, UUID userId, UUID exerciseId, String audioFilename,
             UserSubmission submission, Question question) {

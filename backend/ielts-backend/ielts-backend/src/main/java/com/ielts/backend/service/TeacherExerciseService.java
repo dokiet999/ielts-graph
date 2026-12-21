@@ -15,6 +15,9 @@ public interface TeacherExerciseService {
 
     TeacherExerciseDetailResponse createExercise(UUID lessonId, String teacherUsername, TeacherExerciseRequest request);
 
+    TeacherExerciseDetailResponse createSectionFinalTest(
+            UUID sectionId, String teacherUsername, TeacherExerciseRequest request);
+
     TeacherExerciseDetailResponse updateExercise(UUID exerciseId, String teacherUsername, TeacherExerciseRequest request);
 
     void deleteExercise(UUID exerciseId, String teacherUsername);
